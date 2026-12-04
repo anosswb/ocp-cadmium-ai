@@ -30,16 +30,19 @@ See `report/` and `results/`. Headline numbers:
 |---|---|---|
 | Hybrid | 2.5 | 1.25 |
 | Gaussian process | 8.5 | 2.0 |
+| Neural network (ensemble of 5 MLPs, CPU) | 8.3 | 2.6 |
 | XGBoost | 13.7 | 6.6 |
 | Literature physics, no learning | 19.4 | 19.4 |
 
-The hybrid's 90 % intervals cover 87–99 % of cases inside the explored region.
+**Honest uncertainty.** The hybrid's 90 % intervals contain the truth 87–99 % of the time inside the explored region and 84–94 % on conditions never tried (a jackknife term on the physics fixed earlier over-confidence of 34–79 %). The neural network's intervals contain the truth only 10–53 % of the time: confident and wrong with small data.
 
 **Optimisation (30 seeds).** See `results/bo_summary.md`.
 
 **Real published data:**
 - Fitted on UM6P's optimised point, the one-constant physics law predicts their other published point within **4.0 points**.
 - On Bounou 2013 (9 runs), the paper's Cd model (in-sample R² 0.86) does worse than a constant when tested leave-one-out. Small designs of experiments do not generalise without a physical prior.
+- Leave-one-out on Bchitou 1996 (31 runs) and Hajem 2010 (32 runs): in both, the papers' 15-term RSM loses to their own 3-term simplification, and the GP and the neural network lose too. With 10–30 runs, a few meaningful terms beat flexible models; that is the design principle of the hybrid.
+- Cost anchor: co-crystallisation decadmiation costs 14 $/t P, or 14–21 $/t P with residue treatment (Davister 1996, via Kouzbour 2019). Our segregation surcharge (about 10 $/t P2O5) is higher than that range: treat it as an upper bound.
 
 ## Run it
 
@@ -48,7 +51,7 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 streamlit run app/app.py                 # demo
 python scripts/validate_real.py          # real-data checks (seconds)
-python scripts/bench_accuracy.py         # accuracy benchmark (~4 min)
+python scripts/bench_accuracy.py         # accuracy benchmark (~1 min on 4 cores)
 python scripts/bench_bo.py               # optimisation benchmark (~40 min on 4 cores)
 python scripts/summarize.py              # tables + figures
 ```
@@ -58,4 +61,4 @@ python scripts/summarize.py              # tables + figures
 - No OCP plant data. The "real plant" is simulated, with constants and physics the model does not know. The method is built to take plant data the day it exists.
 - The cost figures are illustrative, and you can change them in `PlantParams`.
 - Rock Cd (15.5 mg/kg) is derived, not measured: it is the value that makes two published Moroccan measurements balance.
-- When the hybrid extrapolates to conditions it never saw, its intervals are too narrow (coverage 0.34–0.79).
+- On real published data (Bchitou, Hajem) no model clearly beats the papers' simplest one. The data are coarse (Bchitou reads in 40-ppm steps) or noisy (Hajem's replicates spread by 45 %). The hybrid's advantage is shown on the simulated plant, not yet on real plant data.

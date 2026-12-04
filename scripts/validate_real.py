@@ -5,6 +5,8 @@ V1  Mahloub 2026: physics law with 1 constant, calibrated on the optimised point
 V2  Bounou 2013 (9 runs, 5 impurities): leave-one-out, paper's own model form vs ML.
 V3  Anouar 2024 (6 runs): yield vs silica dose, leave-one-out.
 V4  Arhouni 2026: calibration check of the twin (NOT a validation: same data used to set it).
+V5  Bchitou 1996 (31-run CCD, Cd left in acid): leave-one-out, RSM vs ML vs physics-shaped.
+V6  Hajem 2010 (32-run CCD, Cd released from phosphogypsum): same comparison.
 """
 import json, sys, warnings
 from pathlib import Path
@@ -16,7 +18,7 @@ from sklearn.linear_model import LinearRegression
 from sklearn.preprocessing import PolynomialFeatures
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from ocpcd.literature import BOUNOU_2013, ANOUAR_2024, ARHOUNI_2026
+from ocpcd.literature import BOUNOU_2013, ANOUAR_2024, ARHOUNI_2026, BCHITOU_1996, HAJEM_2010
 from ocpcd.simulator import cd_removal, simulate, Rock, Controls, DEFAULT
 
 warnings.filterwarnings("ignore")
@@ -116,6 +118,78 @@ rep["V4_arhouni_calibration"] = {
     "fly ash + silica": dict(pg_cd=(1.00, round(o1["cd_pg"], 2)), pg_ra=(617, round(o1["ra_pg"])), pg_u=(89, round(o1["u_pg"]))),
     "note": "(published, model). Calibration, not validation.",
 }
+
+
+# ---------------------------------------------------------------- V5 / V6
+def m_quad_full(Xt, yt, Xq):        # the papers' RSM model: full second order (15 terms)
+    pf = PolynomialFeatures(2)
+    return LinearRegression().fit(pf.fit_transform(Xt), yt).predict(pf.transform(Xq))
+
+
+def m_loglin(Xt, yt, Xq):           # physics-shaped: log(y) linear in the factors (5 terms)
+    return np.exp(LinearRegression().fit(Xt, np.log(yt)).predict(Xq))
+
+
+def m_hybrid_log(Xt, yt, Xq):       # physics-shaped + GP on the log residual
+    lin = LinearRegression().fit(Xt, np.log(yt))
+    ref = np.vstack([Xt, Xq])
+    k = C(0.1, (1e-3, 10)) * Matern(np.ones(Xt.shape[1]), (0.3, 50), nu=2.5) + WhiteKernel(0.1, (1e-4, 10))
+    g = GaussianProcessRegressor(k, normalize_y=False, n_restarts_optimizer=5, random_state=0)
+    g.fit(scale(Xt, ref), np.log(yt) - lin.predict(Xt))
+    return np.exp(lin.predict(Xq) + g.predict(scale(Xq, ref)))
+
+
+def m_nn(Xt, yt, Xq):               # neural-network ensemble (same as the benchmark baseline)
+    from sklearn.neural_network import MLPRegressor
+    ref = np.vstack([Xt, Xq]); mu, sd = yt.mean(), yt.std()
+    P = [MLPRegressor(hidden_layer_sizes=(32, 32), activation="tanh", alpha=1e-3, solver="lbfgs",
+                      max_iter=500, random_state=k).fit(scale(Xt, ref), (yt - mu) / sd).predict(scale(Xq, ref))
+         for k in range(5)]
+    return np.mean(P, 0) * sd + mu
+
+
+def reduced(cols):                  # the paper's own simplified model, refitted each fold
+    def f(Xt, yt, Xq):
+        def feats(X):
+            return np.column_stack([X[:, a] * X[:, b] if b is not None else X[:, a] for a, b in cols])
+        return LinearRegression().fit(feats(Xt), yt).predict(feats(Xq))
+    return f
+
+
+def compare(X, y, models, floor):
+    out = {}
+    for name, f in models:
+        rmse, mae = loo(f, X, y)
+        out[name] = dict(rmse=round(rmse, 3), nrmse=round(rmse / y.std(), 2))
+    out["_noise_floor_rmse"] = round(floor, 3)
+    out["_y_std"] = round(float(y.std()), 3)
+    return out
+
+
+Xb = np.column_stack([(BCHITOU_1996.p2o5 - 30) / 5, (BCHITOU_1996.h2so4 - 25) / 0.5,
+                      (BCHITOU_1996.ls - 15.5) / 0.5, (BCHITOU_1996["T"] - 80) / 5])
+yb = BCHITOU_1996.cd_ppm.to_numpy(float)
+rep["V5_bchitou_LOO"] = compare(Xb, yb, [
+    ("mean (no model)", m_mean), ("paper RSM: full quadratic (15 terms)", m_quad_full),
+    ("paper simplified: H2SO4 + T*L/S (3 terms)", reduced([(1, None), (2, 3)])),
+    ("GP (ML)", m_gp), ("neural network (ML)", m_nn),
+    ("physics-shaped: log-linear (5 terms)", m_loglin), ("hybrid: physics-shaped + GP", m_hybrid_log)],
+    floor=40 / np.sqrt(12))
+rep["V5_bchitou_LOO"]["_note"] = ("Cd in ppm (initial 10 000). Floor = rounding to 40-ppm steps. "
+                                  "10 of 14 published coefficients reproduce exactly from Table II; "
+                                  "the %P2O5 linear term does not (28.3 vs 15 printed).")
+
+Xh = HAJEM_2010[["x_grain", "x_mass", "x_time", "x_T"]].to_numpy(float)
+yh = HAJEM_2010.cd.to_numpy(float)
+centre = yh[(Xh == 0).all(1)]
+rep["V6_hajem_LOO"] = compare(Xh, yh, [
+    ("mean (no model)", m_mean), ("paper RSM: full quadratic (15 terms)", m_quad_full),
+    ("paper simplified: mass + mass^2 (3 terms)", reduced([(1, None), (1, 1)])),
+    ("GP (ML)", m_gp), ("neural network (ML)", m_nn),
+    ("physics-shaped: log-linear (5 terms)", m_loglin), ("hybrid: physics-shaped + GP", m_hybrid_log)],
+    floor=float(centre.std(ddof=1)))
+rep["V6_hajem_LOO"]["_note"] = ("Cd in 0.1 mg/L. Floor = std of the 8 replicate centre points. "
+                                "Published equations reproduce exactly from Table 3.")
 
 (OUT / "real_validation.json").write_text(json.dumps(rep, indent=2))
 print(json.dumps(rep, indent=2))

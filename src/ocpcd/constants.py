@@ -13,7 +13,6 @@ DESTINATIONS = {
     # name: dict of constraints on PG composition (None = no constraint)
     "Agriculture (EU soil improver + EPA Ra)": {"cd_pg": EU_SOIL_IMPROVER_CD, "ra_pg": EPA_AG_RA226},
     "Construction / roads (Ra-eq)":            {"cd_pg": None, "ra_pg": BUILDING_RAEQ},
-    "REE recovery feedstock":                  {"cd_pg": None, "ra_pg": None, "ree_min": 250.0},
     "Stack (no reuse)":                        {"cd_pg": None, "ra_pg": None},
 }
 

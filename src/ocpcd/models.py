@@ -133,12 +133,16 @@ class HybridR:
     """Refitted physics + zero-mean GP on the logit residual.
 
     The GP has prior mean 0, so far from data it falls back to the physics.
-    Uncertainty = GP variance + leave-one-out variance of the refitted physics:
-    in-sample residuals of a refitted model are too small, and LOO residuals have
-    the size of the real out-of-sample error, so intervals come out calibrated.
+    Uncertainty = GP variance + leave-one-out variance of the refitted physics
+    + jackknife variance of the physics prediction at the query point.
+    In-sample residuals of a refitted model are too small; LOO residuals have the
+    size of the real out-of-sample error. The jackknife term (how much the refitted
+    physics moves when one experiment is dropped) is small near the data and grows
+    when extrapolating, which fixes over-confidence outside the explored region.
     """
-    def __init__(self, params: PlantParams = DEFAULT):
+    def __init__(self, params: PlantParams = DEFAULT, jackknife=True):
         self.phys = PhysicsR(params, learn=True)
+        self.jackknife = jackknife
 
     def fit(self, X, r):
         X, r = np.asarray(X, float), np.asarray(r, float)
@@ -146,10 +150,12 @@ class HybridR:
         lr = logit(np.clip(r, EPS, 1 - EPS))
         resid = lr - logit(np.clip(self.phys.predict(X), EPS, 1 - EPS))
         loo = np.empty(len(r))
+        self.jack = []
         for i in range(len(r)):
             keep = np.arange(len(r)) != i
             ph = PhysicsR(self.phys.p, learn=True).fit(X[keep], r[keep])
             loo[i] = lr[i] - logit(np.clip(ph.predict(X[i:i + 1]), EPS, 1 - EPS))[0]
+            self.jack.append(ph)
         self.s_loo = float(np.sqrt(np.mean(loo ** 2)))
         self.gp = _gp(4, normalize=False).fit(_scale(X, R_BOUNDS), resid)
         return self
@@ -158,7 +164,13 @@ class HybridR:
         X = np.asarray(X, float)
         base = logit(np.clip(self.phys.predict(X), EPS, 1 - EPS))
         mu, sd = self.gp.predict(_scale(X, R_BOUNDS), return_std=True)
-        return base + mu, np.sqrt(sd ** 2 + self.s_loo ** 2)
+        var = sd ** 2 + self.s_loo ** 2
+        if self.jackknife and self.jack:
+            # jackknife spread of the refitted physics: small near data, grows when extrapolating
+            J = np.array([logit(np.clip(ph.predict(X), EPS, 1 - EPS)) for ph in self.jack])
+            n = len(J)
+            var = var + (n - 1) / n * np.sum((J - J.mean(0)) ** 2, 0)
+        return base + mu, np.sqrt(var)
 
     def predict(self, X, return_std=False):
         mu, sd = self._latent(X)
@@ -192,6 +204,7 @@ R_MODELS = {
     "gp": GPR,
     "xgb": XGBR,
     "nn": NNR,
+    "hybrid_v1": lambda: HybridR(jackknife=False),
     "hybrid": HybridR,
 }
 

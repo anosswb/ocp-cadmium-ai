@@ -155,5 +155,71 @@
       ]
     },
     "note": "(published, model). Calibration, not validation."
+  },
+  "V5_bchitou_LOO": {
+    "mean (no model)": {
+      "rmse": 75.33,
+      "nrmse": 1.03
+    },
+    "paper RSM: full quadratic (15 terms)": {
+      "rmse": 88.62,
+      "nrmse": 1.22
+    },
+    "paper simplified: H2SO4 + T*L/S (3 terms)": {
+      "rmse": 64.941,
+      "nrmse": 0.89
+    },
+    "GP (ML)": {
+      "rmse": 76.529,
+      "nrmse": 1.05
+    },
+    "neural network (ML)": {
+      "rmse": 77.788,
+      "nrmse": 1.07
+    },
+    "physics-shaped: log-linear (5 terms)": {
+      "rmse": 67.663,
+      "nrmse": 0.93
+    },
+    "hybrid: physics-shaped + GP": {
+      "rmse": 87.102,
+      "nrmse": 1.19
+    },
+    "_noise_floor_rmse": 11.547,
+    "_y_std": 72.9,
+    "_note": "Cd in ppm (initial 10 000). Floor = rounding to 40-ppm steps. 10 of 14 published coefficients reproduce exactly from Table II; the %P2O5 linear term does not (28.3 vs 15 printed)."
+  },
+  "V6_hajem_LOO": {
+    "mean (no model)": {
+      "rmse": 1.927,
+      "nrmse": 1.03
+    },
+    "paper RSM: full quadratic (15 terms)": {
+      "rmse": 0.852,
+      "nrmse": 0.46
+    },
+    "paper simplified: mass + mass^2 (3 terms)": {
+      "rmse": 0.611,
+      "nrmse": 0.33
+    },
+    "GP (ML)": {
+      "rmse": 1.369,
+      "nrmse": 0.73
+    },
+    "neural network (ML)": {
+      "rmse": 1.147,
+      "nrmse": 0.61
+    },
+    "physics-shaped: log-linear (5 terms)": {
+      "rmse": 0.895,
+      "nrmse": 0.48
+    },
+    "hybrid: physics-shaped + GP": {
+      "rmse": 1.081,
+      "nrmse": 0.58
+    },
+    "_noise_floor_rmse": 0.391,
+    "_y_std": 1.867,
+    "_note": "Cd in 0.1 mg/L. Floor = std of the 8 replicate centre points. Published equations reproduce exactly from Table 3."
   }
 }

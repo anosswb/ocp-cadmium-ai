@@ -76,7 +76,7 @@ def accuracy():
     fig.tight_layout(rect=(0, 0.08, 1, 1)); fig.savefig(FIG / "accuracy.png", dpi=200); plt.close(fig)
     tab = a.pivot_table(index=["test", "model"], columns="n", values="mae").round(2)
     (RES / "accuracy_table.md").write_text(tab.to_markdown())
-    cov = a[a.model.isin(["gp", "nn", "hybrid"])].pivot_table(index=["test", "model"], columns="n", values="cov90").round(2)
+    cov = a[a.model.isin(["gp", "nn", "hybrid_v1", "hybrid"])].pivot_table(index=["test", "model"], columns="n", values="cov90").round(2)
     (RES / "coverage_table.md").write_text(cov.to_markdown())
     r2 = a.pivot_table(index=["test", "model"], columns="n", values="r2").round(3)
     (RES / "r2_table.md").write_text(r2.to_markdown())

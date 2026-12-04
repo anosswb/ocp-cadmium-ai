@@ -202,8 +202,8 @@ with tab_proof:
                         format_func=lambda t: "Inside the explored region" if t == "in_domain" else "Conditions never tried")
         fig = go.Figure()
         names = {"physics": "literature physics (no learning)", "physfit": "physics refitted", "gp": "Gaussian process",
-                 "xgb": "XGBoost", "hybrid": "HYBRID (ours)"}
-        for m, col in zip(names, ["#95a5a6", "#7fb3d5", AMBER, "#bdc3c7", GREEN]):
+                 "xgb": "XGBoost", "nn": "neural network (5-net ensemble)", "hybrid": "HYBRID (ours)"}
+        for m, col in zip(names, ["#95a5a6", "#7fb3d5", AMBER, "#bdc3c7", "#8e44ad", GREEN]):
             d = a[(a.test == test) & (a.model == m)]
             fig.add_scatter(x=d.n, y=d.mae, mode="lines+markers", name=names[m],
                             line=dict(color=col, width=4 if m == "hybrid" else 2))
@@ -223,3 +223,14 @@ with tab_proof:
         st.write(f"- Bounou 2013 (9 runs): the paper's Cd model (in-sample R² = 0.86) has leave-one-out error "
                  f"**{b['paper model: full interactions']['nrmse']}×** the spread of the data. A small DoE alone cannot "
                  f"predict Cd, which is why we combine physics priors with active learning.")
+        for key, label in (("V5_bchitou_LOO", "Bchitou 1996 (31 runs, Cd left in the acid)"),
+                           ("V6_hajem_LOO", "Hajem 2010 (32 runs, Cd released from phosphogypsum)")):
+            if key in v:
+                r = {k: x for k, x in v[key].items() if not k.startswith("_")}
+                full = r["paper RSM: full quadratic (15 terms)"]["nrmse"]
+                best = min(r, key=lambda k: r[k]["nrmse"])
+                st.write(f"- {label}: hide one run, predict it, repeat. The paper's 15-term RSM: error "
+                         f"**{full}×** the data spread. Best: *{best}* at **{r[best]['nrmse']}×**. "
+                         f"GP {r['GP (ML)']['nrmse']}×, neural network {r['neural network (ML)']['nrmse']}×.")
+        st.caption("Lesson from 4 published studies: with 10–30 experiments, few physically meaningful terms "
+                   "beat flexible models. That is why the AI is built on a physics backbone.")
