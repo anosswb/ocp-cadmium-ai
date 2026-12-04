@@ -19,6 +19,7 @@ Built for the OCP AI-applications event (23 December 2026).
 | Hybrid surrogate (`src/ocpcd/models.py`) | Physics equation (Henderson–Kracek co-crystallisation) with refitted constants, plus a Gaussian process on the residual. Gives calibrated uncertainty. |
 | Composite Bayesian optimisation (`src/ocpcd/bo.py`) | Monte Carlo through the known mass balance. Picks the next plant experiment to cut cost while meeting the Cd target. |
 | Demo (`app/app.py`) | Streamlit dashboard, six tabs: plant twin (Cd Sankey, cost breakdown, gypsum reuse verdict), live AI optimiser (the AI picks each experiment, explains why, and hands over a setpoint sheet; can reuse old-rock tests for a new ore), target cost (what each acid target costs), value (what OCP saves per tonne and per year, with a downloadable estimate), model lab (train all 6 models live), evidence. Rock, acid target and prices are set in the toolbar under the header. Click-by-click guide: `docs/demo_guide.md`. IBM Plex fonts are bundled (works offline); if XGBoost cannot load on a Mac, the app falls back to scikit-learn gradient-boosted trees. |
+| Client pages (`docs/pages/`) | `business_case.html`: value calculator and business case for OCP (sourced facts, scenarios, pilot plan, risks). `guide_en_ar.html`: every tool explained in English and Arabic, chapter 1 easy, chapter 2 technical. Open in any browser, no server needed. |
 
 ## Results
 

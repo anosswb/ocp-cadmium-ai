@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cadmium-Fate AI guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a plant handbook, plain and exact, in English and Arabic
+   IDEA the line's own process sheet: rock to clean acid, each tool pinned to the station it acts on
+   PICTURE the process route drawn large, stations as boxes, the side streams below, tool tags on each
+   COLOUR chalk #F1EFE9, ink #1A1A17, cadmium orange #D9480F for what the AI touches, warm greys
+   TYPE IBM Plex Sans and IBM Plex Sans Arabic for words, IBM Plex Mono for numbers and equations
+   LAYOUT title and language switch on top, route full width, then chapter 1 (easy) and chapter 2 (technical) */
+:root{color-scheme:light dark;
+--bg:light-dark(#F1EFE9,#151412);--surf:light-dark(#FBFAF7,#1D1C19);--ink:light-dark(#1A1A17,#ECEAE4);
+--ink2:light-dark(#55524A,#B9B5AB);--ink3:light-dark(#6B675D,#9D998F);--line:light-dark(#D9D5CB,#35332E);
+--grid:light-dark(#ECE9E2,#26241F);--acc:light-dark(#D9480F,#F0703C);--accbg:light-dark(#FBE9DF,#3A2418);
+--ok:light-dark(#1E6B2E,#7CC38A);--bad:light-dark(#A3221A,#F08A80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "IBM Plex Sans","IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+html[lang=ar] body{font-family:"IBM Plex Sans Arabic","IBM Plex Sans",system-ui,sans-serif;font-size:17px;line-height:1.75}
+html[lang=en] .ar,html[lang=ar] .en{display:none !important}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,46px);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance;max-width:24ch}
+html[lang=ar] h1,html[lang=ar] h2{letter-spacing:0;line-height:1.3}
+h2{font-size:clamp(24px,2.6vw,32px);line-height:1.15;margin:0 0 10px;text-wrap:balance}
+h3{font-size:19px;margin:0 0 8px;line-height:1.3}
+h4{font-size:15px;margin:14px 0 4px;color:var(--ink2)}
+p{margin:0 0 12px;max-width:72ch}
+.lead{font-size:18px;color:var(--ink2);max-width:66ch}
+.m{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+bdi.m,span.m{white-space:nowrap}
+.top{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:10px max(5vw,16px)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600}
+.nav{display:flex;gap:16px;overflow-x:auto;flex-wrap:nowrap}
+.nav a{color:var(--ink2);text-decoration:none;font-size:15px;padding:10px 0;flex:none}
+.nav a:hover{color:var(--ink)}
+.lang{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.lang button{min-height:44px;min-width:76px;border:0;background:var(--surf);color:var(--ink);font:500 15px "IBM Plex Sans","IBM Plex Sans Arabic",sans-serif;cursor:pointer;padding:0 14px}
+.lang button+button{border-inline-start:1px solid var(--line)}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.route{margin-top:22px;background:var(--surf);border:1px solid var(--line);border-radius:6px;padding:22px}
+.main{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:28px;position:relative}
+.st{border:1.5px solid var(--ink);border-radius:5px;padding:12px;background:var(--bg);position:relative;min-height:128px}
+.st.hot{border-color:var(--acc);background:var(--accbg)}
+.st b{display:block;font-size:16px}
+.st small{display:block;color:var(--ink2);font-size:13.5px;line-height:1.4;margin:2px 0 8px}
+.st+.st::before{content:"";position:absolute;inset-inline-start:-29px;top:50%;width:28px;border-top:2px solid var(--ink)}
+.st+.st::after{content:"";position:absolute;inset-inline-start:-9px;top:calc(50% - 5px);border:5px solid transparent;border-inline-start:7px solid var(--ink)}
+html[dir=rtl] .st+.st::after{inset-inline-start:-9px}
+.tags{display:flex;flex-wrap:wrap;gap:4px}
+.tag{font-size:12.5px;font-weight:600;padding:2px 7px;border-radius:3px;background:var(--ink);color:var(--bg);white-space:nowrap}
+.tag.a{background:var(--acc);color:#fff}
+.side{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:28px;margin-top:22px}
+.out{border:1.5px dashed var(--ink3);border-radius:5px;padding:10px 12px;font-size:14px;color:var(--ink2);position:relative}
+.out b{color:var(--ink);display:block}
+.out::before{content:"";position:absolute;inset-inline-start:50%;top:-24px;height:22px;border-inline-start:2px dashed var(--ink3)}
+.g2{grid-column:2}.g4{grid-column:4}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;color:var(--ink2);margin-top:16px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-inline-end:6px}
+.chap{border-top:1px solid var(--line)}
+.chhead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:end;margin-bottom:22px}
+.chno{font:600 15px "IBM Plex Mono",monospace;color:var(--acc)}
+.tools{display:grid;gap:16px}
+.tool{background:var(--surf);border:1px solid var(--line);border-radius:6px;display:grid;grid-template-columns:13em minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}
+.tool>div{padding:18px 20px}
+.tool>div+div{border-inline-start:1px solid var(--line)}
+.tool .nm b{display:block;font-size:18px;line-height:1.25}
+.tool .nm span{display:block;font-size:13.5px;color:var(--ink3);margin-top:4px}
+.k{font-size:13.5px;font-weight:600;color:var(--ink2);margin-bottom:4px}
+.k.p{color:var(--bad)}.k.s{color:var(--ok)}
+.tool p{font-size:15.5px;margin:0}
+.tech{background:var(--surf);border:1px solid var(--line);border-radius:6px;padding:22px 24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 32px}
+.tech h3{grid-column:1/-1;font-size:21px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:6px}
+.tech p,.tech li{font-size:15.5px}
+.tech ul{margin:0;padding-inline-start:20px}
+.eq{direction:ltr;text-align:left;font:500 14.5px/1.7 "IBM Plex Mono",monospace;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:10px 12px;overflow-x:auto;white-space:pre;margin:6px 0 10px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:start}
+th{font-size:13.5px;color:var(--ink2)}
+td.r,th.r{text-align:end;font-family:"IBM Plex Mono",monospace;white-space:nowrap}
+tr.ours td{font-weight:600}
+.gl{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:0;background:var(--surf);border:1px solid var(--line);border-radius:6px}
+.gl div{padding:14px 18px;border-bottom:1px solid var(--line);font-size:15px}
+.gl b{display:block}
+footer{border-top:1px solid var(--line);color:var(--ink3);font-size:14px}
+@media(max-width:900px){.tool{grid-template-columns:minmax(0,1fr)}.tool>div+div{border-inline-start:0;border-top:1px solid var(--line)}.tech{grid-template-columns:minmax(0,1fr)}.chhead{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.top{position:static}.main{grid-template-columns:minmax(0,1fr);gap:22px}.st+.st::before{inset-inline-start:50%;top:-22px;width:0;height:20px;border-top:0;border-inline-start:2px solid var(--ink)}.st+.st::after{display:none}.st{min-height:0}.side{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.g2,.g4{grid-column:auto}.out::before{display:none}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+</head>
+<body>
+<header class="top">
+<div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M3 13 H9 C13 13 14 5 19 5 H23 M9 13 H23 M9 13 C13 13 14 21 19 21 H23" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1" y="11" width="4" height="4" fill="currentColor"/><rect x="21" y="19" width="4" height="4" fill="#D9480F"/></svg><span class="en">Cadmium-Fate AI · guide</span><span class="ar">دليل Cadmium-Fate AI</span></div>
+<nav class="nav"><a href="#route"><span class="en">The line</span><span class="ar">خط الإنتاج</span></a><a href="#easy"><span class="en">Chapter 1 · Easy</span><span class="ar">الفصل 1 · مبسّط</span></a><a href="#technical"><span class="en">Chapter 2 · Technical</span><span class="ar">الفصل 2 · تقني</span></a><a href="#words"><span class="en">Words</span><span class="ar">مصطلحات</span></a></nav>
+<div class="lang" role="group" aria-label="Language / اللغة"><button id="b-en" aria-pressed="true" type="button">English</button><button id="b-ar" aria-pressed="false" type="button">العربية</button></div>
+</header>
+
+<section class="band" id="route"><div class="wrap">
+<h1><span class="en">Every tool in Cadmium-Fate AI: the problem, what you do, what it fixes</span><span class="ar">كل أداة في <bdi style="white-space:nowrap">Cadmium-Fate AI</bdi>: المشكلة، ماذا تفعل، وماذا تحلّ</span></h1>
+<p class="lead"><span class="en">Phosphate rock carries cadmium. When OCP makes phosphoric acid, that cadmium must end up somewhere: in the acid, in the gypsum, or in a sludge. The app shows where it goes, what each choice costs, and lets an AI find the cheapest plant setting that really meets the target.</span><span class="ar">الصخر الفوسفاتي يحتوي على الكادميوم. عندما تنتج OCP حمض الفوسفوريك، يجب أن يذهب هذا الكادميوم إلى مكان ما: في الحمض، أو في الجبس، أو في وحل منفصل. التطبيق يبيّن أين يذهب، وكم يكلّف كل خيار، ويترك ذكاءً اصطناعياً يجد أرخص ضبط للمصنع يحقق الهدف فعلاً.</span></p>
+
+<div class="route" aria-label="Process route">
+<div class="main">
+<div class="st"><b><span class="en">Phosphate rock</span><span class="ar">الصخر الفوسفاتي</span></b><small><span class="en">Cd, silica and radium come in here</span><span class="ar">يدخل هنا الكادميوم والسيليكا والراديوم</span></small><div class="tags"><span class="tag"><span class="en">Scenario bar</span><span class="ar">شريط السيناريو</span></span></div></div>
+<div class="st"><b><span class="en">Reactor + filter</span><span class="ar">المفاعل والمرشّح</span></b><small><span class="en">Rock + sulfuric acid; silica and fly ash added</span><span class="ar">صخر + حمض الكبريتيك؛ إضافة السيليكا والرماد المتطاير</span></small><div class="tags"><span class="tag"><span class="en">Plant twin</span><span class="ar">التوأم الرقمي</span></span></div></div>
+<div class="st"><b><span class="en">Concentrated acid</span><span class="ar">الحمض المركّز</span></b><small><span class="en">About 54 % P2O5, still holding most of the Cd</span><span class="ar">حوالي 54 % P2O5، وما زال يحمل معظم الكادميوم</span></small><div class="tags"><span class="tag"><span class="en">Target cost</span><span class="ar">كلفة الهدف</span></span></div></div>
+<div class="st hot"><b><span class="en">Cd removal (decadmiation)</span><span class="ar">إزالة الكادميوم</span></b><small><span class="en">Cd is trapped in small crystals: 4 knobs</span><span class="ar">يُحبس الكادميوم في بلّورات صغيرة: 4 مقابض ضبط</span></small><div class="tags"><span class="tag a"><span class="en">AI optimiser</span><span class="ar">المُحسِّن الذكي</span></span><span class="tag"><span class="en">Model lab</span><span class="ar">مختبر النماذج</span></span></div></div>
+<div class="st"><b><span class="en">Clean acid</span><span class="ar">الحمض النظيف</span></b><small><span class="en">Cd under the target, e.g. 20 mg/kg P2O5</span><span class="ar">كادميوم أقل من الهدف، مثلاً 20 مغ/كغ P2O5</span></small><div class="tags"><span class="tag"><span class="en">Value</span><span class="ar">القيمة</span></span><span class="tag"><span class="en">Evidence</span><span class="ar">الأدلة</span></span></div></div>
+</div>
+<div class="side">
+<div class="out g2"><b><span class="en">Phosphogypsum</span><span class="ar">الفوسفوجبس</span></b><span class="en">Can it go to farms or building? Cd under 1.5, Ra-226 under 370</span><span class="ar">هل يصلح للزراعة أو البناء؟ كادميوم أقل من 1.5 وراديوم أقل من 370</span></div>
+<div class="out g4"><b><span class="en">Cd sludge</span><span class="ar">وحل الكادميوم</span></b><span class="en">Kept separate (clean gypsum) or onto the stack (cheaper, dirty gypsum)</span><span class="ar">يُعزل وحده (جبس نظيف) أو يُرمى فوق الكومة (أرخص، جبس ملوّث)</span></div>
+</div>
+<div class="legend"><span><i style="background:var(--acc)"></i><span class="en">Where the AI decides the settings</span><span class="ar">المكان الذي يقرّر فيه الذكاء الاصطناعي الضبط</span></span><span><i style="background:var(--ink)"></i><span class="en">App tab that explains this station</span><span class="ar">تبويب التطبيق الذي يشرح هذه المحطة</span></span></div>
+</div>
+</div></section>
+
+<section class="band chap" id="easy"><div class="wrap">
+<div class="chhead"><div><div class="chno"><span class="en">Chapter 1</span><span class="ar">الفصل 1</span></div><h2><span class="en">The easy version: one card per tool</span><span class="ar">النسخة المبسّطة: بطاقة لكل أداة</span></h2></div>
+<p><span class="en">Read each card left to right: the problem, what you click, and what you get out of it. No chemistry needed.</span><span class="ar">اقرأ كل بطاقة بالترتيب: المشكلة، ماذا تضغط، وماذا تحصل عليه. لا حاجة لمعرفة الكيمياء.</span></p></div>
+<div class="tools">
+
+<div class="tool"><div class="nm"><b><span class="en">Scenario bar</span><span class="ar">شريط السيناريو</span></b><span><span class="en">Top of every page</span><span class="ar">أعلى كل صفحة</span></span></div>
+<div><div class="k p"><span class="en">Problem</span><span class="ar">المشكلة</span></div><p><span class="en">Every rock has a different amount of cadmium, and the market asks for different limits. One answer does not fit all.</span><span class="ar">لكل صخر كمية مختلفة من الكادميوم، والسوق يطلب حدوداً مختلفة. لا يوجد جواب واحد يناسب الجميع.</span></p></div>
+<div><div class="k"><span class="en">What you do</span><span class="ar">ماذا تفعل</span></div><p><span class="en">Pick the rock (Khouribga, new ore, or your own analysis), pick the acid target (20, 30, 40 or 60), and change prices if you want.</span><span class="ar">اختر الصخر (خريبكة، خام جديد، أو تحليلك الخاص)، واختر هدف الحمض (20 أو 30 أو 40 أو 60)، وغيّر الأسعار إن أردت.</span></p></div>
+<div><div class="k s"><span class="en">What it solves</span><span class="ar">ماذا يحلّ</span></div><p><span class="en">Every number in every tab updates at once. The header shows how much Cd enters the acid and how much must be removed.</span><span class="ar">كل الأرقام في كل التبويبات تتحدّث فوراً. ويعرض الرأس كمية الكادميوم الداخلة إلى الحمض وكم يجب إزالته.</span></p></div></div>
+
+<div class="tool"><div class="nm"><b><span class="en">Plant twin</span><span class="ar">التوأم الرقمي للمصنع</span></b><span><span class="en">Tab 1</span><span class="ar">التبويب 1</span></span></div>
+<div><div class="k p"><span class="en">Problem</span><span class="ar">المشكلة</span></div><p><span class="en">A plant can meet the acid limit and still fail: the cadmium is only moved into the gypsum, which then cannot be sold or reused.</span><span class="ar">قد يحقق المصنع حدّ الحمض ومع ذلك يفشل: الكادميوم فقط انتقل إلى الجبس، فلا يمكن بيعه أو إعادة استعماله.</span></p></div>
+<div><div class="k"><span class="en">What you do</span><span class="ar">ماذا تفعل</span></div><p><span class="en">Move the six knobs (temperature, crystals, sulfate, acid strength, silica, fly ash) and choose where the sludge goes. Or press “Cheapest setting” to load the textbook answer.</span><span class="ar">حرّك المقابض الستة (الحرارة، البلّورات، الكبريتات، قوة الحمض، السيليكا، الرماد المتطاير) واختر أين يذهب الوحل. أو اضغط «أرخص ضبط» لتحميل جواب الكتاب.</span></p></div>
+<div><div class="k s"><span class="en">What it solves</span><span class="ar">ماذا يحلّ</span></div><p><span class="en">You see where every gram of Cd goes, the cost per tonne, and a clear verdict: can this gypsum go to farms or building? For Khouribga the answer is no, because of radium, whatever the settings.</span><span class="ar">ترى أين يذهب كل غرام من الكادميوم، والكلفة لكل طن، وحكماً واضحاً: هل يصلح هذا الجبس للزراعة أو البناء؟ بالنسبة لخريبكة الجواب لا، بسبب الراديوم، مهما كان الضبط.</span></p></div></div>
+
+<div class="tool"><div class="nm"><b><span class="en">AI optimiser</span><span class="ar">المُحسِّن الذكي</span></b><span><span class="en">Tab 2 · the core</span><span class="ar">التبويب 2 · القلب</span></span></div>
+<div><div class="k p"><span class="en">Problem</span><span class="ar">المشكلة</span></div><p><span class="en">The real plant does not follow the textbook. Set by the formula for 20 mg/kg, it gives about 28: over the limit, and more expensive.</span><span class="ar">المصنع الحقيقي لا يتبع الكتاب. عند الضبط بالمعادلة لهدف 20 مغ/كغ، يعطي حوالي 28: فوق الحدّ، وأغلى.</span></p></div>
+<div><div class="k"><span class="en">What you do</span><span class="ar">ماذا تفعل</span></div><p><span class="en">Press “New campaign”, then “AI: run 5 more” a few times. The AI picks each plant test itself and explains why. Download the setpoint sheet at the end.</span><span class="ar">اضغط «حملة جديدة»، ثم «الذكاء: 5 تجارب أخرى» بضع مرات. يختار الذكاء كل تجربة بنفسه ويشرح السبب. حمّل ورقة الضبط في النهاية.</span></p></div>
+<div><div class="k s"><span class="en">What it solves</span><span class="ar">ماذا يحلّ</span></div><p><span class="en">In about 14 to 20 tests it finds a setting that truly meets the target, a few $ from the best possible. A classic test plan needs 30 or more.</span><span class="ar">في حوالي 14 إلى 20 تجربة يجد ضبطاً يحقق الهدف فعلاً، على بعد دولارات قليلة من الأفضل الممكن. خطة التجارب التقليدية تحتاج 30 تجربة أو أكثر.</span></p></div></div>
+
+<div class="tool"><div class="nm"><b><span class="en">Target cost</span><span class="ar">كلفة الهدف</span></b><span><span class="en">Tab 3</span><span class="ar">التبويب 3</span></span></div>
+<div><div class="k p"><span class="en">Problem</span><span class="ar">المشكلة</span></div><p><span class="en">Management must choose a target before spending money: is 20 worth it compared with 60?</span><span class="ar">على الإدارة اختيار الهدف قبل صرف المال: هل يستحق الهدف 20 مقارنة بـ 60؟</span></p></div>
+<div><div class="k"><span class="en">What you do</span><span class="ar">ماذا تفعل</span></div><p><span class="en">Just read it. Change the target on top and watch the dotted line move along the cost curves.</span><span class="ar">فقط اقرأ. غيّر الهدف في الأعلى وشاهد الخط المنقّط يتحرك على منحنيات الكلفة.</span></p></div>
+<div><div class="k s"><span class="en">What it solves</span><span class="ar">ماذا يحلّ</span></div><p><span class="en">Going from 60 to 20 costs about 22 $ more per tonne of P2O5 with clean gypsum. Dumping Cd on the gypsum saves 9 $ but makes the gypsum five times over the limit.</span><span class="ar">الانتقال من 60 إلى 20 يكلّف حوالي 22 دولاراً إضافياً لكل طن P2O5 مع جبس نظيف. رمي الكادميوم على الجبس يوفّر 9 دولارات لكنه يجعل الجبس خمسة أضعاف الحدّ.</span></p></div></div>
+
+<div class="tool"><div class="nm"><b><span class="en">Value</span><span class="ar">القيمة</span></b><span><span class="en">Tab 4 · new</span><span class="ar">التبويب 4 · جديد</span></span></div>
+<div><div class="k p"><span class="en">Problem</span><span class="ar">المشكلة</span></div><p><span class="en">A manager asks one question: how much money does this make for us?</span><span class="ar">المدير يطرح سؤالاً واحداً: كم من المال يربحنا هذا؟</span></p></div>
+<div><div class="k"><span class="en">What you do</span><span class="ar">ماذا تفعل</span></div><p><span class="en">Enter the number of lines, tonnes per day, days per year, the cost of one plant test and how often you re-tune. Download the estimate.</span><span class="ar">أدخل عدد الخطوط، الأطنان في اليوم، أيام التشغيل في السنة، كلفة تجربة واحدة، وعدد مرات إعادة الضبط. ثم حمّل التقدير.</span></p></div>
+<div><div class="k s"><span class="en">What it solves</span><span class="ar">ماذا يحلّ</span></div><p><span class="en">About 19 $ saved per tonne of P2O5. One 1,200 t/day line: about 7.6 million $ a year, plus 44 fewer plant tests. These are simulation numbers until a pilot measures them.</span><span class="ar">حوالي 19 دولاراً موفّرة لكل طن P2O5. خط واحد بـ 1,200 طن يومياً: حوالي 7.6 مليون دولار سنوياً، مع 44 تجربة أقل. هذه أرقام محاكاة حتى يقيسها مشروع تجريبي.</span></p></div></div>
+
+<div class="tool"><div class="nm"><b><span class="en">Model lab</span><span class="ar">مختبر النماذج</span></b><span><span class="en">Tab 5</span><span class="ar">التبويب 5</span></span></div>
+<div><div class="k p"><span class="en">Problem</span><span class="ar">المشكلة</span></div><p><span class="en">Why trust our model rather than a famous AI like a neural network?</span><span class="ar">لماذا نثق بنموذجنا بدل ذكاء اصطناعي مشهور مثل الشبكة العصبية؟</span></p></div>
+<div><div class="k"><span class="en">What you do</span><span class="ar">ماذا تفعل</span></div><p><span class="en">Choose how many experiments the models learn from (6 to 40) and watch all six models train live.</span><span class="ar">اختر عدد التجارب التي تتعلم منها النماذج (من 6 إلى 40) وشاهد النماذج الستة تتدرب مباشرة.</span></p></div>
+<div><div class="k s"><span class="en">What it solves</span><span class="ar">ماذا يحلّ</span></div><p><span class="en">With 10 experiments our hybrid model is wrong by about 2 points; the others by 4 to 20. Its error bars are honest; the others are over-confident.</span><span class="ar">مع 10 تجارب يخطئ نموذجنا الهجين بحوالي نقطتين فقط؛ والآخرون بين 4 و20. وهوامش خطئه صادقة؛ أما الآخرون فواثقون أكثر من اللازم.</span></p></div></div>
+
+<div class="tool"><div class="nm"><b><span class="en">Evidence</span><span class="ar">الأدلة</span></b><span><span class="en">Tab 6</span><span class="ar">التبويب 6</span></span></div>
+<div><div class="k p"><span class="en">Problem</span><span class="ar">المشكلة</span></div><p><span class="en">A jury or a client will ask: did it work once by luck?</span><span class="ar">ستسأل لجنة التحكيم أو الزبون: هل نجح مرة واحدة بالصدفة؟</span></p></div>
+<div><div class="k"><span class="en">What you do</span><span class="ar">ماذا تفعل</span></div><p><span class="en">Open it when someone asks for proof.</span><span class="ar">افتحه عندما يطلب أحد الدليل.</span></p></div>
+<div><div class="k s"><span class="en">What it solves</span><span class="ar">ماذا يحلّ</span></div><p><span class="en">30 repeated campaigns per method: the AI reaches the target cheaply in 80 % of them, the classic method in 3 %. Plus a check on real published data.</span><span class="ar">30 حملة مكرّرة لكل طريقة: يصل الذكاء إلى الهدف بكلفة منخفضة في 80 % منها، والطريقة التقليدية في 3 % فقط. بالإضافة إلى اختبار على بيانات حقيقية منشورة.</span></p></div></div>
+</div>
+</div></section>
+
+<section class="band chap" id="technical"><div class="wrap">
+<div class="chhead"><div><div class="chno"><span class="en">Chapter 2</span><span class="ar">الفصل 2</span></div><h2><span class="en">The technical version: inputs, method, outputs, limits</span><span class="ar">النسخة التقنية: المدخلات، الطريقة، المخرجات، الحدود</span></h2></div>
+<p><span class="en">Basis everywhere: 1 tonne of P2O5 in product acid. Code: src/ocpcd (simulator.py, models.py, bo.py); app: app/app.py. Health check: python scripts/check_engine.py.</span><span class="ar">الأساس في كل مكان: طن واحد من P2O5 في الحمض المنتَج. الكود: src/ocpcd (simulator.py و models.py و bo.py)؛ التطبيق: app/app.py. فحص سلامة المحرّك: python scripts/check_engine.py.</span></p></div>
+<div class="tools">
+
+<div class="tech"><h3><span class="en">1 · Plant twin: an impurity-fate mass balance</span><span class="ar">1 · التوأم الرقمي: موازنة كتلة لمصير الشوائب</span></h3>
+<div><h4><span class="en">Inputs</span><span class="ar">المدخلات</span></h4>
+<ul><li><span class="en">Rock: P2O5, Cd (15.5 mg/kg for Khouribga), Ra-226 (1,032 Bq/kg), U-238, rare earths, reactive SiO2.</span><span class="ar">الصخر: P2O5، الكادميوم (15.5 مغ/كغ لخريبكة)، الراديوم-226 (1,032 بيكريل/كغ)، اليورانيوم-238، العناصر الأرضية النادرة، السيليكا التفاعلية.</span></li>
+<li><span class="en">Six knobs and their ranges: temperature 60–95 °C, crystallised solids 0.3–7 wt %, free sulfate 2–7 wt %, acid strength 48–54 wt % P2O5, silica 0–6 kg/t, fly ash 0–150 kg/t.</span><span class="ar">ستة مقابض ومجالاتها: الحرارة 60–95 °م، المواد الصلبة المتبلورة 0.3–7 %، الكبريتات الحرة 2–7 %، قوة الحمض 48–54 % P2O5، السيليكا 0–6 كغ/طن، الرماد المتطاير 0–150 كغ/طن.</span></li>
+<li><span class="en">Sludge route: mixed into the gypsum, or kept separate (disposed at 250 $/t wet).</span><span class="ar">مسار الوحل: يُخلط مع الجبس، أو يُعزل وحده (التخلّص منه بـ 250 دولاراً للطن الرطب).</span></li></ul></div>
+<div><h4><span class="en">Method</span><span class="ar">الطريقة</span></h4>
+<p><span class="en">Cd removal by co-crystallisation follows a Henderson-Kracek equilibrium. One constant is calibrated on Mahloub 2026 (64.9 % removal at 1.14 % solids); it predicts the second published point within about 4 points.</span><span class="ar">إزالة الكادميوم بالتبلور المشترك تتبع توازن Henderson-Kracek. ثابت واحد معايَر على Mahloub 2026 (إزالة 64.9 % عند 1.14 % مواد صلبة)، ويتنبأ بالنقطة المنشورة الثانية بفارق حوالي 4 نقاط.</span></p>
+<div class="eq">R = K·s / (1 + K·s)
+K = K0 · exp(−qT·((T − Topt)/10)²) · (SO4/6)^bS · exp(bP·(P2O5 − 53.31))</div>
+<p><span class="en">Reactor split and additive effects use Moroccan transfer factors (Arhouni 2026, Kouzbour 2022); yield versus silica has an optimum near 3.6 kg/t (Anouar 2024).</span><span class="ar">توزيع العناصر في المفاعل وتأثير الإضافات يستعملان معاملات انتقال مغربية (Arhouni 2026 و Kouzbour 2022)؛ والمردود مقابل السيليكا له أمثل قرب 3.6 كغ/طن (Anouar 2024).</span></p></div>
+<div><h4><span class="en">Outputs</span><span class="ar">المخرجات</span></h4>
+<p><span class="en">Cd in acid, gypsum and sludge (Sankey); cost in five parts: P2O5 lost in the reactor, P2O5 lost with the sludge, heating (0.6 $/t per °C over 60), additives, sludge disposal. Gypsum verdict against EU soil improver Cd 1.5 mg/kg and Ra-226 370 Bq/kg.</span><span class="ar">الكادميوم في الحمض والجبس والوحل (مخطط Sankey)؛ والكلفة في خمسة أجزاء: P2O5 المفقود في المفاعل، P2O5 المفقود مع الوحل، التسخين (0.6 دولار للطن لكل درجة فوق 60)، الإضافات، التخلّص من الوحل. وحكم على الجبس وفق حدّ الاتحاد الأوروبي للكادميوم 1.5 مغ/كغ والراديوم-226 عند 370 بيكريل/كغ.</span></p></div>
+<div><h4><span class="en">Key numbers and limits</span><span class="ar">أرقام أساسية وحدود</span></h4>
+<p><span class="en">At the UM6P optimum: acid 17.7, gypsum Cd 7.51, Ra 877, 136.5 $/t. Best gypsum any setting can reach (sludge separate, maximum fly ash): Ra 598, above 370, so Khouribga gypsum cannot be farm-grade; the rock would need Ra under about 639 Bq/kg. The “Cheapest setting” button searches the textbook model (20,000 random settings, then 4 refinement rounds).</span><span class="ar">عند الأمثل المنشور من UM6P: الحمض 17.7، كادميوم الجبس 7.51، الراديوم 877، والكلفة 136.5 دولار/طن. أفضل جبس يمكن الوصول إليه بأي ضبط (وحل معزول، أقصى رماد متطاير): راديوم 598 أي فوق 370، فلا يمكن لجبس خريبكة أن يصلح للزراعة؛ يحتاج الصخر إلى راديوم أقل من حوالي 639 بيكريل/كغ. زر «أرخص ضبط» يبحث في نموذج الكتاب (20,000 ضبط عشوائي ثم 4 جولات تحسين).</span></p></div></div>
+
+<div class="tech"><h3><span class="en">2 · AI optimiser: hybrid Bayesian optimisation</span><span class="ar">2 · المُحسِّن الذكي: تحسين بايزي هجين</span></h3>
+<div><h4><span class="en">The hidden real plant</span><span class="ar">المصنع الحقيقي المخفي</span></h4>
+<p><span class="en">The AI is scored on a plant it cannot see: different constants (K0 1.25, Topt 86 °C, steeper temperature and sulfate effects, 14 % of rock Cd to gypsum, silica optimum 4.2), 3 % measurement noise, and chemistry missing from the formula: an anhydrite phase change in strong hot acid, Arrhenius kinetics (50 kJ/mol) and a 97 % removal ceiling.</span><span class="ar">يُقيَّم الذكاء على مصنع لا يراه: ثوابت مختلفة (K0 = 1.25، الحرارة المثلى 86 °م، تأثير أقوى للحرارة والكبريتات، 14 % من كادميوم الصخر إلى الجبس، أمثل السيليكا 4.2)، وضجيج قياس 3 %، وكيمياء غير موجودة في المعادلة: تحوّل إلى الأنهيدريت في الحمض القوي الساخن، وحركية أرهينيوس (50 كيلوجول/مول)، وسقف إزالة 97 %.</span></p></div>
+<div><h4><span class="en">One AI step</span><span class="ar">خطوة واحدة للذكاء</span></h4>
+<ul><li><span class="en">Start: 6 space-filling (Sobol) tests, or 2 when old-rock tests are reused.</span><span class="ar">البداية: 6 تجارب موزّعة (Sobol)، أو 2 عند إعادة استعمال تجارب الصخر القديم.</span></li>
+<li><span class="en">Fit the hybrid models: physics equation refitted, plus a Gaussian process on what the physics misses (logit space for removal).</span><span class="ar">تدريب النماذج الهجينة: معادلة الفيزياء بعد إعادة ضبطها، مع عملية غاوسية تتعلم ما تفوته الفيزياء (في فضاء logit للإزالة).</span></li>
+<li><span class="en">Score 4,000 candidate settings by pushing 64 Monte Carlo samples through the exact mass balance.</span><span class="ar">تقييم 4,000 ضبط مرشّح بتمرير 64 عيّنة مونت كارلو عبر موازنة الكتلة الدقيقة.</span></li>
+<li><span class="en">Pick the one with the largest expected saving that also meets the Cd target.</span><span class="ar">اختيار الضبط ذي أكبر توفير متوقّع الذي يحقق هدف الكادميوم أيضاً.</span></li></ul></div>
+<div class="eq">acq(x) = E[ max(best − cost(x), 0) · 1{Cd_acid(x) ≤ target} ]</div>
+<div><h4><span class="en">Outputs and numbers</span><span class="ar">المخرجات والأرقام</span></h4>
+<p><span class="en">Recommended setpoints (CSV), next test with predicted cost, Cd and chance of meeting the target, progress against the hidden best. Khouribga, target 20: formula setting 120.8 $/t and 28.3 mg/kg on the real plant; AI about 102 $/t; true best 96.6.</span><span class="ar">نقاط الضبط الموصى بها (ملف CSV)، والتجربة التالية مع الكلفة والكادميوم المتوقّعين واحتمال تحقيق الهدف، والتقدّم مقارنة بالأفضل المخفي. خريبكة، هدف 20: ضبط المعادلة يعطي 120.8 دولار/طن و28.3 مغ/كغ على المصنع الحقيقي؛ الذكاء حوالي 102 دولار/طن؛ الأفضل الحقيقي 96.6.</span></p></div></div>
+
+<div class="tech"><h3><span class="en">3 · Target cost and 4 · Value</span><span class="ar">3 · كلفة الهدف و 4 · القيمة</span></h3>
+<div><h4><span class="en">Target cost</span><span class="ar">كلفة الهدف</span></h4>
+<p><span class="en">12,000 random settings on the textbook model, each route, then the lower edge (Pareto front) of cost against Cd in acid. 60 → 20 mg/kg with the sludge kept separate: 79.9 → 102.3 $/t (+22.4). Mixing the sludge into the gypsum saves 9.0 $/t but leaves 7.31 mg Cd/kg gypsum.</span><span class="ar">12,000 ضبط عشوائي على نموذج الكتاب لكل مسار، ثم الحدّ الأدنى (جبهة باريتو) للكلفة مقابل الكادميوم في الحمض. من 60 إلى 20 مغ/كغ مع عزل الوحل: من 79.9 إلى 102.3 دولار/طن (+22.4). خلط الوحل مع الجبس يوفّر 9.0 دولارات/طن لكنه يترك 7.31 مغ كادميوم/كغ في الجبس.</span></p></div>
+<div><h4><span class="en">Value</span><span class="ar">القيمة</span></h4>
+<div class="eq">saving/t   = cost(formula setting, real plant) − cost(AI)
+per year   = saving/t × lines × t/day × days
+tests      = (36 − 14) × re-tunings × cost per test</div>
+<p><span class="en">The AI cost is the user's own campaign once it has 20+ tests, otherwise the true best + 3.8 $/t (median after 20 tests, 30 campaigns). The saving is a floor: the formula setting also misses the target.</span><span class="ar">كلفة الذكاء هي حملة المستخدم نفسه بعد 20 تجربة فأكثر، وإلا فالأفضل الحقيقي + 3.8 دولار/طن (الوسيط بعد 20 تجربة في 30 حملة). التوفير حدّ أدنى: لأن ضبط المعادلة لا يحقق الهدف أصلاً.</span></p></div></div>
+
+<div class="tech"><h3><span class="en">5 · Model lab and 6 · Evidence</span><span class="ar">5 · مختبر النماذج و 6 · الأدلة</span></h3>
+<div><h4><span class="en">Six models, same data</span><span class="ar">ستة نماذج، البيانات نفسها</span></h4>
+<p><span class="en">Each learns Cd removal from n noisy experiments and is tested on 600 unseen points of the hidden plant. Error is in removal points; coverage is how often the 90 % error bar holds the truth. “Outside the training range” trains on cool, low-solids runs and tests on hot, high-solids ones.</span><span class="ar">كل نموذج يتعلم إزالة الكادميوم من n تجربة فيها ضجيج، ويُختبر على 600 نقطة جديدة من المصنع المخفي. الخطأ بنقاط الإزالة؛ والتغطية هي نسبة المرات التي يحتوي فيها هامش 90 % على القيمة الحقيقية. خيار «خارج مجال التدريب» يتدرّب على تجارب باردة وقليلة المواد الصلبة ويُختبر على تجارب ساخنة وكثيرة المواد الصلبة.</span></p>
+<div class="scroll"><table><thead><tr><th><span class="en">Model, 10 experiments</span><span class="ar">النموذج، 10 تجارب</span></th><th class="r"><span class="en">Error</span><span class="ar">الخطأ</span></th><th class="r"><span class="en">Coverage</span><span class="ar">التغطية</span></th></tr></thead><tbody>
+<tr class="ours"><td><span class="en">Hybrid (ours)</span><span class="ar">الهجين (نموذجنا)</span></td><td class="r">2.1</td><td class="r">92 %</td></tr>
+<tr><td><span class="en">Neural network</span><span class="ar">شبكة عصبية</span></td><td class="r">3.9</td><td class="r">21 %</td></tr>
+<tr><td><span class="en">Gaussian process</span><span class="ar">عملية غاوسية</span></td><td class="r">10.2</td><td class="r">26 %</td></tr>
+<tr><td><span class="en">Boosted trees</span><span class="ar">أشجار معزّزة</span></td><td class="r">14.4</td><td class="r">–</td></tr>
+<tr><td><span class="en">Textbook formula</span><span class="ar">معادلة الكتاب</span></td><td class="r">20.1</td><td class="r">–</td></tr></tbody></table></div></div>
+<div><h4><span class="en">Benchmark, 30 campaigns per method</span><span class="ar">مقارنة، 30 حملة لكل طريقة</span></h4>
+<div class="scroll"><table><thead><tr><th><span class="en">Method</span><span class="ar">الطريقة</span></th><th class="r"><span class="en">Tests to ≤ 5 $</span><span class="ar">تجارب حتى ≤ 5 $</span></th><th class="r"><span class="en">Share</span><span class="ar">النسبة</span></th></tr></thead><tbody>
+<tr><td><span class="en">Random tests</span><span class="ar">تجارب عشوائية</span></td><td class="r">–</td><td class="r">0 %</td></tr>
+<tr><td><span class="en">Classic DoE + response surface</span><span class="ar">تصميم تجارب تقليدي + سطح استجابة</span></td><td class="r">36</td><td class="r">3 %</td></tr>
+<tr><td><span class="en">Black-box Bayesian (GP)</span><span class="ar">بايزي صندوق أسود (GP)</span></td><td class="r">31.5</td><td class="r">40 %</td></tr>
+<tr class="ours"><td><span class="en">Hybrid AI (ours)</span><span class="ar">الذكاء الهجين (نموذجنا)</span></td><td class="r">14</td><td class="r">80 %</td></tr></tbody></table></div>
+<p style="margin-top:10px"><span class="en">Ore drift: reusing old-rock data reaches 5 $ in 8 tests instead of 14. Limits: everything is simulated and calibrated on published Moroccan data; a pilot on one line is the next step.</span><span class="ar">تغيّر الخام: إعادة استعمال بيانات الصخر القديم تصل إلى 5 دولارات في 8 تجارب بدل 14. الحدود: كل شيء محاكى ومعايَر على بيانات مغربية منشورة؛ والخطوة التالية مشروع تجريبي على خط واحد.</span></p></div></div>
+</div>
+</div></section>
+
+<section class="band chap" id="words"><div class="wrap">
+<h2><span class="en">Words used in the app</span><span class="ar">مصطلحات مستعملة في التطبيق</span></h2>
+<div class="gl">
+<div><b><span class="en">P2O5</span><span class="ar">P2O5</span></b><span class="en">The phosphate content. Costs and limits are per tonne or per kg of it.</span><span class="ar">محتوى الفوسفات. الكلفة والحدود محسوبة لكل طن أو كيلوغرام منه.</span></div>
+<div><b><span class="en">Decadmiation</span><span class="ar">إزالة الكادميوم</span></b><span class="en">Taking Cd out of the acid by trapping it in small crystals.</span><span class="ar">إخراج الكادميوم من الحمض بحبسه في بلّورات صغيرة.</span></div>
+<div><b><span class="en">Phosphogypsum</span><span class="ar">الفوسفوجبس</span></b><span class="en">The solid by-product; about 5 tonnes per tonne of P2O5.</span><span class="ar">المنتج الثانوي الصلب؛ حوالي 5 أطنان لكل طن P2O5.</span></div>
+<div><b><span class="en">Ra-226</span><span class="ar">الراديوم-226</span></b><span class="en">A natural radioactive element in the rock. It decides if gypsum can be reused.</span><span class="ar">عنصر مشع طبيعي في الصخر. هو الذي يحدّد إن كان الجبس قابلاً لإعادة الاستعمال.</span></div>
+<div><b><span class="en">Hybrid model</span><span class="ar">النموذج الهجين</span></b><span class="en">Physics for what we know, machine learning for what we do not.</span><span class="ar">الفيزياء لما نعرفه، وتعلّم الآلة لما لا نعرفه.</span></div>
+<div><b><span class="en">Error bar</span><span class="ar">هامش الخطأ</span></b><span class="en">The range the model thinks the truth is in. Honest bars hold it about 90 % of the time.</span><span class="ar">المجال الذي يظن النموذج أن الحقيقة فيه. الهوامش الصادقة تحتويها حوالي 90 % من المرات.</span></div>
+</div>
+</div></section>
+<footer class="band" style="padding-block:20px"><div class="wrap"><span class="en">Cadmium-Fate AI · OCP AI applications event, 23 December 2026 · Plant numbers are simulation results until a pilot measures them.</span><span class="ar">Cadmium-Fate AI · فعالية OCP لتطبيقات الذكاء الاصطناعي، 23 ديسمبر 2026 · أرقام المصنع نتائج محاكاة إلى أن يقيسها مشروع تجريبي.</span></div></footer>
+
+<script>
+{
+const root=document.documentElement,be=document.getElementById("b-en"),ba=document.getElementById("b-ar");
+function setLang(l,push){
+  root.lang=l;root.dir=l==="ar"?"rtl":"ltr";
+  be.setAttribute("aria-pressed",l==="en");ba.setAttribute("aria-pressed",l==="ar");
+  document.title=l==="ar"?"دليل Cadmium-Fate AI":"Cadmium-Fate AI guide";
+  try{localStorage.setItem("cfai_lang",l)}catch(e){}
+  if(push&&location.hash!=="#"+l&&!["#route","#easy","#technical","#words"].includes(location.hash))history.replaceState(null,"","#"+l);
+}
+be.addEventListener("click",()=>setLang("en",true));
+ba.addEventListener("click",()=>setLang("ar",true));
+let start="en";
+try{start=localStorage.getItem("cfai_lang")||"en"}catch(e){}
+if(location.hash==="#ar")start="ar";else if(location.hash==="#en")start="en";
+setLang(start,false);
+window.addEventListener("hashchange",()=>{if(location.hash==="#ar"||location.hash==="#en")setLang(location.hash.slice(1),false)});
+}
+</script>
+</body>
+</html>

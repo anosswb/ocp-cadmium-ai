@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cadmium-Fate AI business case</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an investment memo for OCP plant and finance managers, calm and exact
+   IDEA the control-room sheet of the demo app: chalk ground, ink, one cadmium-orange mark for "ours"
+   PICTURE a live value calculator: inputs left, the yearly value drawn large with its per-tonne bridge
+   COLOUR chalk #F1EFE9, ink #1A1A17, cadmium orange #D9480F for the AI, warm greys for the rest
+   TYPE IBM Plex Sans for words, IBM Plex Mono for every number
+   LAYOUT laptop: title and finding across the top, calculator two columns under it; phone: title, result, inputs */
+:root{color-scheme:light dark;
+--bg:light-dark(#F1EFE9,#151412);--surf:light-dark(#FBFAF7,#1D1C19);--ink:light-dark(#1A1A17,#ECEAE4);
+--ink2:light-dark(#55524A,#B9B5AB);--ink3:light-dark(#6B675D,#9D998F);--line:light-dark(#D9D5CB,#35332E);
+--grid:light-dark(#ECE9E2,#26241F);--acc:light-dark(#D9480F,#F0703C);--gray:light-dark(#8F8A7E,#77736A);
+--dark:light-dark(#5A564D,#A39E93);--ok:light-dark(#1E6B2E,#7CC38A);--okbg:light-dark(#E6EFE2,#1F2E22);
+--bad:light-dark(#A3221A,#F08A80);--badbg:light-dark(#F6E4DF,#3A211D)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,46px);line-height:1.06;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance;font-weight:700;max-width:22ch}
+h2{font-size:clamp(22px,2.4vw,28px);line-height:1.15;letter-spacing:-.01em;margin:0 0 12px;text-wrap:balance;max-width:40ch}
+h3{font-size:17px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:18px;color:var(--ink2);max-width:68ch}
+.n,.num{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:14px max(5vw,16px)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600}
+.brand span{color:var(--ink2);font-weight:400}
+.links{display:flex;gap:18px;flex-wrap:nowrap;overflow-x:auto;max-width:100%}
+.links a{color:var(--ink2);text-decoration:none;font-size:15px;padding:10px 0;flex:none}
+.links a:hover{color:var(--ink)}
+.calc{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.25fr);gap:0;background:var(--surf);border:1px solid var(--line);border-radius:6px;margin-top:22px}
+.inputs{padding:20px 22px;border-right:1px solid var(--line);display:grid;gap:14px;align-content:start}
+.f label{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:500;color:var(--ink2);margin-bottom:6px}
+.f label .n{color:var(--ink);font-weight:600}
+.f input[type=range]{width:100%;accent-color:var(--ink);height:28px}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{flex:1;min-height:44px;border:0;background:transparent;color:var(--ink);font:500 15px "IBM Plex Sans",sans-serif;cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible,.f input:focus-visible,.copy:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.result{padding:20px 24px;display:grid;gap:18px;align-content:start}
+.big{font-family:"IBM Plex Mono",monospace;font-size:clamp(44px,6vw,72px);font-weight:600;line-height:1;letter-spacing:-.03em}
+.big small{font-size:18px;font-weight:500;color:var(--ink2);letter-spacing:0;margin-left:8px;font-family:"IBM Plex Sans",sans-serif}
+.rl{font-size:14px;color:var(--ink2);font-weight:500;margin-bottom:8px}
+.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:0;border-top:1px solid var(--line);padding-top:14px}
+.parts div{padding-right:14px}
+.parts div+div{border-left:1px solid var(--line);padding-left:14px}
+.parts b{display:block;font:600 22px "IBM Plex Mono",monospace}
+.parts span{font-size:13.5px;color:var(--ink2)}
+.bridge{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:11.5em minmax(0,1fr) 4.2em;align-items:center;gap:10px;font-size:14px}
+.bar{height:22px;background:var(--grid);border-radius:2px;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:2px}
+.row .n{text-align:right;font-weight:600}
+.chip{display:inline-flex;gap:6px;align-items:center;font-size:13px;font-weight:600;padding:3px 8px;border-radius:3px}
+.chip.bad{background:var(--badbg);color:var(--bad)}.chip.ok{background:var(--okbg);color:var(--ok)}
+.note{font-size:13.5px;color:var(--ink3)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:0;background:var(--surf);border:1px solid var(--line);border-radius:6px}
+.lever{padding:20px 22px}
+.lever+.lever{border-left:1px solid var(--line)}
+.lever .n{font-size:26px;font-weight:600;display:block;margin:4px 0 8px}
+.lever p{font-size:15px;color:var(--ink2);margin:0}
+.panel{background:var(--surf);border:1px solid var(--line);border-radius:6px;padding:20px 22px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13.5px;color:var(--ink2);font-weight:600}
+td.r,th.r{text-align:right}
+tr.ours td{font-weight:600}
+.dumb{display:grid;gap:14px}
+.drow{display:grid;grid-template-columns:9em minmax(0,1fr);gap:12px;align-items:center}
+.track{position:relative;height:30px;border-bottom:1px solid var(--grid)}
+.track .seg2{position:absolute;top:14px;height:3px;background:var(--line)}
+.dot{position:absolute;top:8px;width:15px;height:15px;border-radius:50%;transform:translateX(-50%)}
+.dot.f{background:var(--gray)}.dot.a{background:var(--acc)}.dot.b{background:transparent;border:2px solid var(--ink)}
+.lab{position:absolute;top:-14px;transform:translateX(-50%);font:500 12.5px "IBM Plex Mono",monospace;color:var(--ink2);white-space:nowrap}
+.key{display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px;color:var(--ink2);margin-bottom:10px}
+.key i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+ol.steps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:6px;background:var(--surf)}
+ol.steps li{padding:20px 22px}
+ol.steps li+li{border-left:1px solid var(--line)}
+ol.steps b{display:block;font-size:17px;margin-bottom:4px}
+.when{font:500 13.5px "IBM Plex Mono",monospace;color:var(--acc)}
+.copy{min-height:44px;padding:0 18px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:6px;font:500 15px "IBM Plex Sans",sans-serif;cursor:pointer}
+.src li{margin-bottom:6px;font-size:14.5px;color:var(--ink2)}
+.src a{color:var(--ink)}
+footer{border-top:1px solid var(--line);color:var(--ink3);font-size:14px}
+@media(max-width:860px){.calc{grid-template-columns:minmax(0,1fr)}.inputs{border-right:0;border-top:1px solid var(--line);order:2}.result{order:1}.grid2{grid-template-columns:minmax(0,1fr)}ol.steps{grid-template-columns:minmax(0,1fr)}ol.steps li+li{border-left:0;border-top:1px solid var(--line)}.lever+.lever{border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:7px 5px}.row{grid-template-columns:8em minmax(0,1fr) 3.6em;font-size:13px}.drow{grid-template-columns:minmax(0,1fr)}.parts div+div{border-left:0;padding-left:0}}
+</style>
+</head>
+<body>
+<header class="top">
+<div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M3 13 H9 C13 13 14 5 19 5 H23 M9 13 H23 M9 13 C13 13 14 21 19 21 H23" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1" y="11" width="4" height="4" fill="currentColor"/><rect x="21" y="19" width="4" height="4" fill="#D9480F"/></svg>Cadmium-Fate AI <span>· business case for OCP</span></div>
+<nav class="links" aria-label="Sections"><a href="#calculator">Calculator</a><a href="#why-now">Why now</a><a href="#levers">Where the money comes from</a><a href="#scenarios">Scenarios</a><a href="#pilot">Pilot</a><a href="#risks">Risks</a><a href="#sources">Sources</a></nav>
+</header>
+
+<section class="band" id="calculator"><div class="wrap">
+<h1>About 19 $ less per tonne of P2O5, with the cadmium target actually met</h1>
+<p class="lead">Set by the textbook formula, the plant misses a 20 mg/kg target and pays more for it. The AI learns the real plant in about 14 to 20 tests and finds the cheap setting that meets the target. Move the inputs to see what that is worth on your lines.</p>
+
+<div class="calc">
+<div class="inputs">
+<div class="f"><label>Rock</label><div class="seg" id="rock"><button aria-pressed="true" data-v="khouribga">Khouribga</button><button aria-pressed="false" data-v="newore">New high-Cd ore</button></div></div>
+<div class="f"><label>Acid Cd target, mg per kg P2O5</label><div class="seg" id="target"><button aria-pressed="true" data-v="20">20</button><button aria-pressed="false" data-v="30">30</button><button aria-pressed="false" data-v="40">40</button></div></div>
+<div class="f"><label for="lines">Acid lines on low-Cd duty <span class="n" id="lines_v"></span></label><input id="lines" type="range" min="1" max="12" step="1" value="1"></div>
+<div class="f"><label for="tpd">t P2O5 per line per day <span class="n" id="tpd_v"></span></label><input id="tpd" type="range" min="400" max="2500" step="100" value="1200"></div>
+<div class="f"><label for="days">Operating days per year <span class="n" id="days_v"></span></label><input id="days" type="range" min="250" max="360" step="5" value="330"></div>
+<div class="f"><label for="share">Share of the simulated saving you trust <span class="n" id="share_v"></span></label><input id="share" type="range" min="25" max="100" step="5" value="100"></div>
+<div class="f"><label for="tcost">Cost of one plant test, $ <span class="n" id="tcost_v"></span></label><input id="tcost" type="range" min="0" max="100000" step="5000" value="20000"></div>
+<div class="f"><label for="ret">Re-tunings per line per year <span class="n" id="ret_v"></span></label><input id="ret" type="range" min="0" max="8" step="1" value="2"></div>
+<div class="f"><label for="pilot">Pilot budget, $ (example) <span class="n" id="pilot_v"></span></label><input id="pilot" type="range" min="50000" max="2000000" step="50000" value="400000"></div>
+</div>
+<div class="result" aria-live="polite">
+<div><div class="rl">Value per year</div><div class="big" id="total"></div></div>
+<div class="parts">
+<div><b id="p_t"></b><span>$ saved per tonne P2O5</span></div>
+<div><b id="p_chem"></b><span>M$ a year on chemistry</span></div>
+<div><b id="p_tests"></b><span>plant tests avoided a year</span></div>
+<div><b id="p_pay"></b><span>to pay back the pilot</span></div>
+</div>
+<div><div class="rl">Cost per tonne of P2O5 on the real plant</div>
+<div class="bridge" id="bridge"></div></div>
+<div id="flag"></div>
+<p class="note">Simulation results from the project's plant twin and 30-campaign benchmark. Line size, days, test cost and pilot budget are example inputs. Confirm on one line before any roll-out.</p>
+<button class="copy" id="copy" type="button">Copy this estimate</button>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="why-now" style="background:var(--surf);border-block:1px solid var(--line)"><div class="wrap grid2">
+<div>
+<h2>Low-cadmium acid is now part of the product OCP sells to Europe</h2>
+<p>Europe is about <b class="num">24 %</b> of OCP revenue, on 2024 sales of <b class="num">9.76 bn $</b>. The EU caps cadmium in phosphate fertilizer at <b class="num">60 mg/kg P2O5</b> since 2022, and OCP says its fertilizers for Europe have been under <b class="num">20</b> since 2025, using additives during acid treatment.</p>
+<p>So the question is no longer whether to remove cadmium. It is how cheaply, how reliably, and how fast the plant can re-tune when the rock or the target changes.</p>
+</div>
+<div class="panel">
+<h3>What OCP already spends on this, and where the AI fits</h3>
+<p style="font-size:15px;color:var(--ink2)">Every tonne of P2O5 on low-Cd duty pays for P2O5 lost in the treatment, heating, additives and sludge disposal. The plant twin puts this at about <b class="num">97 to 121 $</b> per tonne at a target of 20, depending on how well the knobs are set. That spread is the prize.</p>
+<p style="font-size:15px;color:var(--ink2);margin:0">The AI does not add equipment. It tells operators which setting to run, from a handful of tests, and says why.</p>
+</div>
+</div></section>
+
+<section class="band" id="levers"><div class="wrap">
+<h2>Four places the money comes from</h2>
+<div class="grid4">
+<div class="lever"><h3>Cheaper treatment</h3><span class="n">≈ 19 $/t</span><p>Formula setting 120.8 $/t and 28.3 mg/kg (misses 20). AI setting about 102 $/t and meets it. Khouribga rock, sludge kept separate.</p></div>
+<div class="lever"><h3>Fewer plant tests</h3><span class="n">36 → 14</span><p>Median tests to get within 5 $/t of the best: classic design of experiments vs the hybrid AI. Only 3 % of classic campaigns got there at all; 80 % of AI campaigns did.</p></div>
+<div class="lever"><h3>Faster re-tuning</h3><span class="n">2 vs 6</span><p>On a new ore the AI can reuse the tests already run on the old rock and start from 2 tests instead of 6. It helps most in the first 10 tests.</p></div>
+<div class="lever"><h3>Capex not wasted</h3><span class="n">Ra 598 &gt; 370</span><p>For Khouribga rock no setting makes the gypsum farm-grade: radium, not cadmium, blocks it. The twin shows this before money goes into a gypsum route.</p></div>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap grid2">
+<div class="panel">
+<h2 style="font-size:22px">The saving holds at every target and on both rocks</h2>
+<div class="key"><span><i style="background:var(--gray)"></i>Formula setting</span><span><i style="background:var(--acc)"></i>AI after 20 tests</span><span><i style="border:2px solid var(--ink)"></i>True best (hidden)</span></div>
+<div class="dumb" id="dumb"></div>
+<p class="note" style="margin-top:12px">$ per tonne P2O5 on the hidden real plant. AI value is the median of 8 campaigns. New ore at 20: only 5 of 8 campaigns met the target within 20 tests.</p>
+</div>
+<div class="panel">
+<h2 style="font-size:22px">What changes if OCP tightens its own target</h2>
+<p style="font-size:15px;color:var(--ink2)">Going from today's EU limit of 60 to 20 costs about <b class="num">+22 $</b> per tonne P2O5 with the cadmium sludge kept apart from the gypsum (79.9 → 102.3 $/t, best settings). Dumping the sludge on the gypsum stack would save <b class="num">9 $</b>, but the gypsum then holds <b class="num">7.3 mg Cd/kg</b>, five times the EU limit for soil improvers.</p>
+<p style="font-size:15px;color:var(--ink2);margin:0">With OCP planning more land storage and reuse of phosphogypsum from 2027, keeping the sludge separate is the setting that keeps that door open. The AI optimises with that choice built in.</p>
+</div>
+</div></section>
+
+<section class="band" id="scenarios" style="background:var(--surf);border-block:1px solid var(--line)"><div class="wrap">
+<h2>Three scenarios, from cautious to full roll-out</h2>
+<p>Khouribga rock, target 20, 1,200 t P2O5 per line per day, 330 days, 20,000 $ per plant test, 2 re-tunings per line per year.</p>
+<div class="scroll"><table id="scen"><thead><tr><th>Scenario</th><th>Lines</th><th class="r">Saving used, $/t</th><th class="r">Chemistry, M$/yr</th><th class="r">Tests avoided/yr</th><th class="r">Total, M$/yr</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band" id="pilot"><div class="wrap">
+<h2>The pilot: one line, about four months, a go or no-go on real numbers</h2>
+<ol class="steps">
+<li><span class="when">Weeks 1–4</span><b>Fit the twin to the plant</b>Load the line's history (rock analyses, acid and gypsum Cd, P2O5 losses). Check the twin against it; agree the target and the sludge route.</li>
+<li><span class="when">Weeks 5–14</span><b>Run the AI campaign</b>About 15 to 20 planned tests on one line. Each comes with a predicted result, an error bar and a reason. Operators approve every test.</li>
+<li><span class="when">Weeks 15–16</span><b>Decide on measured savings</b>Compare cost and Cd per tonne before and after. Go to more lines only if the measured saving clears the agreed bar.</li>
+</ol>
+</div></section>
+
+<section class="band" id="risks" style="padding-top:0"><div class="wrap">
+<h2>What could make the numbers smaller, and what we do about it</h2>
+<div class="scroll"><table><thead><tr><th>Risk</th><th>Why it matters</th><th>Answer</th></tr></thead><tbody>
+<tr><td>The real plant differs from the twin</td><td>All savings above come from simulation</td><td>The pilot measures them; the AI is built to learn a plant that does not follow the book</td></tr>
+<tr><td>Formula settings are already tuned by experience</td><td>The 19 $/t gap may be smaller on a well-run line</td><td>Use the "share you trust" input: even at 25 % the tests saved still pay</td></tr>
+<tr><td>A test runs off-spec</td><td>Acid outside spec costs money</td><td>Every test is proposed with its predicted Cd and error bar; operators approve it</td></tr>
+<tr><td>Rock changes mid-campaign</td><td>Old results may mislead</td><td>The hybrid model has rock composition as an input and can reuse old-rock tests</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="sources" style="background:var(--surf);border-top:1px solid var(--line)"><div class="wrap">
+<h2>Sources</h2>
+<ol class="src">
+<li>OCP, Q4 and full-year 2024 results, 20 March 2025: revenue 9.76 bn $, EBITDA 3.93 bn $, phosphoric acid revenue +28 %. <a href="https://www.ocpgroup.ma/sites/default/files/2025-03/CP_OCP%20Q4%202024%20Publication%20resultats_vUK.pdf">ocpgroup.ma</a></li>
+<li>OCP investor case: 2024 sales by region (Europe 24 %) and product (fertilizers 69 %, phosphoric acid 10 %); 50 Mt a year rock capacity. <a href="https://www.ocpgroup.ma/en/investors/investor-case">ocpgroup.ma</a></li>
+<li>North Africa Post, "OCP bets on low-cadmium fertilizers to strengthen its European position": under 20 mg Cd/kg P2O5 since 2025; Europe about 17 % of export markets; phosphogypsum plans from 2027. <a href="https://northafricapost.com/99803-ocp-bets-on-low-cadmium-fertilizers-to-strengthen-its-european-position.html">northafricapost.com</a></li>
+<li>EU Fertilising Products Regulation (EU) 2019/1009: 60 mg Cd/kg P2O5, applied from July 2022. <a href="https://eur-lex.europa.eu/eli/reg/2019/1009/oj">eur-lex.europa.eu</a></li>
+<li>Cadmium-Fate AI project: plant twin, hybrid models and 30-campaign benchmark (results/bo_summary.md in the repository).</li>
+</ol>
+</div></section>
+<footer class="band" style="padding-block:20px"><div class="wrap">Cadmium-Fate AI · OCP AI applications event, 23 December 2026 · All plant figures are simulation estimates until the pilot measures them.</div></footer>
+
+<script>
+{
+const D={khouribga:{20:[120.8,28.3,101.9,96.6,8],30:[109.5,42.2,95.1,89.4,8],40:[103.6,47.7,88.9,84.3,8]},
+newore:{20:[147.9,29.6,132.3,125.9,5],30:[137.8,49.3,118.0,113.2,8],40:[128.0,57.1,111.4,107.1,8]}};
+const DOE=36,AI=14;
+const S={rock:"khouribga",target:20};
+const $=id=>document.getElementById(id);
+const fmt=(v,d=1)=>v.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const val=id=>+$(id).value;
+function calc(){
+  const [fc,fcd,ai,best,feas]=D[S.rock][S.target];
+  const share=val("share")/100, t=(fc-ai)*share;
+  const tonnes=val("lines")*val("tpd")*val("days");
+  const chem=t*tonnes, tests=(DOE-AI)*val("ret")*val("lines"), tv=tests*val("tcost"), tot=chem+tv;
+  const months=tot>0?val("pilot")/(tot/12):Infinity;
+  return {fc,fcd,ai,best,feas,t,tonnes,chem,tests,tv,tot,months,share};
+}
+function render(){
+  $("lines_v").textContent=val("lines");$("tpd_v").textContent=fmt(val("tpd"),0);$("days_v").textContent=val("days");
+  $("share_v").textContent=val("share")+" %";$("tcost_v").textContent=fmt(val("tcost"),0);$("ret_v").textContent=val("ret");
+  $("pilot_v").textContent=fmt(val("pilot"),0);
+  const r=calc();
+  $("total").innerHTML=fmt(r.tot/1e6)+"<small>million $</small>";
+  $("p_t").textContent=fmt(r.t);$("p_chem").textContent=fmt(r.chem/1e6);$("p_tests").textContent=fmt(r.tests,0);
+  $("p_pay").textContent=r.months<1?"< 1 month":isFinite(r.months)?fmt(r.months)+" months":"never";
+  const mx=Math.max(r.fc,r.ai,r.best)*1.02;
+  const rows=[["Formula setting",r.fc,"var(--gray)"],["AI recommendation",r.ai,"var(--acc)"],["True best (hidden)",r.best,"var(--dark)"]];
+  $("bridge").innerHTML=rows.map(([l,v,c])=>`<div class="row"><span>${l}</span><div class="bar"><i style="width:${(100*v/mx).toFixed(1)}%;background:${c}"></i></div><span class="n">${fmt(v)}</span></div>`).join("");
+  $("flag").innerHTML=`<span class="chip bad">✕ Formula setting leaves ${fmt(r.fcd)} mg/kg, over the ${S.target} target</span> `+
+    (r.feas<8?`<span class="chip bad">AI met the target in ${r.feas} of 8 campaigns</span>`:`<span class="chip ok">✓ AI met the target in 8 of 8 campaigns</span>`);
+  try{localStorage.setItem("cfai_bc",JSON.stringify({S,v:["lines","tpd","days","share","tcost","ret","pilot"].map(val)}))}catch(e){}
+}
+function dumb(){
+  const all=Object.values(D).flatMap(o=>Object.values(o).flatMap(a=>[a[0],a[2],a[3]]));
+  const lo=Math.floor(Math.min(...all)/10)*10-5,hi=Math.ceil(Math.max(...all)/10)*10+5,x=v=>(100*(v-lo)/(hi-lo)).toFixed(2)+"%";
+  const rows=[];
+  for(const [rk,name] of [["khouribga","Khouribga"],["newore","New ore"]])for(const T of [20,30,40]){
+    const [fc,,ai,best]=D[rk][T];
+    rows.push(`<div class="drow"><span>${name} · ${T}</span><div class="track"><div class="seg2" style="left:${x(ai)};width:calc(${x(fc)} - ${x(ai)})"></div>
+<span class="dot b" style="left:${x(best)}" title="true best ${best}"></span><span class="dot a" style="left:${x(ai)}"></span><span class="dot f" style="left:${x(fc)}"></span>
+<span class="lab" style="left:${x(fc)}">${fmt(fc)}</span><span class="lab" style="left:${x(ai)}">${fmt(ai)}</span></div></div>`);
+  }
+  $("dumb").innerHTML=rows.join("");
+}
+function scen(){
+  const [fc,,ai]=D.khouribga[20],full=fc-ai,tons=1200*330;
+  const sc=[["Cautious: half the simulated saving",1,.5],["Base: one line, full saving",1,1],["Roll-out: four lines",4,1]];
+  document.querySelector("#scen tbody").innerHTML=sc.map(([n,l,s])=>{
+    const chem=full*s*tons*l,tests=(DOE-AI)*2*l,tot=chem+tests*20000;
+    return `<tr${s===1&&l===1?' class="ours"':""}><td>${n}</td><td class="num">${l}</td><td class="r num">${fmt(full*s)}</td><td class="r num">${fmt(chem/1e6)}</td><td class="r num">${tests}</td><td class="r num">${fmt(tot/1e6)}</td></tr>`}).join("");
+}
+for(const g of ["rock","target"])$(g).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  S[g]=g==="target"?+b.dataset.v:b.dataset.v;for(const x of $(g).querySelectorAll("button"))x.setAttribute("aria-pressed",x===b);render();});
+for(const id of ["lines","tpd","days","share","tcost","ret","pilot"])$(id).addEventListener("input",render);
+$("copy").addEventListener("click",async()=>{const r=calc();
+  const txt=`Cadmium-Fate AI value estimate (simulation)\nRock ${S.rock}, target ${S.target} mg Cd/kg P2O5\nFormula setting ${fmt(r.fc)} $/t (${fmt(r.fcd)} mg/kg) -> AI ${fmt(r.ai)} $/t; true best ${fmt(r.best)}\nSaving used ${fmt(r.t)} $/t x ${fmt(r.tonnes,0)} t P2O5/yr = ${fmt(r.chem/1e6)} M$/yr\nPlant tests avoided ${fmt(r.tests,0)}/yr = ${fmt(r.tv/1e6,2)} M$/yr\nTotal ${fmt(r.tot/1e6)} M$/yr; pilot of ${fmt(val("pilot"),0)} $ pays back in ${isFinite(r.months)?fmt(r.months):"-"} months`;
+  try{await navigator.clipboard.writeText(txt);$("copy").textContent="Copied";}catch(e){$("copy").textContent="Copy blocked by the browser";}
+  setTimeout(()=>$("copy").textContent="Copy this estimate",1800);});
+try{const s=JSON.parse(localStorage.getItem("cfai_bc")||"null");if(s){Object.assign(S,s.S);["lines","tpd","days","share","tcost","ret","pilot"].forEach((id,i)=>$(id).value=s.v[i]);
+  for(const g of ["rock","target"])for(const x of $(g).querySelectorAll("button"))x.setAttribute("aria-pressed",String(x.dataset.v)===String(S[g]));}}catch(e){}
+render();dumb();scen();
+}
+</script>
+</body>
+</html>
