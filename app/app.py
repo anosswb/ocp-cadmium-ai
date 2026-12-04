@@ -311,6 +311,15 @@ def formula_setting(rock_key, econ_key, route, target, seed=0):
     return best
 
 
+def gypsum_note(cd_pg, ra_pg):
+    over = [f"Cd {cd_pg:.2f} mg/kg (limit {EU_SOIL_IMPROVER_CD})"] if cd_pg > EU_SOIL_IMPROVER_CD else []
+    over += [f"Ra-226 {ra_pg:.0f} Bq/kg (limit {EPA_AG_RA226:.0f})"] if ra_pg > EPA_AG_RA226 else []
+    if not over:
+        return f" <b>Gypsum:</b> Cd {cd_pg:.2f} mg/kg and Ra-226 {ra_pg:.0f} Bq/kg, both under the farm limits."
+    return (f" <b>Gypsum:</b> over the farm limit on {' and '.join(over)}. The AI optimises the acid and its cost; "
+            f"press “Open this setting in the Plant twin” to see whether any setting can fix the gypsum.")
+
+
 def set_twin(x, route=None):
     for k, v in zip(VARS, x):
         st.session_state[f"tw_{k}"] = float(np.clip(v, *BOUNDS[k]))
@@ -664,7 +673,8 @@ a phase change, a removal ceiling) and 3 % measurement noise. The AI only sees t
                     f'<div><span>Cost</span><b>{tv:.1f} $/t</b></div></div></div>'
                     f'<p class="why"><b>What to do with it:</b> this is the cheapest tested setting whose measured acid Cd meets '
                     f'the target. It is the new operating point for the plant. Set by the formula instead, the plant would give '
-                    f'{tb_cd:.1f} mg/kg for {tb_cost:.1f} $/t.</p>', unsafe_allow_html=True)
+                    f'{tb_cd:.1f} mg/kg for {tb_cost:.1f} $/t.'
+                    + gypsum_note(float(o_rec["cd_pg"][0]), float(o_rec["ra_pg"][0])) + '</p>', unsafe_allow_html=True)
                 sheet_df = pd.DataFrame({"setting": [LABELS[k] for k in VARS] + ["Sludge route", "Acid Cd measured",
                                                                                   "Gypsum Cd", "Cost"],
                                          "value": [round(float(v), 3) for v in rec] + [ROUTE[route_ai][0],
@@ -673,6 +683,9 @@ a phase change, a removal ceiling) and 3 % measurement noise. The AI only sees t
                 st.download_button("Download the setpoint sheet (CSV)", sheet_df.to_csv(index=False).encode(),
                                    file_name=f"setpoints_{target:.0f}mgkg.csv", mime="text/csv",
                                    icon=":material/download:", width="stretch")
+                st.button("Open this setting in the Plant twin", icon=":material/input:", width="stretch",
+                          on_click=set_twin, args=(rec, route_ai),
+                          help="Loads the AI's setpoints into the Plant twin tab, to see where the Cd goes and the gypsum verdict.")
             else:
                 st.markdown('<div class="empty"><h3>No setting meets the target yet</h3><p>Press <b>AI: run 5 more</b>. '
                             'The AI keeps testing until one meets the target, then keeps cutting the cost.</p></div>',
