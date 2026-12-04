@@ -1,0 +1,13 @@
+
+@page{size:A4;margin:16mm 15mm}
+body{font:10.5pt/1.5 Inter,"Helvetica Neue",Arial,sans-serif;color:#0b0d12;max-width:none}
+header{border-bottom:4px solid #1240e0;margin-bottom:14pt;padding-bottom:8pt}
+h1.title{font:700 26pt/1.1 "Space Grotesk",Inter,sans-serif;color:#1240e0;margin:0}
+p.subtitle{font-size:13pt;margin:6pt 0}p.author{color:#4b5263;margin:0}
+h1{font:600 16pt "Space Grotesk",Inter,sans-serif;color:#1240e0;margin:18pt 0 6pt;break-after:avoid}
+h2{font:600 12.5pt "Space Grotesk",Inter,sans-serif;margin:12pt 0 4pt;break-after:avoid}
+table{border-collapse:collapse;width:100%;font-size:9pt;margin:6pt 0 10pt}
+th,td{border-bottom:1px solid #d4daea;padding:3pt 5pt;text-align:left;vertical-align:top}
+th{background:#eef2ff}
+figure{margin:8pt 0;break-inside:avoid}img{width:100%}
+figcaption{font-size:9pt;color:#4b5263}

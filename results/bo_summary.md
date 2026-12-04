@@ -3,8 +3,8 @@
 | static     | Random                               |      30 |   105.2 |     86.6 |     80   |     69.1 |     63.3 |     54.9 |                      nan   |                     0    |   nan   |   nan   |
 | static     | Classic DoE + RSM (1996/2026 method) |      30 |    86.7 |     76.8 |     63.5 |     61.9 |     59.4 |     32.4 |                       36   |                     0.03 |   nan   |   nan   |
 | static     | Black-box GP-BO                      |      30 |    86.7 |     72   |     47.3 |     17.9 |      9.6 |      6.8 |                       31.5 |                     0.4  |   nan   |   nan   |
-| static     | Hybrid BO (ours)                     |      30 |    86.7 |      9.1 |      5.6 |      4.3 |      3.8 |      3.3 |                       12   |                     0.77 |   nan   |   nan   |
+| static     | Hybrid BO (ours)                     |      30 |    86.7 |      7.9 |      5.1 |      3.8 |      3.7 |      3.7 |                       14   |                     0.8  |   nan   |   nan   |
 | drift      | Random                               |      30 |   nan   |    159.5 |    125.2 |    nan   |    nan   |    nan   |                      nan   |                     0    |   200   |   200   |
 | drift      | Black-box GP-BO                      |      30 |   nan   |     64.2 |     38.3 |    nan   |    nan   |    nan   |                      nan   |                     0    |   200   |   137.5 |
-| drift      | Hybrid BO, cold start                |      30 |   nan   |     16.4 |     13.6 |    nan   |    nan   |    nan   |                       12   |                     0.17 |   200   |   137.5 |
-| drift      | Hybrid BO, reuses old-rock data      |      30 |   nan   |      7.9 |      5.9 |    nan   |    nan   |    nan   |                       10   |                     0.5  |    29.6 |    13.1 |
+| drift      | Hybrid BO, cold start                |      30 |   nan   |     19.5 |     13   |    nan   |    nan   |    nan   |                       14   |                     0.1  |   200   |   137.5 |
+| drift      | Hybrid BO, reuses old-rock data      |      30 |   nan   |      8.7 |      8.9 |    nan   |    nan   |    nan   |                        8   |                     0.4  |    30.9 |    14.4 |

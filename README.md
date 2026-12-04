@@ -36,7 +36,7 @@ See `report/` and `results/`. Headline numbers:
 
 **Honest uncertainty.** The hybrid's 90 % intervals contain the truth 87–99 % of the time inside the explored region and 84–94 % on conditions never tried (a jackknife term on the physics fixed earlier over-confidence of 34–79 %). The neural network's intervals contain the truth only 10–53 % of the time: confident and wrong with small data.
 
-**Optimisation (30 seeds).** See `results/bo_summary.md`.
+**Optimisation (30 seeds).** Median number of plant experiments to get within 5 $/t P2O5 of the true optimum: **hybrid BO 14** (80 % of runs get there within 40), black-box GP-BO 31.5 (40 %), classic DoE + RSM 36 (3 %), random never. After an ore change, reusing the old rock's experiments gets there in a median of 8. Details in `results/bo_summary.md`.
 
 **Real published data:**
 - Fitted on UM6P's optimised point, the one-constant physics law predicts their other published point within **4.0 points**.
