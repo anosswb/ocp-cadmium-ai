@@ -367,8 +367,8 @@ TOP.markdown(f"""<div class="topbar"><div class="brand">{MARK}<b>Cadmium-Fate AI
 <div class="ro"><span>Engine</span><b style="font-family:inherit;font-size:.95rem"><i class="live"></i>Hybrid model · offline CPU</b></div>
 </div></div>""", unsafe_allow_html=True)
 
-tab_twin, tab_ai, tab_map, tab_lab, tab_proof = st.tabs(
-    ["Plant twin", "AI optimiser", "Target cost", "Model lab", "Evidence"])
+tab_twin, tab_ai, tab_map, tab_val, tab_lab, tab_proof = st.tabs(
+    ["Plant twin", "AI optimiser", "Target cost", "Value", "Model lab", "Evidence"])
 
 
 # ================================================================== 1 · plant twin
@@ -507,12 +507,25 @@ def cached_rsm(rock_key, econ_key, route, target, seed):
     return float(v) if ok else None
 
 
-def new_campaign(route, seed):
+@st.cache_data(show_spinner=False)
+def old_rock_tests(econ_key, route, target):
+    """20 AI tests already run on Khouribga rock: the plant's memory when a new rock arrives."""
+    _, c = run_strategy("hybrid", Rock(), replace(REAL_PLANT, **dict(econ_key)), budget=20, route=route,
+                        target=target, seed=0)
+    return c.X, c.R, c.Y, np.full(len(c.X), Rock().sio2_reactive)
+
+
+def new_campaign(route, seed, reuse=False):
     camp = Campaign(rock, PLANT, route, target, book=BOOK, seed=seed)
-    for x in unscale(qmc.Sobol(DIM, scramble=True, seed=seed).random(6)):
+    n0 = 6
+    if reuse:      # the hybrid knows how rock enters the balance, so old-rock tests still teach it the plant
+        camp.prior = old_rock_tests(ECON_KEY, route, target)
+        n0 = 2
+    for x in unscale(qmc.Sobol(DIM, scramble=True, seed=seed).random(n0)):
         camp.run(x[None])
-    st.session_state.ai = dict(camp=camp, log=["Start design"] * 6, rng=np.random.default_rng(1000 + seed),
-                               key=(ROCK_KEY, ECON_KEY, target, route, seed), curve=[], next=None)
+    st.session_state.ai = dict(camp=camp, log=["Start design"] * n0, rng=np.random.default_rng(1000 + seed),
+                               key=(ROCK_KEY, ECON_KEY, target, route, seed, reuse), curve=[], next=None,
+                               prior_n=len(camp.prior[0]))
     _score()
 
 
@@ -534,18 +547,27 @@ def ai_step(n=1):
 
 with tab_ai:
     with st.container(key="bar_ai"):
-        a1, a2, a3, a4, a5 = st.columns([1.45, 0.6, 1, 1, 1], vertical_alignment="bottom")
+        new_rock = not preset.startswith("Khouribga")
+        a1, a0, a2, a3, a4, a5 = st.columns([1.3, 1.3, 0.5, 0.95, 0.95, 0.95], vertical_alignment="bottom")
         route_ai = a1.segmented_control("Sludge route", ["segregate", "mix"], default="segregate", key="route_ai",
                                         format_func=lambda r: "Kept separate" if r == "segregate" else "Onto the stack") or "segregate"
+        reuse = a0.segmented_control("Memory of the old rock", ["cold", "reuse"], default="cold",
+                                     key=f"mem_{new_rock}", disabled=not new_rock,
+                                     format_func=lambda m: "From zero" if m == "cold" else "Reuse old rock",
+                                     help="For a new rock, the AI can also learn from 20 tests already run on Khouribga rock, and start "
+                                          "with 2 tests instead of 6. In our runs this helps most in the first 10 tests "
+                                          "(new ore, target 30: 4.3 $/t from the best after 10 tests instead of 7.9), "
+                                          "not always later. Pick a new rock to use it.")
+        reuse = new_rock and reuse == "reuse"
         seed = int(a2.number_input("Seed", 0, 999, 7))
         start = a3.button("New campaign", type="primary", icon=":material/restart_alt:", width="stretch")
         has = start or ("ai" in st.session_state
-                        and st.session_state.ai["key"] == (ROCK_KEY, ECON_KEY, target, route_ai, seed))
+                        and st.session_state.ai["key"] == (ROCK_KEY, ECON_KEY, target, route_ai, seed, reuse))
         step1 = a4.button("AI: next experiment", icon=":material/skip_next:", disabled=not has, width="stretch")
         step5 = a5.button("AI: run 5 more", icon=":material/fast_forward:", disabled=not has, width="stretch")
     if start:
-        with st.spinner("Running the 6 starting experiments…"):
-            new_campaign(route_ai, seed)
+        with st.spinner("Running the starting experiments" + (" and loading the Khouribga tests…" if reuse else "…")):
+            new_campaign(route_ai, seed, reuse)
             ai_step(0)
     if step1:
         with st.spinner("Learning from the results and choosing the next test…"):
@@ -599,7 +621,8 @@ a phase change, a removal ceiling) and 3 % measurement noise. The AI only sees t
             tile(k1, "Acid Cd at the AI’s best setting", "—", "mg per kg P2O5", "No test meets the target yet",
                  "bad", "Not yet")
             tile(k2, "Cost of that setting", "—", "$ per t P2O5", f"True best {opt_cost:.1f} (hidden from the AI)")
-        tile(k3, "Plant tests used", f"{len(camp.X)}", "tests", f"{s['log'].count('AI')} chosen by the AI, 6 to start",
+        tile(k3, "Plant tests used", f"{len(camp.X)}", "tests", f"{s['log'].count('AI')} chosen by the AI, {s['log'].count('Start design')} to start"
+             + (f" · plus {s.get('prior_n', 0)} reused from Khouribga" if s.get("prior_n") else ""),
              meter=(len(camp.X), 30, 40, "classic plan: 30"))
         tile(k4, "Same target, set by the formula", f"{tb_cd:.1f}", "mg per kg P2O5, on the real plant",
              f"Cost {tb_cost:.1f} $/t", "bad" if tb_cd > target else "ok",
@@ -789,7 +812,94 @@ with tab_map:
         show(style(fig, 470))
 
 
-# ================================================================== 4 · model lab
+# ================================================================== 4 · value for the plant
+AI_GAP = 3.8        # median $/t above the hidden best after 20 tests, 30-campaign benchmark (results/bo_summary.md)
+TESTS_DOE, TESTS_AI = 36, 14   # median plant tests to get within 5 $/t of the best: classic DoE vs the hybrid AI
+
+with tab_val:
+    with st.container(key="bar_val"):
+        v1, v2, v3, v4, v5 = st.columns(5, vertical_alignment="bottom")
+        n_lines = int(v1.number_input("Acid lines on low-Cd duty", 1, 30, 1,
+                                      help="Only the acid that must meet the target counts, e.g. the share sold to Europe."))
+        tpd = float(v2.number_input("t P2O5 per line per day", 200, 3000, 1200, 100,
+                                    help="Size of one phosphoric acid line, in tonnes of P2O5 per day."))
+        days = float(v3.number_input("Operating days per year", 200, 365, 330, 5,
+                                     help="Days the line runs in a year, after stops for maintenance."))
+        test_cost = float(v4.number_input("Cost of one plant test ($)", 0, 500000, 20000, 5000,
+                                          help="Lab analyses, staff, and acid made off-spec while a test runs."))
+        retunes = int(v5.number_input("Re-tunings per year", 0, 12, 2,
+                                      help="Each new rock blend, new target or plant drift needs a new test campaign."))
+    xf_v = formula_setting(ROCK_KEY, ECON_KEY, "segregate", target)
+    fo_v = true_outcome(rock, xf_v, PLANT, "segregate")
+    f_cd, f_cost = float(fo_v["cd_acid"][0]), float(fo_v["cost_usd"][0])
+    _, opt_v = cached_optimum(ROCK_KEY, ECON_KEY, "segregate", target)
+    live = None
+    if "ai" in st.session_state and st.session_state.ai["key"][:5] == (ROCK_KEY, ECON_KEY, target, "segregate", seed):
+        tv_, ok_ = st.session_state.ai["camp"].true_value(st.session_state.ai["camp"].recommend())
+        n_ = len(st.session_state.ai["camp"].X)
+        live = (float(tv_), n_) if ok_ and n_ >= 20 else None     # a short campaign is not a fair estimate yet
+    ai_cost = live[0] if live else opt_v + AI_GAP
+    save_t = f_cost - ai_cost
+    tonnes = n_lines * tpd * days
+    save_yr = save_t * tonnes
+    tests_saved = (TESTS_DOE - TESTS_AI) * retunes
+    tests_val = tests_saved * test_cost
+    total = save_yr + tests_val
+    M = lambda v: f"{v / 1e6:,.1f}"
+
+    strip = st.container(key="strip_val")
+    k1, k2, k3, k4 = strip.columns(4, gap=None)
+    tile(k1, "Saved per tonne of P2O5", f"{save_t:.1f}", "$ per t P2O5",
+         f"Formula setting {f_cost:.1f} → AI {ai_cost:.1f}", "bad" if f_cd > target else "ok",
+         f"Formula setting misses: {f_cd:.1f} mg/kg" if f_cd > target else "Both meet the target")
+    tile(k2, "Saved per year on chemistry", M(save_yr), "million $",
+         f"{tonnes / 1e3:,.0f} kt P2O5 a year on low-Cd duty")
+    tile(k3, "Plant tests avoided per year", f"{tests_saved}", "tests",
+         f"{TESTS_DOE} → {TESTS_AI} tests per campaign · worth {M(tests_val)} M$", "info", f"{retunes} campaigns a year")
+    tile(k4, "Total value per year", M(total), "million $",
+         "Simulation estimate, before a pilot", "ok", f"{n_lines} line{'s' if n_lines > 1 else ''}")
+    st.write("")
+    src = (f"your live campaign in the AI optimiser tab ({live[1]} tests)" if live else
+           f"the typical result after 20 tests (true best + {AI_GAP} $, 30-campaign benchmark). Run a campaign to 20 "
+           f"tests in the AI optimiser tab and this tab uses your own result instead")
+    callout("info", f"<b>How to read this:</b> the formula setting is what an engineer gets from the textbook model. On the "
+                    f"real plant it costs <b>{f_cost:.1f} $/t</b>" + (f" and still leaves <b>{f_cd:.1f} mg/kg</b>, over the "
+                    f"{target:.0f} target, so the real cost of meeting the target by hand is even higher" if f_cd > target else "")
+                    + f". The AI figure comes from {src}. The saving shown is a floor, not a promise.")
+    st.write("")
+    g1, g2 = st.columns([1.25, 1], gap="medium")
+    with g1, st.container(key="card_val"):
+        head("Cost to meet the target, per tonne of P2O5",
+             f"Real plant, {preset.split(' (')[0].split(':')[0]} rock, sludge kept separate, target {target:.0f} mg/kg.")
+        names = ["Formula setting" + (" (misses target)" if f_cd > target else ""), "AI recommendation", "True best (hidden)"]
+        vals = [f_cost, ai_cost, opt_v]
+        fig = go.Figure(go.Bar(y=names, x=vals, orientation="h", marker_color=[GRAY, ACC, "#5A564D"],
+                               text=[f"{v:.1f}" for v in vals], textposition="outside",
+                               textfont=dict(family=MONO, size=12, color=INK), cliponaxis=False,
+                               hovertemplate="%{y}: %{x:.1f} $/t<extra></extra>"))
+        fig.update_xaxes(title="$ per t P2O5", range=[0, max(vals) * 1.18])
+        fig.update_yaxes(autorange="reversed")
+        show(style(fig, 250, legend=False, cat_y=True))
+    with g2, st.container(key="card_basis"):
+        head("What the numbers rest on")
+        st.markdown(f"""<div class="why"><b>Facts</b> · OCP 2024 revenue 9.76 bn $; Europe 24 % of it; fertilizers 69 %
+(OCP results, 20 Mar 2025, and investor page). EU limit 60 mg Cd/kg P2O5 since 2022 (Reg. 2019/1009). OCP says its
+fertilizers for Europe are under 20 since 2025.<br><br><b>Model</b> · chemistry costs come from the plant twin with the
+prices in the Prices menu. Test counts come from 30 simulated campaigns (results/bo_summary.md).<br><br><b>Your inputs</b> ·
+line size, days, test cost and re-tunings are assumptions. Change them above.</div>""", unsafe_allow_html=True)
+        case = (f"# Cadmium-Fate AI: value estimate\n\nTarget {target:.0f} mg Cd/kg P2O5, sludge kept separate.\n\n"
+                f"| Item | Value |\n|---|---|\n| Formula setting on the real plant | {f_cost:.1f} $/t, {f_cd:.1f} mg/kg |\n"
+                f"| AI recommendation | {ai_cost:.1f} $/t (meets target) |\n| True best (hidden) | {opt_v:.1f} $/t |\n"
+                f"| Saved per tonne P2O5 | {save_t:.1f} $ |\n| Acid on low-Cd duty | {tonnes:,.0f} t P2O5/yr |\n"
+                f"| Saved per year, chemistry | {save_yr:,.0f} $ |\n| Plant tests avoided per year | {tests_saved} |\n"
+                f"| Value of tests avoided | {tests_val:,.0f} $ |\n| **Total per year** | **{total:,.0f} $** |\n\n"
+                f"Simulation estimate. Inputs: {n_lines} line(s) x {tpd:.0f} t/d x {days:.0f} d; test {test_cost:,.0f} $; "
+                f"{retunes} re-tunings/yr. Confirm with a pilot on one line.\n")
+        st.download_button("Download this estimate (Markdown)", case.encode(), file_name=f"value_{target:.0f}mgkg.md",
+                           mime="text/markdown", icon=":material/download:", width="stretch")
+
+
+# ================================================================== 5 · model lab
 @st.cache_data(show_spinner=False)
 def lab(n, seed, kind):
     rng = np.random.default_rng(seed)
