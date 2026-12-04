@@ -279,6 +279,45 @@ def cost_parts(o, ctl, p):
             "Separate sludge disposal": p.hazwaste_cost * o["haz_sludge_kg"] / 1000}
 
 
+def gypsum_floor(rock, p):
+    """Best gypsum ANY process setting can reach: sludge kept separate + maximum fly ash.
+
+    Exact, not a guess: with the sludge kept apart, the gypsum's Cd and Ra-226 come from the reactor
+    (before the acid is treated), so they do not depend on the uncertain removal curve.
+    """
+    x = np.array([[80.0, 1.14, 6.0, 53.3, 0.0, BOUNDS["flyash_kg"][1]]])
+    o_ = line_balance(rock, x, np.array([0.6]), np.array([93.0]), "segregate", p)
+    return float(o_["cd_pg"][0]), float(o_["ra_pg"][0])
+
+
+@st.cache_data(show_spinner=False)
+def formula_setting(rock_key, econ_key, route, target, seed=0):
+    """Cheapest setting that meets the target according to the textbook formula: what you get by hand."""
+    rk, p = Rock(*rock_key), replace(DEFAULT, **dict(econ_key))
+    lo = np.array([BOUNDS[k][0] for k in VARS]); hi = np.array([BOUNDS[k][1] for k in VARS])
+    rng = np.random.default_rng(seed)
+
+    def score(X):
+        R = cd_removal(X[:, 0], X[:, 1], X[:, 2], X[:, 3], p)
+        y = np.array([chemical_yield(a, rk.sio2_reactive, p) for a in X[:, 4]])
+        o_ = line_balance(rk, X, R, y, route, p)
+        return o_["cost_usd"] + 1e3 * np.maximum(0.0, o_["cd_acid"] - target)
+
+    X = lo + rng.random((20000, len(VARS))) * (hi - lo)
+    best = X[np.argmin(score(X))]
+    for sc in (0.08, 0.03, 0.01, 0.003):
+        C = np.vstack([best, np.clip(best + sc * (hi - lo) * rng.standard_normal((4000, len(VARS))), lo, hi)])
+        best = C[np.argmin(score(C))]
+    return best
+
+
+def set_twin(x, route=None):
+    for k, v in zip(VARS, x):
+        st.session_state[f"tw_{k}"] = float(np.clip(v, *BOUNDS[k]))
+    if route:
+        st.session_state["tw_route"] = route
+
+
 # ================================================================== top bar + scenario
 TOP = st.empty()
 
@@ -329,20 +368,25 @@ TOP.markdown(f"""<div class="topbar"><div class="brand">{MARK}<b>Cadmium-Fate AI
 </div></div>""", unsafe_allow_html=True)
 
 tab_twin, tab_ai, tab_map, tab_lab, tab_proof = st.tabs(
-    ["Plant twin", "AI optimiser", "Trade-off map", "Model lab", "Evidence"])
+    ["Plant twin", "AI optimiser", "Target cost", "Model lab", "Evidence"])
 
 
 # ================================================================== 1 · plant twin
 with tab_twin:
     left, right = st.columns([1, 2.6], gap="small")
     with left, st.container(key="card_controls"):
-        head("Operating point", "Starts at UM6P’s published optimum (Mahloub 2026).")
+        head("Operating point", "Manual mode: you set the plant by hand. Starts at UM6P’s published optimum (Mahloub 2026).")
         # the value sits at the right end of the label line (aligned with the track), not floating over the thumb
         ctl = {k: st.slider(f"{LABELS[k]} `{FMT[k] % st.session_state.get(f'tw_{k}', float(getattr(Controls(), k)))}`",
                             float(BOUNDS[k][0]), float(BOUNDS[k][1]), float(getattr(Controls(), k)),
                             step=round((BOUNDS[k][1] - BOUNDS[k][0]) / 100, 3), format=FMT[k], key=f"tw_{k}") for k in VARS}
         route = st.segmented_control("Where the Cd sludge goes", ["mix", "segregate"], default="mix", key="tw_route",
                                      format_func=lambda r: "Onto the stack" if r == "mix" else "Kept separate") or "mix"
+        st.button(f"Cheapest setting for {target:.0f} mg/kg", icon=":material/calculate:", width="stretch",
+                  on_click=set_twin, args=(formula_setting(ROCK_KEY, ECON_KEY, route, target),),
+                  help="Sets the six knobs with the textbook formula, the way it is done by hand today.")
+        st.markdown('<p class="note" style="margin:6px 0 0">Set with the textbook formula. The AI optimiser tab shows what '
+                    'the real plant gives with it.</p>', unsafe_allow_html=True)
     o = simulate(rock, Controls(**ctl, route=route), BOOK)
     o_alt = simulate(rock, Controls(**ctl, route="segregate" if route == "mix" else "mix"), BOOK)
     ok_acid, ok_pg, ok_ra = o["cd_acid"] <= target, o["cd_pg"] <= EU_SOIL_IMPROVER_CD, o["ra_pg"] <= EPA_AG_RA226
@@ -395,19 +439,37 @@ with tab_twin:
             show(style(fig, 290, legend=False, cat_y=True))
         st.write("")
         c1, c2 = st.columns([1.1, 1], gap="small")
+        cd_floor, ra_floor = gypsum_floor(rock, BOOK)
         with c1, st.container(key="card_dest"):
-            head("What this gypsum can be used for")
-            rows = ""
+            head("Can this gypsum be reused?", "Now, and with the best setting that exists (sludge kept separate, "
+                                               "maximum fly ash).")
+            rows, any_fix = "", False
             for name, lim in DESTINATIONS.items():
-                why = []
+                why, fix, fixable = [], [], True
                 if lim.get("cd_pg") is not None and o["cd_pg"] > lim["cd_pg"]:
                     why.append(f"Cd {o['cd_pg']:.2f} mg/kg, limit {lim['cd_pg']}")
+                    if cd_floor <= lim["cd_pg"]:
+                        fix.append("Cd: fixable, keep the sludge separate" + (" and add fly ash" if o_alt["cd_pg"] > lim["cd_pg"] else ""))
+                    else:
+                        fixable = False
+                        fix.append(f"Cd: not fixable by settings, best possible {cd_floor:.2f} (it enters the gypsum in the "
+                                   "reactor, before the acid is treated)")
                 if lim.get("ra_pg") is not None and o["ra_pg"] > lim["ra_pg"]:
                     why.append(f"Ra-226 {o['ra_pg']:.0f} Bq/kg, limit {lim['ra_pg']:.0f}")
-                chip = '<span class="chip ok">✓ Allowed</span>' if not why else \
-                       '<span class="chip bad">✕ Blocked</span>'
-                rows += f'<div class="dest"><div class="d">{name}</div>{chip}' + \
-                        (f'<div class="r">{" · ".join(why)}</div>' if why else '<div class="r">No limit exceeded.</div>') + '</div>'
+                    if ra_floor <= lim["ra_pg"]:
+                        fix.append("Radium: fixable with fly ash")
+                    else:
+                        fixable = False
+                        fix.append(f"Radium: not fixable by settings, best possible {ra_floor:.0f}. Needs rock under "
+                                   f"{rock.ra226 * lim['ra_pg'] / ra_floor:.0f} Bq/kg or a radium removal step")
+                if not why:
+                    chip, txt = '<span class="chip ok">✓ Allowed</span>', "No limit exceeded."
+                elif fixable:
+                    chip, txt = '<span class="chip info">→ Fixable</span>', " · ".join(why) + "<br>" + "<br>".join(fix)
+                    any_fix = True
+                else:
+                    chip, txt = '<span class="chip bad">✕ Not possible</span>', " · ".join(why) + "<br>" + "<br>".join(fix)
+                rows += f'<div class="dest"><div class="d">{name}</div>{chip}<div class="r">{txt}</div></div>'
             st.markdown(rows, unsafe_allow_html=True)
         with c2:
             if route == "mix" and not ok_pg:
@@ -415,16 +477,19 @@ with tab_twin:
                                f"{o['cd_pg']:.1f} mg Cd/kg, {o['cd_pg'] / EU_SOIL_IMPROVER_CD:.1f}× the EU farm limit. "
                                f"Keeping the sludge separate brings the gypsum back to {o_alt['cd_pg']:.2f} mg/kg for "
                                f"<b>{o_alt['cost_usd'] - o['cost_usd']:+.1f} $ per t P2O5</b>.")
-            elif ok_acid and ok_pg:
-                callout("ok", "<b>Clean acid and clean gypsum.</b> The acid meets the target and the gypsum stays under the "
-                              "EU cadmium limit for farm use.")
             elif not ok_acid:
-                callout("info", f"<b>The acid is still over the target.</b> Grow more crystals or raise the temperature: "
-                                f"{100 * (1 - target / max(CD_IN, 1e-9)):.0f} % of the Cd must be removed to reach {target:.0f}.")
+                callout("info", f"<b>The acid is still over the target.</b> {NEED:.0f} % of the Cd must be removed to reach "
+                                f"{target:.0f}. Press <b>Cheapest setting for {target:.0f} mg/kg</b>, or grow more crystals.")
+            elif ok_pg:
+                callout("ok", "<b>The acid meets the target and the gypsum’s cadmium is under the EU farm limit.</b>")
             st.write("")
-            if not ok_ra:
-                callout("warn", "<b>Radium blocks farm use whatever we do with cadmium.</b> Fly ash lowers it by about "
-                                "30 % (Arhouni 2026). Try the fly-ash slider.")
+            ag = DESTINATIONS["Agriculture (EU soil improver + EPA Ra)"]
+            if ra_floor > ag["ra_pg"] or cd_floor > ag["cd_pg"]:
+                blocker = "radium" if ra_floor > ag["ra_pg"] else "cadmium"
+                callout("info", f"<b>Bottom line for this rock:</b> the acid can meet any target here, but no process setting "
+                                f"makes the gypsum farm-grade: {blocker} stays over the limit even at the best setting. "
+                                f"That is a rock problem, not a settings problem. Knowing it before investing is the decision: "
+                                f"blend in low-radium rock, add a radium step, or keep the gypsum on the stack.")
 
 
 # ================================================================== 2 · AI optimiser
@@ -489,6 +554,19 @@ with tab_ai:
         with st.spinner("Learning and choosing, 5 times…"):
             ai_step(5)
     st.write("")
+    xf = formula_setting(ROCK_KEY, ECON_KEY, route_ai, target)
+    tb = true_outcome(rock, xf, PLANT, route_ai)
+    tb_cd, tb_cost = float(tb["cd_acid"][0]), float(tb["cost_usd"][0])
+    if tb_cd > target:
+        callout("bad", f"<b>Why an AI: the real plant does not follow the textbook.</b> Set by hand with the formula for "
+                       f"{target:.0f} mg/kg, the real plant gives <b>{tb_cd:.1f} mg/kg</b>, over the target, for {tb_cost:.1f} $/t. "
+                       f"The AI runs a few real tests, learns how this plant really behaves, and finds the cheapest setting "
+                       f"that truly meets the target.")
+    else:
+        callout("info", f"<b>Why an AI:</b> set by hand with the formula, the real plant gives {tb_cd:.1f} mg/kg for "
+                        f"{tb_cost:.1f} $/t. The AI learns the real plant from a few tests and looks for a cheaper setting "
+                        f"that still meets the target.")
+    st.write("")
     if not has:
         st.markdown("""<div class="empty"><h3>Let the AI run the plant experiments</h3>
 <p>Behind this tab is a hidden “real plant”: different constants, chemistry the AI’s formula doesn’t contain (reaction speed,
@@ -507,20 +585,25 @@ a phase change, a removal ceiling) and 3 % measurement noise. The AI only sees t
         tv, ok = camp.true_value(rec)
         nxt = s["next"]
         gap = tv - opt_cost if ok else None
+        o_rec = true_outcome(rock, rec, PLANT, route_ai) if ok else None
+        rec_i = int(np.flatnonzero(np.all(camp.X == rec, 1))[0]) if ok else None
         strip = st.container(key="strip_ai")
         k1, k2, k3, k4 = strip.columns(4, gap=None)
-        tile(k1, "Experiments run", f"{len(camp.X)}", "plant tests", f"{s['log'].count('AI')} chosen by the AI, 6 to start",
-             meter=(len(camp.X), 30, 40, "classic RSM: 30"))
-        tile(k2, "Best setting found", f"{tv:.1f}" if ok else "—", "$ per t P2O5, true cost",
-             "Meets the Cd target" if ok else "No tested setting meets the target yet",
-             "ok" if ok else "bad", "Compliant" if ok else "Not yet")
-        tile(k3, "Gap to the true best", f"{gap:.1f}" if ok else "—", "$ per t P2O5",
-             f"True best {opt_cost:.1f}, hidden from the AI", "ok" if ok and gap <= 5 else "info",
-             "Within 5 $: found" if ok and gap <= 5 else "Still searching",
-             meter=(gap, 5.0, 25.0, "goal: within 5 $") if ok else None)
-        if nxt:
-            tile(k4, "Next test: expected saving", f"{nxt['expected_saving']:.1f}", "$ per t P2O5",
-                 f"Chance it meets the Cd target: {100 * nxt['p_feasible']:.0f} %")
+        if ok:
+            tile(k1, "Acid Cd at the AI’s best setting", f"{cd_m[rec_i]:.1f}", "mg per kg P2O5",
+                 f"Measured in test #{rec_i + 1}. Target {target:.0f}.", "ok", "Meets target",
+                 meter=(cd_m[rec_i], target, CD_IN, f"target {target:.0f}"))
+            tile(k2, "Cost of that setting", f"{tv:.1f}", "$ per t P2O5", f"True best {opt_cost:.1f} (hidden from the AI)",
+                 "ok" if gap <= 5 else "info", f"Within 5 $ of the best" if gap <= 5 else f"{gap:.1f} $ above the best")
+        else:
+            tile(k1, "Acid Cd at the AI’s best setting", "—", "mg per kg P2O5", "No test meets the target yet",
+                 "bad", "Not yet")
+            tile(k2, "Cost of that setting", "—", "$ per t P2O5", f"True best {opt_cost:.1f} (hidden from the AI)")
+        tile(k3, "Plant tests used", f"{len(camp.X)}", "tests", f"{s['log'].count('AI')} chosen by the AI, 6 to start",
+             meter=(len(camp.X), 30, 40, "classic plan: 30"))
+        tile(k4, "Same target, set by the formula", f"{tb_cd:.1f}", "mg per kg P2O5, on the real plant",
+             f"Cost {tb_cost:.1f} $/t", "bad" if tb_cd > target else "ok",
+             f"{tb_cd - target:+.1f} over target" if tb_cd > target else "Meets target")
         st.write("")
         g1, g2 = st.columns([1.3, 1], gap="medium")
         with g1, st.container(key="card_progress"):
@@ -547,6 +630,33 @@ a phase change, a removal ceiling) and 3 % measurement noise. The AI only sees t
             fig.update_yaxes(title="$ per t P2O5")
             show(style(fig, 330))
         with g2:
+            if ok:
+                cells = "".join(f'<div><div class="k">{LABELS[k]}</div><div class="x">{v:.2f}<small>{UNITS[k]}</small></div></div>'
+                                for k, v in zip(VARS, rec))
+                st.markdown(
+                    f'<div class="ticket"><div class="th"><span>RECOMMENDED SETPOINTS</span><span>AFTER {len(camp.X)} TESTS</span></div>'
+                    f'<div class="grid">{cells}</div>'
+                    f'<div class="tf"><div><span>Acid Cd, measured</span><b>{cd_m[rec_i]:.1f}</b></div>'
+                    f'<div><span>Gypsum Cd</span><b>{o_rec["cd_pg"][0]:.2f}</b></div>'
+                    f'<div><span>Cost</span><b>{tv:.1f} $/t</b></div></div></div>'
+                    f'<p class="why"><b>What to do with it:</b> this is the cheapest tested setting whose measured acid Cd meets '
+                    f'the target. It is the new operating point for the plant. Set by the formula instead, the plant would give '
+                    f'{tb_cd:.1f} mg/kg for {tb_cost:.1f} $/t.</p>', unsafe_allow_html=True)
+                sheet_df = pd.DataFrame({"setting": [LABELS[k] for k in VARS] + ["Sludge route", "Acid Cd measured",
+                                                                                  "Gypsum Cd", "Cost"],
+                                         "value": [round(float(v), 3) for v in rec] + [ROUTE[route_ai][0],
+                                                   round(float(cd_m[rec_i]), 2), round(float(o_rec["cd_pg"][0]), 3), round(tv, 2)],
+                                         "unit": [UNITS[k] for k in VARS] + ["", "mg/kg P2O5", "mg/kg", "$ per t P2O5"]})
+                st.download_button("Download the setpoint sheet (CSV)", sheet_df.to_csv(index=False).encode(),
+                                   file_name=f"setpoints_{target:.0f}mgkg.csv", mime="text/csv",
+                                   icon=":material/download:", width="stretch")
+            else:
+                st.markdown('<div class="empty"><h3>No setting meets the target yet</h3><p>Press <b>AI: run 5 more</b>. '
+                            'The AI keeps testing until one meets the target, then keeps cutting the cost.</p></div>',
+                            unsafe_allow_html=True)
+        st.write("")
+        n1, n2 = st.columns([1, 1.3], gap="medium")
+        with n1:
             if nxt:
                 run_no = len(camp.X) + 1
                 cells = "".join(f'<div><div class="k">{LABELS[k]}</div><div class="x">{v:.2f}<small>{UNITS[k]}</small></div></div>'
@@ -561,14 +671,13 @@ a phase change, a removal ceiling) and 3 % measurement noise. The AI only sees t
                     f'imagined 64 versions of the plant that fit the {len(camp.X)} results so far and ran each through the mass '
                     f'balance. This one has the best expected saving below the current best ({nxt["incumbent"]:.1f} $/t). '
                     f'Predicted cost: {nxt["cost_mu"]:.1f} $/t.</p>', unsafe_allow_html=True)
-        st.write("")
-        with st.container(key="card_slice"):
+        with n2, st.container(key="card_slice"):
             ref = rec if rec is not None else camp.X[np.argmin(cost_m)]
-            h1, h2 = st.columns([3, 1], vertical_alignment="center")
+            h1, h2 = st.columns([2.2, 1], vertical_alignment="center")
             with h1:
                 head("What the AI has learned", f"Cd removed vs crystals grown, at {ref[0]:.0f} °C, {ref[2]:.1f} % sulfate, "
-                                                f"{ref[3]:.1f} % P2O5. Black dots are tests near this slice; grey dots are elsewhere.")
-            show_truth = h2.toggle("Reveal the hidden real plant", value=False, key="truth")
+                                                f"{ref[3]:.1f} % P2O5. Black dots: tests near this slice.")
+            show_truth = h2.toggle("Reveal the real plant", value=False, key="truth")
             if nxt:
                 mR = nxt["models"][0]
                 sgrid = np.linspace(BOUNDS["solids_dec"][0], BOUNDS["solids_dec"][1], 120)
@@ -597,7 +706,7 @@ a phase change, a removal ceiling) and 3 % measurement noise. The AI only sees t
                                    xanchor="right", yanchor="bottom", font=dict(size=11.5, color=INK))
                 fig.update_xaxes(title="crystals grown (wt %)")
                 fig.update_yaxes(title="Cd removed (%)", range=[0, 100])
-                show(style(fig, 360))
+                show(style(fig, 380))
         st.write("")
         with st.expander(f"Experiment log · {len(camp.X)} runs, as the lab measured them"):
             log = pd.DataFrame({"#": np.arange(1, len(camp.X) + 1), "Chosen by": s["log"],
@@ -611,12 +720,6 @@ a phase change, a removal ceiling) and 3 % measurement noise. The AI only sees t
                                         "Acid Cd": st.column_config.NumberColumn(format="%.1f"),
                                         "Cost $/t": st.column_config.NumberColumn(format="%.1f"),
                                         "Meets target": st.column_config.CheckboxColumn()})
-        if ok:
-            o_rec = true_outcome(rock, rec, PLANT, route_ai)
-            st.write("")
-            callout("ok", "<b>Current recommendation</b> · " + " · ".join(f"{LABELS[k]} {v:.2f} {UNITS[k]}" for k, v in zip(VARS, rec))
-                    + f"<br>True cost {tv:.1f} $ per t P2O5 (gap {gap:.1f}) · acid Cd {o_rec['cd_acid'][0]:.1f} mg/kg P2O5 · "
-                      f"gypsum Cd {o_rec['cd_pg'][0]:.2f} mg/kg")
 
 
 # ================================================================== 3 · trade-off map
@@ -648,21 +751,25 @@ with tab_map:
     pm, ps = pareto(df[df.route == "mix"]), pareto(df[df.route == "segregate"])
     at = lambda p_: p_[p_.cd_acid <= target].sort_values("cost").iloc[0] if (p_.cd_acid <= target).any() else None
     m_, s_ = at(pm), at(ps)
-    if m_ is not None and s_ is not None:
+    at60 = at(ps) if target == 60 else (ps[ps.cd_acid <= 60].sort_values("cost").iloc[0] if (ps.cd_acid <= 60).any() else None)
+    if m_ is not None and s_ is not None and at60 is not None:
         strip = st.container(key="strip_map")
         c1, c2, c3 = strip.columns(3, gap=None)
-        tile(c1, "Cheapest at target, sludge onto the stack", f"{m_.cost:.1f}", "$ per t P2O5", f"Gypsum Cd {m_.cd_pg:.2f} mg/kg",
-             "bad" if m_.cd_pg > EU_SOIL_IMPROVER_CD else "ok",
+        tile(c1, "Cost at 60 mg/kg (EU limit today)", f"{at60.cost:.1f}", "$ per t P2O5", "Sludge kept separate")
+        tile(c2, f"Cost at your target, {target:.0f} mg/kg", f"{s_.cost:.1f}", "$ per t P2O5",
+             f"Sludge kept separate. Gypsum Cd {s_.cd_pg:.2f} mg/kg", "info", f"{s_.cost - at60.cost:+.1f} $ vs today’s limit")
+        tile(c3, "Saved by dumping the Cd on the stack", f"{s_.cost - m_.cost:.1f}", "$ per t P2O5",
+             f"But the gypsum then holds {m_.cd_pg:.2f} mg Cd/kg", "bad" if m_.cd_pg > EU_SOIL_IMPROVER_CD else "ok",
              "Gypsum over the EU limit" if m_.cd_pg > EU_SOIL_IMPROVER_CD else "Gypsum under the EU limit")
-        tile(c2, "Cheapest at target, sludge kept separate", f"{s_.cost:.1f}", "$ per t P2O5", f"Gypsum Cd {s_.cd_pg:.2f} mg/kg",
-             "bad" if s_.cd_pg > EU_SOIL_IMPROVER_CD else "ok",
-             "Gypsum over the EU limit" if s_.cd_pg > EU_SOIL_IMPROVER_CD else "Gypsum under the EU limit")
-        tile(c3, "Price of clean gypsum", f"{s_.cost - m_.cost:+.1f}", "$ per t P2O5",
-             "Difference between the two routes at the same acid target")
+        st.write("")
+        callout("info", f"<b>What this tab answers:</b> what does a cleaner acid cost? Going from today’s EU limit (60) to "
+                        f"{target:.0f} mg/kg costs <b>{s_.cost - at60.cost:+.1f} $ per t P2O5</b> with clean gypsum. "
+                        f"Use it to choose the target and the sludge route before running any plant test.")
         st.write("")
     with st.container(key="card_map"):
-        head("Every possible setting at once", "12,000 settings through the AI’s own model. Each line is the cheapest setting "
-                                               "for each level of acid cleanliness. Hover a line to read the gypsum Cd.")
+        head("What each acid target costs", "Each line is the cheapest setting for every level of Cd in the acid (textbook "
+                                            "model, 12,000 settings). Read right to left: cleaner acid costs more. The gap "
+                                            "between the lines is the price of keeping cadmium out of the gypsum.")
         fig = go.Figure()
         for route in ("mix", "segregate"):
             name, color = ROUTE[route]
