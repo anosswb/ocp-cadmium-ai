@@ -1,2 +1,7 @@
 true optimum A 96.61  B 125.92 $/t P2O5
 static 0/120  13s
+static 10/120  76s
+static 20/120  94s
+static 30/120  153s
+static 40/120  178s
+static 50/120  232s
