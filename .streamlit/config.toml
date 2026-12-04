@@ -1,16 +1,39 @@
 [theme]
 base = "light"
 primaryColor = "#1240E0"
-backgroundColor = "#F7F8FB"
-secondaryBackgroundColor = "#EAEFFD"
-textColor = "#0F1424"
-font = "sans serif"
+backgroundColor = "#F5F6F8"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#14171F"
+borderColor = "#E3E6EB"
+showWidgetBorder = true
+baseRadius = "10px"
+buttonRadius = "10px"
+font = "Geist"
+headingFont = "Geist"
+codeFont = "Geist Mono"
+baseFontSize = 15
+dataframeHeaderBackgroundColor = "#F5F6F8"
+dataframeBorderColor = "#E3E6EB"
+showSidebarBorder = false
+chartCategoricalColors = ["#1240E0", "#f47230", "#00b894", "#f2a600", "#6a4ce2"]
+
+[[theme.fontFaces]]
+family = "Geist"
+url = "app/static/Geist-Variable.woff2"
+weight = "100 900"
+
+[[theme.fontFaces]]
+family = "Geist Mono"
+url = "app/static/GeistMono-Variable.woff2"
+weight = "100 900"
+
+[server]
+headless = true
+enableStaticServing = true
 
 [browser]
 gatherUsageStats = false
 
-[server]
-headless = true
-
 [client]
 toolbarMode = "minimal"
+showSidebarNavigation = false

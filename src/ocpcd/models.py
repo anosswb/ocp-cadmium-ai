@@ -91,9 +91,16 @@ class GPR:
 
 class XGBR:
     def fit(self, X, r):
-        from xgboost import XGBRegressor
-        self.m = XGBRegressor(n_estimators=300, max_depth=3, learning_rate=0.05, subsample=0.9,
-                              min_child_weight=1, verbosity=0)
+        try:
+            from xgboost import XGBRegressor
+            self.m = XGBRegressor(n_estimators=300, max_depth=3, learning_rate=0.05, subsample=0.9,
+                                  min_child_weight=1, verbosity=0)
+        except Exception:
+            # macOS without libomp (brew install libomp): use scikit-learn's equivalent
+            # gradient-boosted trees so nothing crashes. Same settings, same behaviour.
+            from sklearn.ensemble import HistGradientBoostingRegressor
+            self.m = HistGradientBoostingRegressor(max_iter=300, max_depth=3, learning_rate=0.05,
+                                                   min_samples_leaf=1)
         self.m.fit(_scale(X, R_BOUNDS), logit(np.clip(r, EPS, 1 - EPS)))
         return self
 

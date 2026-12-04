@@ -9,8 +9,8 @@ streamlit run app/app.py
 
 Open http://localhost:8501. Press **New campaign** once before going on stage so the first wait (about 9 s) is already done.
 
-1. **Plant twin (60 s).** Defaults are UM6P's published optimum. Point at the cards: acid Cd 17.7 meets the target of 20, but gypsum Cd 7.51 is 5× the EU farm limit. Say: "The cadmium was moved, not removed." Switch the radio to *Kept separate*: gypsum drops to 1.32 for about +10 $ per tonne of P2O5. Show the Sankey change.
-2. **AI optimiser (90 s).** Press **New campaign**, then **AI: run 5 more** twice. Read the *Why this one?* box out loud. Tick **Reveal the hidden real plant**: the AI's blue curve sits on the dotted truth. Tick **Compare with classic RSM** to show where 30 planned runs land.
+1. **Plant twin (60 s).** Defaults are UM6P's published optimum. Point at the cards: acid Cd 17.7 meets the target of 20, but gypsum Cd 7.51 is 5× the EU farm limit. Say: "The cadmium was moved, not removed." Click *Kept separate* under "Where the Cd sludge goes": gypsum drops to 1.32 for about +10 $ per tonne of P2O5. Show the Sankey change.
+2. **AI optimiser (90 s).** Press **New campaign**, then **AI: run 5 more** twice. Read the *Why this one?* box out loud. Switch on **Reveal the hidden real plant**: the AI's blue curve sits on the dotted truth. Switch on **Compare with classic RSM** to show where 30 planned runs land.
 3. **Trade-off map (30 s).** Every possible setting. The red line is cheaper, but its gypsum is dirty; the price of clean gypsum is the gap between the lines.
 4. **Model lab (45 s).** 10 experiments: hybrid and refitted formula are the most accurate; switch *Test on* to *conditions never tried*: GP and neural network bars stay over-confident, the hybrid stays honest.
 5. **Evidence (15 s).** The 30-repetition benchmark and the real-data table, for questions.

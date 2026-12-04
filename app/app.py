@@ -11,9 +11,10 @@ from pathlib import Path
 from dataclasses import replace
 
 import streamlit as st
-st.set_page_config(page_title="Cadmium-Fate AI", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="Cadmium-Fate AI", page_icon=str(Path(__file__).parent / "static" / "favicon.png"),
+                   layout="wide", initial_sidebar_state="collapsed")
 _boot = st.empty()
-_boot.info("Loading the models... (the first launch on a new laptop can take up to a minute)")
+_boot.caption("Loading the models… the first launch on a new laptop can take up to a minute.")
 
 import numpy as np
 import pandas as pd
@@ -31,165 +32,364 @@ from ocpcd.models import R_MODELS, R_BOUNDS, logit_interval
 warnings.filterwarnings("ignore")
 _boot.empty()
 
-# ------------------------------------------------------------------ look
-CO, INK, SOFT, RED, OK, LINE = "#1240E0", "#0F1424", "#4A5268", "#C62E25", "#0E7A4F", "#D3DAEA"
-MODEL_STYLE = {  # key: (name, colour, dash)
-    "physics": ("Textbook formula", "#5D6577", "dash"), "physfit": ("Formula refitted", "#8FA6E8", "solid"),
-    "gp": ("Gaussian process", "#E8871E", "solid"), "xgb": ("XGBoost", "#9AA2B8", "solid"),
-    "nn": ("Neural network", "#7B4FD6", "solid"), "hybrid": ("Hybrid (ours)", CO, "solid")}
-LABELS = {"T_dec": "Temperature (°C)", "solids_dec": "Crystals grown (wt %)", "sulfate_dec": "Free sulfate (wt %)",
-          "p2o5_dec": "Acid strength (wt % P2O5)", "silica_kg": "Silica added (kg/t P2O5)",
-          "flyash_kg": "Fly ash added (kg/t P2O5)"}
+# ================================================================== design tokens
+INK, INK2, INK3 = "#14171F", "#5B6272", "#8A91A0"          # primary / secondary / tertiary text
+PLANE, SURF, LINE, GRID, AXIS = "#F5F6F8", "#FFFFFF", "#E3E6EB", "#EEF0F3", "#C9CDD4"
+ACC = "#1240E0"                                             # the one accent (= "ours")
+S2, S3, S4, S5, GRAY = "#f47230", "#00b894", "#f2a600", "#6a4ce2", "#8A91A0"   # validated categorical slots
+OK_T, OK_BG, BAD_T, BAD_BG = "#006c10", "#E6F4E8", "#B42318", "#FDECEC"        # status (reserved)
+FONT = "Geist, system-ui, -apple-system, 'Segoe UI', sans-serif"
+
+MODEL_STYLE = {  # key: (name, colour, dash)  — colour follows the model everywhere
+    "physics": ("Textbook formula", GRAY, "dash"), "physfit": ("Formula refitted", S3, "solid"),
+    "gp": ("Gaussian process", S2, "solid"), "xgb": ("Gradient-boosted trees", S4, "solid"),
+    "nn": ("Neural network", S5, "solid"), "hybrid": ("Hybrid (ours)", ACC, "solid")}
+ROUTE = {"segregate": ("Sludge kept separate", ACC), "mix": ("Sludge onto the stack", S2)}
+LABELS = {"T_dec": "Temperature", "solids_dec": "Crystals grown", "sulfate_dec": "Free sulfate",
+          "p2o5_dec": "Acid strength", "silica_kg": "Silica added", "flyash_kg": "Fly ash added"}
+UNITS = {"T_dec": "°C", "solids_dec": "wt %", "sulfate_dec": "wt %", "p2o5_dec": "wt % P2O5",
+         "silica_kg": "kg/t P2O5", "flyash_kg": "kg/t P2O5"}
+FMT = {"T_dec": "%.0f °C", "solids_dec": "%.2f %%", "sulfate_dec": "%.1f %%", "p2o5_dec": "%.1f %%",
+       "silica_kg": "%.1f kg/t", "flyash_kg": "%.1f kg/t"}
 SHORT = {"T_dec": "T °C", "solids_dec": "crystals %", "sulfate_dec": "sulfate %", "p2o5_dec": "P2O5 %",
          "silica_kg": "silica kg/t", "flyash_kg": "fly ash kg/t"}
 
 st.markdown(f"""
 <style>
-.block-container {{padding-top:1.6rem;padding-bottom:3rem;max-width:1500px}}
-h1,h2,h3,h4 {{letter-spacing:-0.01em}}
-.hero {{background:{CO};color:#F7F8FB;padding:22px 28px;border-radius:4px;margin-bottom:14px}}
-.hero h1 {{color:#F7F8FB;font-size:2.1rem;margin:0 0 4px 0;padding:0}}
-.hero p {{color:#DDE5FF;margin:0;font-size:1.05rem}}
-.kpi {{background:#FFFFFF;border:1px solid {LINE};border-left:6px solid {CO};padding:14px 16px;border-radius:3px;min-height:196px}}
-.kpi.bad {{border-left-color:{RED}}} .kpi.good {{border-left-color:{OK}}} .kpi.neutral {{border-left-color:#9AA2B8}}
-.kpi .lab {{font-size:.8rem;color:{SOFT};text-transform:uppercase;letter-spacing:.04em;font-weight:600}}
-.kpi .val {{font-size:2.0rem;font-weight:700;color:{INK};line-height:1.15;margin:2px 0}}
-.kpi .unit {{font-size:.85rem;font-weight:500;color:{SOFT};margin:-2px 0 6px 0}}
-.kpi .sub {{font-size:.88rem;color:{SOFT}}}
-.badge {{display:inline-block;font-size:.78rem;font-weight:700;padding:1px 8px;border-radius:2px;margin-top:4px}}
-.badge.good {{background:#DDF3E8;color:{OK}}} .badge.bad {{background:#FBE1DF;color:{RED}}} .badge.neutral {{background:#E8EBF2;color:{SOFT}}}
-.why {{background:#EAEFFD;border-left:5px solid {CO};padding:12px 16px;border-radius:2px;font-size:.97rem}}
-.note {{font-size:.88rem;color:{SOFT}}}
-div[data-testid="stTabs"] button p {{font-size:1.02rem;font-weight:600}}
+header[data-testid="stHeader"], [data-testid="stSidebarCollapsedControl"], footer {{display:none !important}}
+.block-container {{padding:1.4rem 2.2rem 4rem; max-width:1440px}}
+html, body, [class*="st-"] {{-webkit-font-smoothing:antialiased}}
+h1,h2,h3,h4 {{letter-spacing:-0.02em; font-weight:600}}
+p, li {{text-wrap:pretty}}
+
+/* hero header */
+.hero {{position:relative; overflow:hidden; border-radius:20px; padding:26px 30px 44px; color:#fff;
+        background:radial-gradient(900px 320px at 88% -30%, rgba(43,85,242,.70), transparent 62%),
+                   radial-gradient(700px 260px at -5% 130%, rgba(0,184,148,.16), transparent 60%),
+                   linear-gradient(180deg,#101833 0%,#0A0F22 100%);
+        box-shadow:0 18px 40px -22px rgba(10,15,34,.65)}}
+.hero::before {{content:""; position:absolute; inset:0; pointer-events:none;
+        background-image:linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
+        background-size:32px 32px; -webkit-mask-image:radial-gradient(ellipse at 70% 0%, #000 10%, transparent 75%); mask-image:radial-gradient(ellipse at 70% 0%, #000 10%, transparent 75%)}}
+.hero-in {{position:relative; display:flex; align-items:center; justify-content:space-between; gap:28px; flex-wrap:wrap}}
+.hero-l {{display:flex; align-items:center; gap:16px}}
+.hero-l svg {{flex:none; filter:drop-shadow(0 6px 14px rgba(43,85,242,.45))}}
+.kicker {{font-size:.74rem; letter-spacing:.08em; text-transform:uppercase; color:rgba(255,255,255,.55); font-weight:600}}
+.hero h1 {{color:#fff; font-size:1.75rem; margin:2px 0 2px; padding:0; letter-spacing:-0.03em; line-height:1.1}}
+.hero p {{color:rgba(255,255,255,.70); margin:0; font-size:.93rem; max-width:62ch}}
+.hero-r {{display:flex; gap:10px; flex-wrap:wrap}}
+.hstat {{background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.11); border-radius:13px; padding:10px 14px; min-width:118px;
+         backdrop-filter:blur(6px); box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}}
+.hstat span {{display:block; font-size:.72rem; color:rgba(255,255,255,.58); font-weight:500}}
+.hstat b {{display:block; font-size:1.25rem; font-weight:600; letter-spacing:-0.02em; margin-top:2px}}
+.hstat em {{display:block; font-style:normal; font-size:.72rem; color:rgba(255,255,255,.55)}}
+.hstat em i {{display:inline-block; width:7px; height:7px; border-radius:50%; background:#2EDB6B; margin-right:5px;
+              box-shadow:0 0 0 3px rgba(46,219,107,.18)}}
+[class*="st-key-bar_scenario"] {{margin:-30px 18px 0 !important; width:calc(100% - 36px) !important; position:relative; z-index:3;
+                                 box-shadow:0 12px 28px -14px rgba(20,23,31,.28), 0 1px 2px rgba(20,23,31,.05) !important}}
+
+/* cards: any container whose key starts with "card" */
+[class*="st-key-card"] {{background:{SURF}; border:1px solid {LINE}; border-radius:16px; padding:18px 20px 14px;
+                         box-shadow:0 1px 2px rgba(20,23,31,.04)}}
+[class*="st-key-bar"] {{background:{SURF}; border:1px solid {LINE}; border-radius:14px; padding:12px 16px 4px}}
+[data-testid="stMarkdownContainer"] p.ct {{font-weight:600; font-size:1rem !important; letter-spacing:-0.01em; color:{INK}; margin:0}}
+[data-testid="stMarkdownContainer"] p.cs {{color:{INK2}; font-size:.86rem !important; margin:2px 0 8px}}
+
+/* tabs as a segmented control */
+[role="tablist"] {{gap:2px !important; background:#E9ECF0; padding:4px; border-radius:12px; width:fit-content; margin-bottom:10px; border:none !important; box-shadow:none !important}}
+[data-testid="stTab"] {{height:38px; padding:0 16px !important; border-radius:9px; background:transparent; margin:0 !important;
+                        transition:background .2s, box-shadow .2s; display:flex; align-items:center}}
+[data-testid="stTab"] p {{font-size:.92rem !important; font-weight:500; color:{INK2}; margin:0}}
+[data-testid="stTab"]:hover p {{color:{INK}}}
+[data-testid="stTab"][aria-selected="true"] {{background:{SURF}; box-shadow:0 1px 3px rgba(20,23,31,.12)}}
+[data-testid="stTab"][aria-selected="true"] p {{color:{INK} !important; font-weight:600}}
+.react-aria-SelectionIndicator {{display:none !important}}
+[data-testid="stTabs"] > div:first-child {{border-bottom:none !important; box-shadow:none !important}}
+[data-testid="stSliderThumbValue"] {{width:max-content !important; left:50% !important; transform:translateX(-50%) !important}}
+[data-testid="stSliderThumbValue"] p {{white-space:nowrap !important; font-variant-numeric:tabular-nums; font-weight:600; margin:0}}
+
+/* stat tiles */
+.tile {{background:{SURF}; border:1px solid {LINE}; border-radius:16px; padding:16px 18px; height:100%; min-height:196px;
+        box-shadow:0 1px 2px rgba(20,23,31,.04); transition:border-color .2s}}
+.tile:hover {{border-color:{AXIS}}}
+.tile .l {{color:{INK2}; font-size:.84rem; font-weight:500}}
+.tile .v {{font-size:2.05rem; font-weight:600; letter-spacing:-0.03em; color:{INK}; line-height:1.1; margin:8px 0 0}}
+.tile .u {{color:{INK3}; font-size:.8rem; margin:2px 0 10px}}
+.tile .n {{color:{INK2}; font-size:.84rem; line-height:1.35}}
+.meter {{position:relative; height:6px; border-radius:999px; background:{GRID}; margin:12px 0 4px}}
+.meter .f {{position:absolute; left:0; top:0; bottom:0; border-radius:999px}}
+.meter .f.ok {{background:linear-gradient(90deg,#7ED79A,#0aac23)}} .meter .f.bad {{background:linear-gradient(90deg,#F2A09A,#dc3c3d)}}
+.meter .lim {{position:absolute; top:-4px; width:2px; height:14px; border-radius:2px; background:{INK}}}
+.mscale {{display:flex; justify-content:space-between; font-size:.72rem; color:{INK3}}}
+.chip {{display:inline-flex; align-items:center; gap:5px; font-size:.76rem; font-weight:600; padding:3px 8px; border-radius:6px; margin-top:10px}}
+.chip.ok {{background:{OK_BG}; color:{OK_T}}} .chip.bad {{background:{BAD_BG}; color:{BAD_T}}} .chip.info {{background:#EEF1F6; color:{INK2}}}
+
+/* callouts */
+.callout {{border-radius:14px; padding:14px 18px; font-size:.93rem; line-height:1.5; border:1px solid}}
+.callout b {{font-weight:600}}
+.callout.bad {{background:#FEF6F5; border-color:#F6D3D0; color:#5C1A14}}
+.callout.ok {{background:#F3FAF4; border-color:#CDE9D2; color:#123D1B}}
+.callout.info {{background:#F1F4FE; border-color:#D6DEFB; color:#13235E}}
+.callout.warn {{background:#FFF8EB; border-color:#F6E0B5; color:#5A3B00}}
+
+/* list rows with a status chip */
+.dest {{display:grid; grid-template-columns:1fr auto; gap:4px 12px; align-items:center; padding:10px 0; border-top:1px solid {GRID}}}
+.dest:first-of-type {{border-top:none}}
+.dest .d {{font-weight:500; font-size:.92rem}} .dest .r {{grid-column:1/3; color:{INK2}; font-size:.82rem; margin-top:-2px}}
+
+/* proposal spec grid */
+.spec {{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:6px 0 12px}}
+.spec div {{background:{PLANE}; border-radius:10px; padding:9px 11px}}
+.spec .k {{color:{INK2}; font-size:.76rem}} .spec .x {{font-weight:600; font-size:1.05rem; font-variant-numeric:tabular-nums}}
+.spec .x small {{color:{INK3}; font-weight:500; font-size:.72rem; margin-left:3px}}
+
+/* empty state */
+.empty {{padding:34px 30px; border:1px dashed {AXIS}; border-radius:16px; background:{SURF}}}
+.empty h3 {{margin:0 0 6px; font-size:1.15rem}} .empty p {{color:{INK2}; margin:0 0 16px; max-width:70ch}}
+.steps {{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px}}
+.steps div {{background:{PLANE}; border-radius:12px; padding:12px 14px; font-size:.88rem; color:{INK2}}}
+.steps b {{display:block; color:{INK}; font-weight:600; margin-bottom:2px}}
+
+/* widgets */
+button[data-testid="stBaseButton-primary"] {{background:linear-gradient(180deg,#2D57F3 0%,#1240E0 100%) !important; color:#fff !important;
+        border:1px solid #0E35C4 !important; font-weight:600 !important; min-height:42px; border-radius:11px !important;
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.25), 0 8px 18px -8px rgba(18,64,224,.65) !important;
+        transition:transform .15s ease, box-shadow .2s ease, filter .2s ease !important}}
+button[data-testid="stBaseButton-primary"]:hover {{filter:brightness(1.07); transform:translateY(-1px);
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.25), 0 12px 24px -10px rgba(18,64,224,.7) !important}}
+button[data-testid="stBaseButton-secondary"], button[data-testid="stPopoverButton"] {{background:#fff !important; color:{INK} !important;
+        border:1px solid {LINE} !important; font-weight:500 !important; min-height:42px; border-radius:11px !important;
+        box-shadow:0 1px 2px rgba(20,23,31,.06), inset 0 -1px 0 rgba(20,23,31,.05) !important;
+        transition:transform .15s ease, border-color .2s ease, background .2s ease, color .2s ease !important}}
+button[data-testid="stBaseButton-secondary"]:hover, button[data-testid="stPopoverButton"]:hover {{border-color:#A9BBF6 !important;
+        background:#F5F7FF !important; color:{ACC} !important; transform:translateY(-1px)}}
+button[data-testid^="stBaseButton"]:active, button[data-testid="stPopoverButton"]:active {{transform:translateY(0) scale(.98) !important}}
+button[data-testid^="stBaseButton"]:disabled {{opacity:.45; transform:none !important; box-shadow:none !important; filter:none}}
+button:focus-visible {{outline:2px solid rgba(18,64,224,.5) !important; outline-offset:2px}}
+/* segmented controls */
+[data-testid="stButtonGroup"] > div:last-child {{background:#EDF0F5; padding:3px; border-radius:12px; gap:2px; width:fit-content}}
+[data-testid="stButtonGroup"] button[aria-checked] {{border:none !important; background:transparent !important; color:{INK2} !important;
+        border-radius:9px !important; min-height:34px; font-weight:500 !important; box-shadow:none !important; transition:background .2s, color .2s}}
+[data-testid="stButtonGroup"] button[aria-checked]:hover {{color:{INK} !important; background:rgba(255,255,255,.6) !important}}
+[data-testid="stButtonGroup"] button[aria-checked="true"], [data-testid="stButtonGroup"] button[aria-checked="true"]:hover {{background:#fff !important; color:{ACC} !important; font-weight:600 !important;
+        box-shadow:0 1px 3px rgba(20,23,31,.12), 0 0 0 1px rgba(18,64,224,.20) !important}}
+/* sliders */
+[data-testid="stSlider"] [style*="relative"] > div:first-child {{height:6px !important; border-radius:999px !important}}
+[data-testid="stSlider"] div[style*="translate(-50%, -50%)"] {{width:20px !important; height:20px !important; background:#fff !important;
+        border:3px solid {ACC} !important; border-radius:50% !important;
+        box-shadow:0 2px 6px rgba(18,64,224,.35), 0 0 0 4px rgba(18,64,224,.10) !important; transition:box-shadow .2s}}
+[data-testid="stSlider"] div[style*="translate(-50%, -50%)"]:hover {{box-shadow:0 2px 8px rgba(18,64,224,.4), 0 0 0 7px rgba(18,64,224,.14) !important}}
+[data-testid="stSliderThumbValue"] {{background:{INK}; border-radius:7px; padding:2px 8px; top:-30px !important;
+        box-shadow:0 4px 10px -4px rgba(20,23,31,.5)}}
+[data-testid="stSliderThumbValue"] p {{color:#fff !important; font-size:.76rem !important}}
+[data-testid="stSliderTickBar"] p {{font-size:.74rem !important; color:{INK3} !important}}
+[data-testid="stSlider"] [role="group"] {{padding-top:26px}}
+[class*="st-key-card_controls"] {{padding:18px 30px 16px !important}}
+[data-testid="stExpander"] details {{border-radius:14px; background:{SURF}}}
+[data-testid="stDataFrame"] {{font-variant-numeric:tabular-nums}}
+[data-testid="stMarkdownContainer"] p.note {{color:{INK2}; font-size:.86rem !important; line-height:1.5; max-width:120ch}}
 </style>""", unsafe_allow_html=True)
 
 
-def kpi(col, label, value, unit="", sub="", status="neutral", badge=None):
-    b = f'<div class="badge {status}">{badge}</div>' if badge else ""
-    col.markdown(f'<div class="kpi {status}"><div class="lab">{label}</div><div class="val">{value}</div><div class="unit">{unit}</div>'
-                 f'<div class="sub">{sub}</div>{b}</div>', unsafe_allow_html=True)
+# ================================================================== helpers
+def tile(col, label, value, unit="", note="", status=None, chip=None, meter=None):
+    """meter = (value, limit, scale_max, limit_label): a bar of value against its limit."""
+    icon = {"ok": "✓", "bad": "✕", "info": "•"}.get(status, "")
+    c = f'<div class="chip {status}">{icon} {chip}</div>' if chip and status else ""
+    m = ""
+    if meter:
+        v, lim, vmax, lab = meter
+        vmax = max(vmax, v * 1.05, lim * 1.15)
+        m = (f'<div class="meter"><div class="f {"ok" if v <= lim else "bad"}" style="width:{min(100, 100 * v / vmax):.1f}%"></div>'
+             f'<div class="lim" style="left:{100 * lim / vmax:.1f}%"></div></div>'
+             f'<div class="mscale"><span>0</span><span>{lab}</span></div>')
+    col.markdown(f'<div class="tile"><div class="l">{label}</div><div class="v">{value}</div>'
+                 f'<div class="u">{unit}</div><div class="n">{note}</div>{m}{c}</div>', unsafe_allow_html=True)
 
 
-def style(fig, h=380, **kw):
-    fig.update_layout(height=h, template="plotly_white", font=dict(family="Inter, Arial, sans-serif", size=13, color=INK),
-                      margin=dict(l=10, r=10, t=40, b=10), legend=dict(orientation="h", y=-0.2, x=0),
-                      paper_bgcolor="#FFFFFF", plot_bgcolor="#FFFFFF", **kw)
-    fig.update_xaxes(gridcolor="#E6EAF3", zeroline=False)
-    fig.update_yaxes(gridcolor="#E6EAF3", zeroline=False)
+def head(title, sub=None):
+    st.markdown(f'<p class="ct">{title}</p>' + (f'<p class="cs">{sub}</p>' if sub else ""), unsafe_allow_html=True)
+
+
+def callout(kind, html):
+    st.markdown(f'<div class="callout {kind}">{html}</div>', unsafe_allow_html=True)
+
+
+def style(fig, h=360, legend=True, **kw):
+    fig.update_layout(height=h, font=dict(family=FONT, size=12.5, color=INK2), paper_bgcolor=SURF, plot_bgcolor=SURF,
+                      margin=dict(l=4, r=8, t=8, b=4), showlegend=legend, barcornerradius=4,
+                      legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0, font=dict(size=12, color=INK2),
+                                  bgcolor="rgba(0,0,0,0)"),
+                      hoverlabel=dict(bgcolor=SURF, bordercolor=LINE, font=dict(family=FONT, size=12.5, color=INK)),
+                      **kw)
+    for ax in (fig.update_xaxes, fig.update_yaxes):
+        ax(gridcolor=GRID, linecolor=AXIS, zeroline=False, ticks="", title_font=dict(size=12.5, color=INK2),
+           tickfont=dict(color=INK2))
     return fig
 
 
-# ------------------------------------------------------------------ sidebar: scenario
-with st.sidebar:
-    st.markdown("### Scenario")
-    preset = st.selectbox("Phosphate rock", ["Khouribga (published data)", "New ore: high Cd, low silica", "Custom"])
-    rock = Rock() if preset != "New ore: high Cd, low silica" else Rock(cd=28.0, sio2_reactive=0.95)
-    if preset == "Custom":
-        rock = Rock(cd=st.slider("Cd in rock (mg/kg)", 5.0, 45.0, 15.5, 0.5),
-                    sio2_reactive=st.slider("Reactive silica (wt %)", 0.5, 1.4, 1.1, 0.05),
-                    ra226=st.slider("Radium-226 (Bq/kg)", 300.0, 1600.0, 1032.0, 10.0),
-                    p2o5=st.slider("P2O5 in rock (wt %)", 27.0, 33.0, 30.5, 0.1))
-    st.caption(f"Cd {rock.cd:g} mg/kg · reactive SiO2 {rock.sio2_reactive:g} % · Ra-226 {rock.ra226:g} Bq/kg")
-    target = st.select_slider("Acid Cd target (mg Cd per kg P2O5)", options=[20.0, 30.0, 40.0, 60.0], value=20.0,
-                              help="EU limit today: 60. Proposed path: 40, then 20 (OCP low-Cd grade).")
-    with st.expander("Prices (example values, editable)"):
-        econ = dict(price_p2o5=st.number_input("Value of P2O5 ($/t)", 300.0, 2000.0, 1000.0, 50.0),
-                    hazwaste_cost=st.number_input("Separate sludge disposal ($/t wet)", 0.0, 1000.0, 250.0, 25.0),
-                    heat_cost=st.number_input("Heating ($/t P2O5 per °C above 60)", 0.0, 3.0, 0.6, 0.1),
-                    price_silica=st.number_input("Silica ($/t)", 0.0, 500.0, 150.0, 10.0),
-                    price_flyash=st.number_input("Fly ash ($/t)", 0.0, 200.0, 20.0, 5.0))
-    st.divider()
-    st.caption("Runs offline on a laptop CPU. No GPU, no cloud.")
+def show(fig):
+    st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
+
+
+def cost_parts(o, ctl, p):
+    return {"P2O5 lost in the reactor": p.price_p2o5 * (100 - o["yield_pct"]) / 100,
+            "P2O5 lost with the Cd sludge": p.price_p2o5 * o["p2o5_loss_dec_pct"] / 100,
+            "Heating": p.heat_cost * max(0.0, ctl["T_dec"] - 60),
+            "Silica + fly ash": p.price_silica * ctl["silica_kg"] / 1000 + p.price_flyash * ctl["flyash_kg"] / 1000,
+            "Separate sludge disposal": p.hazwaste_cost * o["haz_sludge_kg"] / 1000}
+
+
+# ================================================================== top bar + scenario
+HERO = st.empty()
+
+with st.container(key="bar_scenario"):
+    c1, c2, c3, c4 = st.columns([1.35, 1.6, 0.75, 0.75], vertical_alignment="bottom")
+    preset = c1.selectbox("Phosphate rock", ["Khouribga (published data)", "New ore: high Cd, low silica", "Custom rock"])
+    target = c2.segmented_control("Acid Cd target (mg Cd per kg P2O5)", [20, 30, 40, 60], default=20,
+                                  format_func=lambda v: {20: "20 · OCP low-Cd", 60: "60 · EU today"}.get(v, str(v)),
+                                  help="EU limit today: 60. The proposed path goes to 40, then 20.") or 20
+    target = float(target)
+    rock = Rock() if preset.startswith("Khouribga") else Rock(cd=28.0, sio2_reactive=0.95)
+    if preset == "Custom rock":
+        with c3.popover("Rock values", icon=":material/tune:", width="stretch"):
+            rock = Rock(cd=st.slider("Cd in rock (mg/kg)", 5.0, 45.0, 15.5, 0.5),
+                        sio2_reactive=st.slider("Reactive silica (wt %)", 0.5, 1.4, 1.1, 0.05),
+                        ra226=st.slider("Radium-226 (Bq/kg)", 300.0, 1600.0, 1032.0, 10.0),
+                        p2o5=st.slider("P2O5 in rock (wt %)", 27.0, 33.0, 30.5, 0.1))
+    with c4.popover("Prices", icon=":material/payments:", width="stretch"):
+        st.caption("Example values. Change them and every number updates.")
+        econ = dict(price_p2o5=st.number_input("Value of P2O5 ($ per t)", 300.0, 2000.0, 1000.0, 50.0),
+                    hazwaste_cost=st.number_input("Separate sludge disposal ($ per t wet)", 0.0, 1000.0, 250.0, 25.0),
+                    heat_cost=st.number_input("Heating ($ per t P2O5 per °C above 60)", 0.0, 3.0, 0.6, 0.1),
+                    price_silica=st.number_input("Silica ($ per t)", 0.0, 500.0, 150.0, 10.0),
+                    price_flyash=st.number_input("Fly ash ($ per t)", 0.0, 200.0, 20.0, 5.0))
+    st.markdown(f'<p class="note" style="margin:2px 0 8px">Rock: Cd {rock.cd:g} mg/kg · reactive SiO2 {rock.sio2_reactive:g} % · '
+                f'Ra-226 {rock.ra226:g} Bq/kg. Costs are in $ per tonne of P2O5 produced and count only what the knobs change.</p>',
+                unsafe_allow_html=True)
 
 BOOK = replace(DEFAULT, **econ)            # what the AI knows: literature model + prices
 PLANT = replace(REAL_PLANT, **econ)        # hidden "real plant" for the live campaign
 ROCK_KEY = (rock.p2o5, rock.cd, rock.ra226, rock.u238, rock.tree, rock.sio2_reactive)
 ECON_KEY = tuple(sorted(econ.items()))
 CD_IN = simulate(rock, Controls(), BOOK)["cd_acid_in"]
+LOGO = """<svg width="52" height="52" viewBox="0 0 48 48" aria-label="Cadmium-Fate AI logo"><defs>
+<linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3A64FF"/><stop offset="1" stop-color="#0B2CA8"/></linearGradient></defs>
+<rect x="0" y="0" width="48" height="48" rx="13" fill="url(#lg)"/>
+<rect x="0.5" y="0.5" width="47" height="47" rx="12.5" fill="none" stroke="rgba(255,255,255,.22)"/>
+<polygon points="24,9 37,16.5 37,31.5 24,39 11,31.5 11,16.5" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1.4"/>
+<path d="M16.5 24 C 22 24, 25 16.5, 31.5 16.5 M16.5 24 L 32.5 24 M16.5 24 C 22 24, 25 31.5, 31.5 31.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+<circle cx="16.5" cy="24" r="3.4" fill="#fff"/><circle cx="31.5" cy="16.5" r="2.7" fill="#A9BEFF"/>
+<circle cx="32.5" cy="24" r="2.7" fill="#FFB38A"/><circle cx="31.5" cy="31.5" r="2.7" fill="#CDBFFF"/></svg>"""
+HERO.markdown(f"""<div class="hero"><div class="hero-in"><div class="hero-l">{LOGO}<div>
+<div class="kicker">OCP · AI applications 2026</div><h1>Cadmium-Fate AI</h1>
+<p>Clean phosphoric acid of cadmium in the fewest plant experiments, and track where every gram goes: acid, gypsum or sludge.</p></div></div>
+<div class="hero-r">
+<div class="hstat"><span>Cd entering the acid</span><b>{CD_IN:.1f}</b><em>mg per kg P2O5</em></div>
+<div class="hstat"><span>Acid target</span><b>{target:.0f}</b><em>mg per kg P2O5</em></div>
+<div class="hstat"><span>Removal needed</span><b>{max(0.0, 100 * (1 - target / max(CD_IN, 1e-9))):.0f} %</b><em>of the Cd</em></div>
+<div class="hstat"><span>Engine</span><b>Hybrid AI</b><em><i></i>offline · laptop CPU</em></div>
+</div></div></div>""", unsafe_allow_html=True)
 
-st.markdown('<div class="hero"><h1>Cadmium-Fate AI</h1><p>Clean phosphoric acid with the fewest plant experiments, '
-            'and see where the cadmium ends up: acid, gypsum or sludge.</p></div>', unsafe_allow_html=True)
-
+st.write("")
 tab_twin, tab_ai, tab_map, tab_lab, tab_proof = st.tabs(
-    ["Plant twin", "AI optimiser · live", "Trade-off map", "Model lab", "Evidence"])
+    [":material/factory: Plant twin", ":material/model_training: AI optimiser", ":material/scatter_plot: Trade-off map",
+     ":material/science: Model lab", ":material/verified: Evidence"])
 
 
-def cost_parts(o, ctl, p):
-    return {"P2O5 lost in reactor": p.price_p2o5 * (100 - o["yield_pct"]) / 100,
-            "P2O5 lost with Cd sludge": p.price_p2o5 * o["p2o5_loss_dec_pct"] / 100,
-            "Heating": p.heat_cost * max(0.0, ctl["T_dec"] - 60),
-            "Silica + fly ash": p.price_silica * ctl["silica_kg"] / 1000 + p.price_flyash * ctl["flyash_kg"] / 1000,
-            "Sludge disposal": p.hazwaste_cost * o["haz_sludge_kg"] / 1000}
-
-
-# ================================================================== 1 · twin
+# ================================================================== 1 · plant twin
 with tab_twin:
-    left, right = st.columns([1, 2.3], gap="large")
-    with left:
-        st.markdown("#### Operating point")
-        st.caption("Starts at UM6P’s published optimum (Mahloub 2026): 80 °C, 1.14 % crystals, 6 % sulfate.")
+    left, right = st.columns([1, 2.6], gap="small")
+    with left, st.container(key="card_controls"):
+        head("Operating point", "Starts at UM6P’s published optimum (Mahloub 2026).")
         ctl = {k: st.slider(LABELS[k], float(BOUNDS[k][0]), float(BOUNDS[k][1]), float(getattr(Controls(), k)),
-                            step=round((BOUNDS[k][1] - BOUNDS[k][0]) / 100, 3), key=f"tw_{k}") for k in VARS}
-        route = st.radio("Where does the Cd sludge go?", ["mix", "segregate"],
-                         format_func=lambda r: "Back onto the gypsum stack" if r == "mix" else "Kept separate (small hazardous stream)")
+                            step=round((BOUNDS[k][1] - BOUNDS[k][0]) / 100, 3), format=FMT[k], key=f"tw_{k}") for k in VARS}
+        route = st.segmented_control("Where the Cd sludge goes", ["mix", "segregate"], default="mix", key="tw_route",
+                                     format_func=lambda r: "Onto the stack" if r == "mix" else "Kept separate") or "mix"
     o = simulate(rock, Controls(**ctl, route=route), BOOK)
     o_alt = simulate(rock, Controls(**ctl, route="segregate" if route == "mix" else "mix"), BOOK)
+    ok_acid, ok_pg, ok_ra = o["cd_acid"] <= target, o["cd_pg"] <= EU_SOIL_IMPROVER_CD, o["ra_pg"] <= EPA_AG_RA226
     with right:
-        k1, k2, k3, k4 = st.columns(4)
-        ok_acid, ok_pg, ok_ra = o["cd_acid"] <= target, o["cd_pg"] <= EU_SOIL_IMPROVER_CD, o["ra_pg"] <= EPA_AG_RA226
-        kpi(k1, "Cd in acid", f"{o['cd_acid']:.1f}", "mg/kg P2O5", f"target {target:.0f} · {o['cd_removal_pct']:.0f} % removed",
-            "good" if ok_acid else "bad", "meets target" if ok_acid else "over target")
-        kpi(k2, "Cd in gypsum", f"{o['cd_pg']:.2f}", "mg/kg", "EU farm limit 1.5", "good" if ok_pg else "bad",
-            "under limit" if ok_pg else f"{o['cd_pg'] / EU_SOIL_IMPROVER_CD:.1f}× the limit")
-        kpi(k3, "Radium-226 in gypsum", f"{o['ra_pg']:.0f}", "Bq/kg", "US EPA farm limit 370", "good" if ok_ra else "bad",
-            "under limit" if ok_ra else "over limit")
-        kpi(k4, "Cost of this setting", f"{o['cost_usd']:.1f}", "$ per t P2O5",
-            f"other sludge route: {o_alt['cost_usd']:.1f}", "neutral", "costs that change with the knobs")
+        k1, k2, k3, k4 = st.columns(4, gap="small")
+        tile(k1, "Cd left in the acid", f"{o['cd_acid']:.1f}", "mg per kg P2O5",
+             f"Target {target:.0f}. {o['cd_removal_pct']:.0f} % of the Cd removed.",
+             "ok" if ok_acid else "bad", "Meets target" if ok_acid else f"{o['cd_acid'] - target:+.1f} over target",
+             meter=(o["cd_acid"], target, CD_IN, f"target {target:.0f}"))
+        tile(k2, "Cd in the gypsum", f"{o['cd_pg']:.2f}", "mg per kg", "EU limit for farm use: 1.5",
+             "ok" if ok_pg else "bad", "Under the limit" if ok_pg else f"{o['cd_pg'] / EU_SOIL_IMPROVER_CD:.1f}× the limit",
+             meter=(o["cd_pg"], EU_SOIL_IMPROVER_CD, 8.0, "limit 1.5"))
+        tile(k3, "Radium-226 in the gypsum", f"{o['ra_pg']:.0f}", "Bq per kg", "US EPA limit for farm use: 370",
+             "ok" if ok_ra else "bad", "Under the limit" if ok_ra else f"{o['ra_pg'] / EPA_AG_RA226:.1f}× the limit",
+             meter=(o["ra_pg"], EPA_AG_RA226, 1000.0, "limit 370"))
+        tile(k4, "Cost of this setting", f"{o['cost_usd']:.1f}", "$ per t P2O5",
+             f"Other sludge route: {o_alt['cost_usd']:.1f}", "info", f"{o_alt['cost_usd'] - o['cost_usd']:+.1f} $ to switch")
         st.write("")
-        c1, c2 = st.columns([1.15, 1])
-        with c1:
+        c1, c2 = st.columns([1.1, 1], gap="small")
+        with c1, st.container(key="card_sankey"):
+            head("Where the cadmium goes", "Grams of Cd per tonne of P2O5. Hover a band for the share.")
             ta, tp, ts = o["cd_to_acid_g"], o["cd_to_pg_g"], o["cd_to_sludge_g"]
             tot = ta + tp + ts
-            labels = ["Cd in rock", "Product acid", "Gypsum stack"] + (["Separate sludge"] if route != "mix" else [])
+            labels = [f"Rock  {tot:.1f} g", f"Product acid  {ta:.1f} g", f"Gypsum stack  {tp:.1f} g"]
+            colors = [INK, ACC, S2]
             src, dst, val = [0, 0], [1, 2], [ta, tp]
             if route != "mix":
+                labels.append(f"Separate sludge  {ts:.1f} g"); colors.append(S5)
                 src.append(0); dst.append(3); val.append(ts)
             fig = go.Figure(go.Sankey(
-                node=dict(label=labels, pad=22, thickness=20, color=[INK, CO, RED, "#7B4FD6"][:len(labels)]),
+                textfont=dict(family=FONT, size=12.5, color=INK),
+                node=dict(label=labels, pad=26, thickness=14, color=colors, line=dict(width=0),
+                          hovertemplate="%{label}<extra></extra>"),
                 link=dict(source=src, target=dst, value=val,
-                          color=["rgba(18,64,224,.35)", "rgba(198,46,37,.35)", "rgba(123,79,214,.35)"][:len(val)],
-                          customdata=[f"{v:.1f} g per t P2O5 ({100 * v / tot:.0f} %)" for v in val],
+                          color=["rgba(18,64,224,.22)", "rgba(244,114,48,.22)", "rgba(106,76,226,.22)"][:len(val)],
+                          customdata=[f"{100 * v / tot:.0f} % of the cadmium" for v in val],
                           hovertemplate="%{customdata}<extra></extra>")))
-            st.plotly_chart(style(fig, 330, title="Where the cadmium goes (per tonne of P2O5)"), width="stretch")
-        with c2:
+            show(style(fig, 290, legend=False))
+        with c2, st.container(key="card_cost"):
             parts = cost_parts(o, ctl, BOOK)
-            fig = go.Figure(go.Bar(y=list(parts), x=list(parts.values()), orientation="h", marker_color=CO,
-                                   text=[f"{v:.1f} $" for v in parts.values()], textposition="outside", cliponaxis=False))
-            fig.update_yaxes(autorange="reversed")
-            fig.update_xaxes(title="$ per tonne of P2O5", range=[0, max(parts.values()) * 1.3])
-            st.plotly_chart(style(fig, 330, title=f"Cost breakdown: {o['cost_usd']:.1f} $ per t P2O5", showlegend=False),
-                            width="stretch")
-        rows = []
-        for name, lim in DESTINATIONS.items():
-            reasons = []
-            if lim.get("cd_pg") is not None and o["cd_pg"] > lim["cd_pg"]:
-                reasons.append(f"Cd {o['cd_pg']:.2f} > {lim['cd_pg']}")
-            if lim.get("ra_pg") is not None and o["ra_pg"] > lim["ra_pg"]:
-                reasons.append(f"Ra-226 {o['ra_pg']:.0f} > {lim['ra_pg']:.0f}")
-            rows.append({"Gypsum use": name, "Allowed?": "yes" if not reasons else "no", "Why not": ", ".join(reasons) or "—"})
-        st.markdown("**What can this gypsum be used for?**")
-        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
-        if route == "mix" and not ok_pg:
-            st.error(f"The acid is cleaner, but the gypsum now holds {o['cd_pg']:.1f} mg Cd/kg, "
-                     f"{o['cd_pg'] / EU_SOIL_IMPROVER_CD:.1f}× the EU farm limit. The cadmium was moved, not removed. "
-                     f"Keeping the sludge separate keeps the gypsum at {o_alt['cd_pg']:.2f} for "
-                     f"{o_alt['cost_usd'] - o['cost_usd']:+.1f} $ per tonne of P2O5.")
-        if not ok_ra:
-            st.warning("Radium-226 blocks farm use of this gypsum whatever we do with cadmium. Fly ash lowers it by "
-                       "about 30 % (Arhouni 2026); try the fly-ash slider.")
+            head(f"Cost breakdown · {o['cost_usd']:.1f} $ per t P2O5", "What each part of this setting costs.")
+            names, vals = list(parts), list(parts.values())
+            fig = go.Figure(go.Bar(y=names, x=vals, orientation="h", marker_color=ACC, width=0.55,
+                                   text=[f"{v:.1f}" for v in vals], textposition="outside", cliponaxis=False,
+                                   textfont=dict(color=INK, size=12.5),
+                                   hovertemplate="%{y}: %{x:.1f} $ per t P2O5<extra></extra>"))
+            fig.update_yaxes(autorange="reversed", showgrid=False, tickfont=dict(color=INK))
+            fig.update_xaxes(title="$ per t P2O5", range=[0, max(vals) * 1.22])
+            show(style(fig, 290, legend=False))
+        st.write("")
+        c1, c2 = st.columns([1.1, 1], gap="small")
+        with c1, st.container(key="card_dest"):
+            head("What this gypsum can be used for")
+            rows = ""
+            for name, lim in DESTINATIONS.items():
+                why = []
+                if lim.get("cd_pg") is not None and o["cd_pg"] > lim["cd_pg"]:
+                    why.append(f"Cd {o['cd_pg']:.2f} mg/kg, limit {lim['cd_pg']}")
+                if lim.get("ra_pg") is not None and o["ra_pg"] > lim["ra_pg"]:
+                    why.append(f"Ra-226 {o['ra_pg']:.0f} Bq/kg, limit {lim['ra_pg']:.0f}")
+                chip = '<span class="chip ok" style="margin:0">✓ Allowed</span>' if not why else \
+                       '<span class="chip bad" style="margin:0">✕ Blocked</span>'
+                rows += f'<div class="dest"><div class="d">{name}</div>{chip}' + \
+                        (f'<div class="r">{" · ".join(why)}</div>' if why else '<div class="r">No limit exceeded.</div>') + '</div>'
+            st.markdown(rows, unsafe_allow_html=True)
+        with c2:
+            if route == "mix" and not ok_pg:
+                callout("bad", f"<b>The cadmium was moved, not removed.</b> The acid is cleaner, but the gypsum now holds "
+                               f"{o['cd_pg']:.1f} mg Cd/kg, {o['cd_pg'] / EU_SOIL_IMPROVER_CD:.1f}× the EU farm limit. "
+                               f"Keeping the sludge separate brings the gypsum back to {o_alt['cd_pg']:.2f} mg/kg for "
+                               f"<b>{o_alt['cost_usd'] - o['cost_usd']:+.1f} $ per t P2O5</b>.")
+            elif ok_acid and ok_pg:
+                callout("ok", "<b>Clean acid and clean gypsum.</b> The acid meets the target and the gypsum stays under the "
+                              "EU cadmium limit for farm use.")
+            elif not ok_acid:
+                callout("info", f"<b>The acid is still over the target.</b> Grow more crystals or raise the temperature: "
+                                f"{100 * (1 - target / max(CD_IN, 1e-9)):.0f} % of the Cd must be removed to reach {target:.0f}.")
+            st.write("")
+            if not ok_ra:
+                callout("warn", "<b>Radium blocks farm use whatever we do with cadmium.</b> Fly ash lowers it by about "
+                                "30 % (Arhouni 2026). Try the fly-ash slider.")
 
 
-# ================================================================== 2 · AI campaign
+# ================================================================== 2 · AI optimiser
 @st.cache_data(show_spinner=False)
 def cached_optimum(rock_key, econ_key, route, target):
     x, f = true_optimum(Rock(*rock_key), replace(REAL_PLANT, **dict(econ_key)), route, target)
@@ -208,7 +408,7 @@ def new_campaign(route, seed):
     camp = Campaign(rock, PLANT, route, target, book=BOOK, seed=seed)
     for x in unscale(qmc.Sobol(DIM, scramble=True, seed=seed).random(6)):
         camp.run(x[None])
-    st.session_state.ai = dict(camp=camp, log=["start design"] * 6, rng=np.random.default_rng(1000 + seed),
+    st.session_state.ai = dict(camp=camp, log=["Start design"] * 6, rng=np.random.default_rng(1000 + seed),
                                key=(ROCK_KEY, ECON_KEY, target, route, seed), curve=[], next=None)
     _score()
 
@@ -230,29 +430,35 @@ def ai_step(n=1):
 
 
 with tab_ai:
-    st.markdown("#### The AI runs the experiments. Can it find the cheapest setting that meets the Cd target?")
-    st.markdown('<div class="note">The plant behind this tab is a <b>hidden “real plant”</b>: different constants, '
-                'chemistry the AI’s formula doesn’t contain (reaction speed, a phase change, a removal ceiling) and 3 % '
-                'measurement noise. The AI only sees the results of the experiments it runs. Cost is in $ per tonne of P2O5.</div>',
-                unsafe_allow_html=True)
-    st.write("")
-    a1, a2, a3, a4, a5 = st.columns([1.3, 0.7, 1.2, 1.1, 1.1])
-    route_ai = a1.radio("Sludge route", ["segregate", "mix"], horizontal=True, key="route_ai",
-                        format_func=lambda r: "kept separate" if r == "segregate" else "onto the stack")
-    seed = int(a2.number_input("Seed", 0, 999, 7))
-    if a3.button("New campaign", type="primary", width="stretch"):
-        with st.spinner("Running the 6 starting experiments..."):
+    with st.container(key="bar_ai"):
+        a1, a2, a3, a4, a5 = st.columns([1.45, 0.6, 1, 1, 1], vertical_alignment="bottom")
+        route_ai = a1.segmented_control("Sludge route", ["segregate", "mix"], default="segregate", key="route_ai",
+                                        format_func=lambda r: "Kept separate" if r == "segregate" else "Onto the stack") or "segregate"
+        seed = int(a2.number_input("Seed", 0, 999, 7))
+        start = a3.button("New campaign", type="primary", icon=":material/restart_alt:", width="stretch")
+        has = start or ("ai" in st.session_state
+                        and st.session_state.ai["key"] == (ROCK_KEY, ECON_KEY, target, route_ai, seed))
+        step1 = a4.button("AI: next experiment", icon=":material/skip_next:", disabled=not has, width="stretch")
+        step5 = a5.button("AI: run 5 more", icon=":material/fast_forward:", disabled=not has, width="stretch")
+    if start:
+        with st.spinner("Running the 6 starting experiments…"):
             new_campaign(route_ai, seed)
             ai_step(0)
-    has = "ai" in st.session_state and st.session_state.ai["key"] == (ROCK_KEY, ECON_KEY, target, route_ai, seed)
-    if a4.button("AI: next experiment", disabled=not has, width="stretch"):
-        with st.spinner("Learning and choosing..."):
+    if step1:
+        with st.spinner("Learning from the results and choosing the next test…"):
             ai_step(1)
-    if a5.button("AI: run 5 more", disabled=not has, width="stretch"):
-        with st.spinner("Learning and choosing, 5 times..."):
+    if step5:
+        with st.spinner("Learning and choosing, 5 times…"):
             ai_step(5)
+    st.write("")
     if not has:
-        st.info("Press **New campaign** to start. The AI then picks each next experiment itself.")
+        st.markdown("""<div class="empty"><h3>Let the AI run the plant experiments</h3>
+<p>Behind this tab is a hidden “real plant”: different constants, chemistry the AI’s formula doesn’t contain (reaction speed,
+a phase change, a removal ceiling) and 3 % measurement noise. The AI only sees the results of the experiments it chooses.</p>
+<div class="steps"><div><b>1 · Start</b>Press New campaign. Six spread-out starting experiments are run.</div>
+<div><b>2 · Let it choose</b>The AI learns from every result, picks the next test itself, and says why.</div>
+<div><b>3 · Check it</b>Compare with the hidden true best, and with classic RSM after 30 runs.</div></div></div>""",
+                    unsafe_allow_html=True)
     else:
         s = st.session_state.ai
         camp = s["camp"]
@@ -263,89 +469,112 @@ with tab_ai:
         tv, ok = camp.true_value(rec)
         nxt = s["next"]
         gap = tv - opt_cost if ok else None
-        k1, k2, k3, k4 = st.columns(4)
-        kpi(k1, "Experiments run", f"{len(camp.X)}", "", f"{s['log'].count('AI')} chosen by the AI", "neutral")
-        kpi(k2, "Best setting found", f"{tv:.1f}" if ok else "—", "$ per t P2O5",
-            "meets the Cd target" if ok else "no setting meets the target yet", "good" if ok else "bad")
-        kpi(k3, "Gap to the true best", f"{gap:.1f}" if ok else "—", "$ per t",
-            f"true best {opt_cost:.1f} (hidden from the AI)", "good" if ok and gap <= 5 else "neutral",
-            "within 5 $: found" if ok and gap <= 5 else None)
+        k1, k2, k3, k4 = st.columns(4, gap="small")
+        tile(k1, "Experiments run", f"{len(camp.X)}", "plant tests", f"{s['log'].count('AI')} chosen by the AI, 6 to start",
+             meter=(len(camp.X), 30, 40, "classic RSM: 30"))
+        tile(k2, "Best setting found", f"{tv:.1f}" if ok else "—", "$ per t P2O5, true cost",
+             "Meets the Cd target" if ok else "No tested setting meets the target yet",
+             "ok" if ok else "bad", "Compliant" if ok else "Not yet")
+        tile(k3, "Gap to the true best", f"{gap:.1f}" if ok else "—", "$ per t P2O5",
+             f"True best {opt_cost:.1f}, hidden from the AI", "ok" if ok and gap <= 5 else "info",
+             "Within 5 $: found" if ok and gap <= 5 else "Still searching",
+             meter=(gap, 5.0, 25.0, "goal: within 5 $") if ok else None)
         if nxt:
-            kpi(k4, "Next test: expected saving", f"{nxt['expected_saving']:.1f}", "$ per t",
-                f"chance it meets the Cd target: {100 * nxt['p_feasible']:.0f} %", "neutral")
+            tile(k4, "Next test: expected saving", f"{nxt['expected_saving']:.1f}", "$ per t P2O5",
+                 f"Chance it meets the Cd target: {100 * nxt['p_feasible']:.0f} %")
         st.write("")
-        g1, g2 = st.columns([1.25, 1], gap="large")
-        with g1:
+        g1, g2 = st.columns([1.35, 1], gap="small")
+        with g1, st.container(key="card_progress"):
+            head("Progress", "True cost of the AI’s current best setting after each experiment.")
+            cmp_rsm = st.toggle("Compare with classic RSM (30 planned runs)", value=False, key="cmp_rsm")
             cv = pd.DataFrame(s["curve"], columns=["n", "cost"])
             fig = go.Figure()
-            fig.add_hline(y=opt_cost, line=dict(color=OK, dash="dot"), annotation_text="true best (hidden)",
-                          annotation_position="bottom right")
+            fig.add_hline(y=opt_cost, line=dict(color=INK, width=1, dash="dot"))
+            fig.add_annotation(x=1, xref="paper", y=opt_cost, text="true best (hidden)", showarrow=False, xanchor="right",
+                               yanchor="top", font=dict(size=11.5, color=INK2))
             fig.add_scatter(x=cv.n, y=cv.cost, mode="lines+markers", name="AI: best setting so far",
-                            line=dict(color=CO, width=3), marker=dict(size=8))
-            if st.checkbox("Compare with classic RSM (30 planned runs)", value=False, key="cmp_rsm"):
-                with st.spinner("Running a 30-experiment RSM campaign..."):
+                            line=dict(color=ACC, width=2.5, shape="hv"), marker=dict(size=8, line=dict(color=SURF, width=2)),
+                            hovertemplate="after %{x} tests: %{y:.1f} $/t<extra></extra>")
+            if cmp_rsm:
+                with st.spinner("Running a 30-experiment RSM campaign…"):
                     r = cached_rsm(ROCK_KEY, ECON_KEY, route_ai, target, seed)
                 if r is not None:
-                    fig.add_scatter(x=[30], y=[r], mode="markers+text", name="RSM after 30 runs",
-                                    marker=dict(size=14, color="#9AA2B8", symbol="diamond"),
-                                    text=[f"RSM: {r:.0f}"], textposition="top center")
+                    fig.add_scatter(x=[30], y=[r], mode="markers+text", name="Classic RSM after 30 runs",
+                                    marker=dict(size=13, color=GRAY, symbol="diamond", line=dict(color=SURF, width=2)),
+                                    text=[f"RSM {r:.0f}"], textposition="top center", textfont=dict(color=INK))
                 else:
-                    st.caption("RSM found no setting meeting the target in 30 runs.")
-            fig.update_xaxes(title="plant experiments", range=[0, max(31, len(camp.X) + 2)])
-            fig.update_yaxes(title="true cost of best setting ($ per t P2O5)")
-            st.plotly_chart(style(fig, 360, title="Progress"), width="stretch")
-        with g2:
+                    st.caption("RSM found no setting that meets the target in 30 runs.")
+            fig.update_xaxes(title="plant experiments", range=[0, max(31.5, len(camp.X) + 2)])
+            fig.update_yaxes(title="$ per t P2O5")
+            show(style(fig, 330))
+        with g2, st.container(key="card_next"):
             if nxt:
-                st.markdown("**Next experiment the AI proposes**")
-                st.dataframe(pd.DataFrame([{SHORT[k]: round(float(v), 2) for k, v in zip(VARS, nxt["x"][0])}]),
-                             hide_index=True, width="stretch")
-                st.markdown(
-                    f'<div class="why"><b>Why this one?</b> The AI scored {nxt["n_candidates"]:,} possible settings. '
-                    f'For each it imagined 64 versions of the plant that fit the {len(camp.X)} results so far, and ran '
-                    f'each through the mass balance. This setting has the best expected saving: '
-                    f'<b>{nxt["expected_saving"]:.1f} $/t</b> below the current best ({nxt["incumbent"]:.1f}), with a '
-                    f'<b>{100 * nxt["p_feasible"]:.0f} %</b> chance of meeting the Cd target. Predicted: '
-                    f'{nxt["cost_mu"]:.1f} $/t, acid Cd {nxt["cd_mu"]:.1f} mg/kg P2O5.</div>', unsafe_allow_html=True)
-        st.markdown("**What the AI has learned: Cd removal vs crystal dose**")
-        show_truth = st.checkbox("Reveal the hidden real plant", value=False, key="truth")
-        if nxt:
-            mR = nxt["models"][0]
+                head("Next experiment the AI proposes")
+                cells = "".join(f'<div><div class="k">{LABELS[k]}</div><div class="x">{v:.2f}<small>{UNITS[k]}</small></div></div>'
+                                for k, v in zip(VARS, nxt["x"][0]))
+                st.markdown(f'<div class="spec">{cells}</div>', unsafe_allow_html=True)
+                callout("info",
+                        f"<b>Why this one?</b> The AI scored {nxt['n_candidates']:,} possible settings. For each, it imagined 64 "
+                        f"versions of the plant that fit the {len(camp.X)} results so far and ran each through the mass balance. "
+                        f"This setting has the best expected saving: <b>{nxt['expected_saving']:.1f} $/t</b> below the current "
+                        f"best ({nxt['incumbent']:.1f}), with a <b>{100 * nxt['p_feasible']:.0f} %</b> chance of meeting the target. "
+                        f"Predicted: {nxt['cost_mu']:.1f} $/t, acid Cd {nxt['cd_mu']:.1f} mg/kg P2O5.")
+        st.write("")
+        with st.container(key="card_slice"):
             ref = rec if rec is not None else camp.X[np.argmin(cost_m)]
-            sgrid = np.linspace(BOUNDS["solids_dec"][0], BOUNDS["solids_dec"][1], 120)
-            Q = np.c_[np.full(120, ref[0]), sgrid, np.full(120, ref[2]), np.full(120, ref[3])]
-            lo, hi = logit_interval(mR, Q)
-            fig = go.Figure()
-            fig.add_scatter(x=np.r_[sgrid, sgrid[::-1]], y=100 * np.r_[hi, lo[::-1]], fill="toself",
-                            fillcolor="rgba(18,64,224,.15)", line=dict(width=0), name="AI 90 % error band", hoverinfo="skip")
-            fig.add_scatter(x=sgrid, y=100 * cd_removal(Q[:, 0], sgrid, Q[:, 2], Q[:, 3], DEFAULT), mode="lines",
-                            line=dict(color="#5D6577", dash="dash"), name="textbook formula")
-            fig.add_scatter(x=sgrid, y=100 * mR.predict(Q), mode="lines", line=dict(color=CO, width=3), name="AI prediction")
-            if show_truth:
-                fig.add_scatter(x=sgrid, y=100 * cd_removal(Q[:, 0], sgrid, Q[:, 2], Q[:, 3], PLANT), mode="lines",
-                                line=dict(color=INK, dash="dot", width=2), name="hidden real plant")
-            span = R_BOUNDS[[0, 2, 3], 1] - R_BOUNDS[[0, 2, 3], 0]
-            near = np.all(np.abs((camp.X[:, [0, 2, 3]] - ref[[0, 2, 3]]) / span) < 0.25, 1)
-            fig.add_scatter(x=camp.X[:, 1], y=100 * camp.R, mode="markers", name="experiments (faded: other T, sulfate, acid)",
-                            marker=dict(size=10, color=[INK if n else "#B9C0D3" for n in near], line=dict(color="#FFF", width=1)))
-            need = 100 * (1 - target / max(CD_IN, 1e-9))
-            fig.add_hline(y=need, line=dict(color=RED, width=2), annotation_text=f"removal needed for {target:.0f} mg/kg",
-                          annotation_position="bottom right")
-            fig.update_xaxes(title="crystals grown (wt %)")
-            fig.update_yaxes(title="Cd removed (%)", range=[0, 100])
-            st.plotly_chart(style(fig, 380, title=f"Slice at {ref[0]:.0f} °C, {ref[2]:.1f} % sulfate, {ref[3]:.1f} % P2O5"),
-                            width="stretch")
-        log = pd.DataFrame({"#": np.arange(1, len(camp.X) + 1), "chosen by": s["log"],
-                            **{SHORT[k]: np.round(camp.X[:, i], 2) for i, k in enumerate(VARS)},
-                            "Cd removed %": np.round(100 * camp.R, 1), "yield %": np.round(camp.Y, 1),
-                            "acid Cd": np.round(cd_m, 1), "cost $/t": np.round(cost_m, 1),
-                            "meets target": np.where(feas, "yes", "no")})
-        with st.expander(f"Experiment log ({len(camp.X)} runs, as the lab measured them)"):
-            st.dataframe(log.iloc[::-1], hide_index=True, width="stretch")
+            h1, h2 = st.columns([3, 1], vertical_alignment="center")
+            with h1:
+                head("What the AI has learned", f"Cd removed vs crystals grown, at {ref[0]:.0f} °C, {ref[2]:.1f} % sulfate, "
+                                                f"{ref[3]:.1f} % P2O5. Black dots are tests near this slice; grey dots are elsewhere.")
+            show_truth = h2.toggle("Reveal the hidden real plant", value=False, key="truth")
+            if nxt:
+                mR = nxt["models"][0]
+                sgrid = np.linspace(BOUNDS["solids_dec"][0], BOUNDS["solids_dec"][1], 120)
+                Q = np.c_[np.full(120, ref[0]), sgrid, np.full(120, ref[2]), np.full(120, ref[3])]
+                lo, hi = logit_interval(mR, Q)
+                fig = go.Figure()
+                fig.add_scatter(x=np.r_[sgrid, sgrid[::-1]], y=100 * np.r_[hi, lo[::-1]], fill="toself",
+                                fillcolor="rgba(18,64,224,.10)", line=dict(width=0), name="AI 90 % error band", hoverinfo="skip")
+                fig.add_scatter(x=sgrid, y=100 * cd_removal(Q[:, 0], sgrid, Q[:, 2], Q[:, 3], DEFAULT), mode="lines",
+                                line=dict(color=GRAY, dash="dash", width=1.5), name="Textbook formula",
+                                hovertemplate="textbook: %{y:.0f} %<extra></extra>")
+                fig.add_scatter(x=sgrid, y=100 * mR.predict(Q), mode="lines", line=dict(color=ACC, width=2.5),
+                                name="AI prediction", hovertemplate="AI: %{y:.0f} %<extra></extra>")
+                if show_truth:
+                    fig.add_scatter(x=sgrid, y=100 * cd_removal(Q[:, 0], sgrid, Q[:, 2], Q[:, 3], PLANT), mode="lines",
+                                    line=dict(color=INK, dash="dot", width=2), name="Hidden real plant",
+                                    hovertemplate="real plant: %{y:.0f} %<extra></extra>")
+                span = R_BOUNDS[[0, 2, 3], 1] - R_BOUNDS[[0, 2, 3], 0]
+                near = np.all(np.abs((camp.X[:, [0, 2, 3]] - ref[[0, 2, 3]]) / span) < 0.25, 1)
+                fig.add_scatter(x=camp.X[:, 1], y=100 * camp.R, mode="markers", name="Experiments",
+                                marker=dict(size=9, color=[INK if n else "#C3C8D1" for n in near], line=dict(color=SURF, width=2)),
+                                hovertemplate="test: %{x:.2f} % crystals → %{y:.0f} % removed<extra></extra>")
+                need = 100 * (1 - target / max(CD_IN, 1e-9))
+                fig.add_hline(y=need, line=dict(color=INK, width=1))
+                fig.add_annotation(x=1, xref="paper", y=need, text=f"removal needed for {target:.0f} mg/kg", showarrow=False,
+                                   xanchor="right", yanchor="bottom", font=dict(size=11.5, color=INK))
+                fig.update_xaxes(title="crystals grown (wt %)")
+                fig.update_yaxes(title="Cd removed (%)", range=[0, 100])
+                show(style(fig, 360))
+        st.write("")
+        with st.expander(f"Experiment log · {len(camp.X)} runs, as the lab measured them"):
+            log = pd.DataFrame({"#": np.arange(1, len(camp.X) + 1), "Chosen by": s["log"],
+                                **{SHORT[k]: camp.X[:, i] for i, k in enumerate(VARS)},
+                                "Cd removed %": 100 * camp.R, "Yield %": camp.Y, "Acid Cd": cd_m, "Cost $/t": cost_m,
+                                "Meets target": feas})
+            st.dataframe(log.iloc[::-1], hide_index=True, width="stretch",
+                         column_config={**{c: st.column_config.NumberColumn(format="%.2f") for c in SHORT.values()},
+                                        "Cd removed %": st.column_config.NumberColumn(format="%.1f"),
+                                        "Yield %": st.column_config.NumberColumn(format="%.1f"),
+                                        "Acid Cd": st.column_config.NumberColumn(format="%.1f"),
+                                        "Cost $/t": st.column_config.NumberColumn(format="%.1f"),
+                                        "Meets target": st.column_config.CheckboxColumn()})
         if ok:
             o_rec = true_outcome(rock, rec, PLANT, route_ai)
-            st.success(f"**Current recommendation:** {', '.join(f'{SHORT[k]} {v:.2f}' for k, v in zip(VARS, rec))}. "
-                       f"True cost {tv:.1f} $ per t P2O5 (gap {gap:.1f}); acid Cd {o_rec['cd_acid'][0]:.1f} mg/kg P2O5; "
-                       f"gypsum Cd {o_rec['cd_pg'][0]:.2f} mg/kg.")
+            st.write("")
+            callout("ok", "<b>Current recommendation</b> · " + " · ".join(f"{LABELS[k]} {v:.2f} {UNITS[k]}" for k, v in zip(VARS, rec))
+                    + f"<br>True cost {tv:.1f} $ per t P2O5 (gap {gap:.1f}) · acid Cd {o_rec['cd_acid'][0]:.1f} mg/kg P2O5 · "
+                      f"gypsum Cd {o_rec['cd_pg'][0]:.2f} mg/kg")
 
 
 # ================================================================== 3 · trade-off map
@@ -373,33 +602,41 @@ def pareto(df):
 
 
 with tab_map:
-    st.markdown("#### Clean acid, cost, clean gypsum: every possible setting at once")
     df = cloud(ROCK_KEY, ECON_KEY)
-    fig = go.Figure()
-    for route, color, name in (("mix", RED, "sludge onto the stack"), ("segregate", CO, "sludge kept separate")):
-        d = df[df.route == route]
-        fig.add_scattergl(x=d.cd_acid, y=d.cost, mode="markers", marker=dict(size=3, color=color, opacity=.07),
-                          name=f"all settings: {name}", hoverinfo="skip")
-        p_ = pareto(d)
-        fig.add_scatter(x=p_.cd_acid, y=p_.cost, mode="lines", line=dict(color=color, width=4), name=f"best trade-off: {name}",
-                        customdata=p_.cd_pg, hovertemplate="acid Cd %{x:.1f} mg/kg P2O5<br>cost %{y:.1f} $/t<br>"
-                                                          "gypsum Cd %{customdata:.2f} mg/kg<extra></extra>")
-    fig.add_vline(x=target, line=dict(color=INK, dash="dash"), annotation_text=f"target {target:.0f}")
-    fig.update_xaxes(title="Cd left in the acid (mg per kg P2O5)", range=[0, max(70, target + 10)])
-    fig.update_yaxes(title="cost ($ per tonne P2O5)")
-    st.plotly_chart(style(fig, 520), width="stretch")
     pm, ps = pareto(df[df.route == "mix"]), pareto(df[df.route == "segregate"])
     at = lambda p_: p_[p_.cd_acid <= target].sort_values("cost").iloc[0] if (p_.cd_acid <= target).any() else None
     m_, s_ = at(pm), at(ps)
     if m_ is not None and s_ is not None:
-        c1, c2, c3 = st.columns(3)
-        kpi(c1, "Cheapest at target, onto the stack", f"{m_.cost:.1f}", "$ per t", f"gypsum Cd {m_.cd_pg:.2f} mg/kg",
-            "bad" if m_.cd_pg > EU_SOIL_IMPROVER_CD else "good")
-        kpi(c2, "Cheapest at target, kept separate", f"{s_.cost:.1f}", "$ per t", f"gypsum Cd {s_.cd_pg:.2f} mg/kg",
-            "bad" if s_.cd_pg > EU_SOIL_IMPROVER_CD else "good")
-        kpi(c3, "Price of clean gypsum", f"{s_.cost - m_.cost:+.1f}", "$ per t P2O5", "difference between the two routes",
-            "neutral")
-    st.caption("Uses the AI’s own model (literature constants). Hover a line to read the gypsum Cd of each best trade-off.")
+        c1, c2, c3 = st.columns(3, gap="small")
+        tile(c1, "Cheapest at target, sludge onto the stack", f"{m_.cost:.1f}", "$ per t P2O5", f"Gypsum Cd {m_.cd_pg:.2f} mg/kg",
+             "bad" if m_.cd_pg > EU_SOIL_IMPROVER_CD else "ok",
+             "Gypsum over the EU limit" if m_.cd_pg > EU_SOIL_IMPROVER_CD else "Gypsum under the EU limit")
+        tile(c2, "Cheapest at target, sludge kept separate", f"{s_.cost:.1f}", "$ per t P2O5", f"Gypsum Cd {s_.cd_pg:.2f} mg/kg",
+             "bad" if s_.cd_pg > EU_SOIL_IMPROVER_CD else "ok",
+             "Gypsum over the EU limit" if s_.cd_pg > EU_SOIL_IMPROVER_CD else "Gypsum under the EU limit")
+        tile(c3, "Price of clean gypsum", f"{s_.cost - m_.cost:+.1f}", "$ per t P2O5",
+             "Difference between the two routes at the same acid target")
+        st.write("")
+    with st.container(key="card_map"):
+        head("Every possible setting at once", "12,000 settings through the AI’s own model. Each line is the cheapest setting "
+                                               "for each level of acid cleanliness. Hover a line to read the gypsum Cd.")
+        fig = go.Figure()
+        for route in ("mix", "segregate"):
+            name, color = ROUTE[route]
+            d = df[df.route == route]
+            fig.add_scattergl(x=d.cd_acid, y=d.cost, mode="markers", marker=dict(size=3, color=color, opacity=.06),
+                              name=f"{name}: all settings", hoverinfo="skip", showlegend=False)
+        for route, p_ in (("mix", pm), ("segregate", ps)):
+            name, color = ROUTE[route]
+            fig.add_scatter(x=p_.cd_acid, y=p_.cost, mode="lines", line=dict(color=color, width=2.5), name=name,
+                            customdata=p_.cd_pg, hovertemplate="acid Cd %{x:.1f} mg/kg P2O5<br>cost %{y:.1f} $/t<br>"
+                                                               "gypsum Cd %{customdata:.2f} mg/kg<extra></extra>")
+        fig.add_vline(x=target, line=dict(color=INK, width=1, dash="dot"))
+        fig.add_annotation(x=target, y=1, yref="paper", text=f"target {target:.0f}", showarrow=False, xanchor="left",
+                           yanchor="top", xshift=6, font=dict(size=11.5, color=INK))
+        fig.update_xaxes(title="Cd left in the acid (mg per kg P2O5)", range=[0, max(70, target + 10)])
+        fig.update_yaxes(title="$ per t P2O5")
+        show(style(fig, 470))
 
 
 # ================================================================== 4 · model lab
@@ -407,7 +644,7 @@ with tab_map:
 def lab(n, seed, kind):
     rng = np.random.default_rng(seed)
     box_tr, box_te = R_BOUNDS.copy(), R_BOUNDS.copy()
-    if kind != "same range":
+    if kind != "same":
         box_tr[0, 1], box_tr[1, 1] = 80, 4.0
         box_te[0, 0], box_te[1, 0] = 80, 4.0
     smp = lambda m, b: b[:, 0] + rng.random((m, 4)) * (b[:, 1] - b[:, 0])
@@ -420,7 +657,7 @@ def lab(n, seed, kind):
     for name in MODEL_STYLE:
         try:
             m = R_MODELS[name]().fit(Xtr, ytr)
-        except Exception:          # e.g. xgboost missing libomp on a Mac: skip that model, keep the demo alive
+        except Exception:          # never let one model take the demo down
             continue
         p = m.predict(Xte); lo, hi = logit_interval(m, Xte)
         cov = float(np.mean((lo <= yte) & (yte <= hi))) if np.any(hi > lo) else None
@@ -430,67 +667,87 @@ def lab(n, seed, kind):
 
 
 with tab_lab:
-    st.markdown("#### Train every model on the same few experiments, then test it on 600 it has never seen")
-    l1, l2, l3 = st.columns([2, 0.8, 1.6])
-    n_tr = l1.slider("Number of training experiments", 6, 40, 10)
-    lab_seed = int(l2.number_input("Seed", 0, 999, 3, key="lab_seed"))
-    test_kind = l3.radio("Test on", ["same range", "conditions never tried"], horizontal=True)
-    with st.spinner("Training 6 models..."):
+    with st.container(key="bar_lab"):
+        l1, l2, l3 = st.columns([2, 0.6, 1.6], vertical_alignment="bottom")
+        n_tr = l1.slider("Training experiments given to every model", 6, 40, 10)
+        lab_seed = int(l2.number_input("Seed", 0, 999, 3, key="lab_seed"))
+        test_kind = l3.segmented_control("Test on 600 unseen points", ["same", "new"], default="same", key="lab_kind",
+                                         format_func=lambda k: "Same range" if k == "same" else "Conditions never tried") or "same"
+    st.write("")
+    with st.spinner("Training 6 models…"):
         res, slices, sl, tslice = lab(n_tr, lab_seed, test_kind)
-    c1, c2 = st.columns([1, 1.15], gap="large")
+    c1, c2 = st.columns([1, 1.15], gap="small")
     with c1:
-        r = res.sort_values("mae", ascending=False)
-        fig = go.Figure(go.Bar(y=r.model, x=r.mae, orientation="h", marker_color=[MODEL_STYLE[k][1] for k in r.key],
-                               text=[f"{v:.1f}" for v in r.mae], textposition="outside", cliponaxis=False))
-        fig.update_xaxes(title="average error (% points of Cd removed)", range=[0, r.mae.max() * 1.25])
-        st.plotly_chart(style(fig, 330, title="Prediction error (lower is better)", showlegend=False), width="stretch")
-        cov = res.dropna(subset=["cov"])
-        st.markdown("**Do the 90 % error bars contain the truth 90 % of the time?**")
-        st.dataframe(pd.DataFrame({"model": cov.model, "error bars contain truth": [f"{100 * v:.0f} %" for v in cov["cov"]],
-                                   "verdict": ["honest" if v >= .8 else "over-confident" for v in cov["cov"]]}),
-                     hide_index=True, width="stretch")
-    with c2:
+        with st.container(key="card_mae"):
+            head("Prediction error", "Average error in % points of Cd removed. Lower is better.")
+            r = res.sort_values("mae", ascending=False)
+            fig = go.Figure(go.Bar(y=r.model, x=r.mae, orientation="h", width=0.55,
+                                   marker_color=[ACC if k == "hybrid" else "#C3C8D1" for k in r.key],
+                                   text=[f"{v:.1f}" for v in r.mae], textposition="outside", cliponaxis=False,
+                                   textfont=dict(color=INK), hovertemplate="%{y}: %{x:.2f} points<extra></extra>"))
+            fig.update_yaxes(showgrid=False, tickfont=dict(color=INK))
+            fig.update_xaxes(title="% points", range=[0, r.mae.max() * 1.2])
+            show(style(fig, 290, legend=False))
+        st.write("")
+        with st.container(key="card_cov"):
+            head("Can you trust the error bars?", "Share of the 600 test points where the truth falls inside the model’s "
+                                                   "90 % error bar. Honest is close to 90 %.")
+            rows = ""
+            for _, rr in res.dropna(subset=["cov"]).iterrows():
+                good = rr["cov"] >= .8
+                rows += (f'<div class="dest"><div class="d"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;'
+                         f'background:{MODEL_STYLE[rr.key][1]};margin-right:8px"></span>{rr.model} · {100 * rr["cov"]:.0f} %</div>'
+                         + ('<span class="chip ok" style="margin:0">✓ Honest</span>' if good else
+                            '<span class="chip bad" style="margin:0">✕ Over-confident</span>') + '</div>')
+            st.markdown(rows, unsafe_allow_html=True)
+    with c2, st.container(key="card_beliefs"):
+        head("What each model believes", "Cd removed vs crystals grown at 78 °C, 5 % sulfate, 52 % P2O5.")
         fig = go.Figure()
-        fig.add_scatter(x=sl, y=100 * tslice, mode="lines", line=dict(color=INK, width=3, dash="dot"), name="hidden real plant")
+        fig.add_scatter(x=sl, y=100 * tslice, mode="lines", line=dict(color=INK, width=2, dash="dot"), name="Hidden real plant")
         for k in ("physics", "nn", "gp", "hybrid"):
             if k not in slices:
                 continue
             nm, col, dash = MODEL_STYLE[k]
             fig.add_scatter(x=sl, y=100 * slices[k], mode="lines", name=nm,
-                            line=dict(color=col, dash=dash, width=4 if k == "hybrid" else 2))
+                            line=dict(color=col, dash=dash, width=2.5 if k == "hybrid" else 1.75),
+                            hovertemplate=nm + ": %{y:.0f} %<extra></extra>")
         fig.update_xaxes(title="crystals grown (wt %)")
         fig.update_yaxes(title="Cd removed (%)", range=[0, 100])
-        st.plotly_chart(style(fig, 420, title="What each model believes (slice at 78 °C, 5 % sulfate, 52 % P2O5)"),
-                        width="stretch")
-    st.caption("Same hidden plant as the AI campaign. Neural network = 5 small networks averaged, trained on this CPU in under a second.")
+        show(style(fig, 540))
+    st.markdown('<p class="note" style="margin-top:10px">Same hidden plant as the AI optimiser. Neural network = 5 small networks '
+                'averaged, trained on this CPU in under a second.</p>', unsafe_allow_html=True)
+
 
 # ================================================================== 5 · evidence
 with tab_proof:
-    st.markdown("#### The benchmark (30 repetitions) and the checks on real published data")
-    e1, e2 = st.columns(2, gap="large")
+    e1, e2 = st.columns(2, gap="small")
     acc = ROOT / "results" / "accuracy_summary.csv"
     if acc.exists():
         a = pd.read_csv(acc)
-        with e1:
-            tk = st.radio("Accuracy test", ["in_domain", "extrapolation"], horizontal=True,
-                          format_func=lambda t: "inside the explored range" if t == "in_domain" else "conditions never tried")
+        with e1, st.container(key="card_acc"):
+            head("Prediction error vs amount of data", "Mean of 30 repetitions on the hidden plant.")
+            tk = st.segmented_control("Test", ["in_domain", "extrapolation"], default="in_domain", key="acc_kind",
+                                      label_visibility="collapsed",
+                                      format_func=lambda t: "Inside the explored range" if t == "in_domain" else "Conditions never tried") or "in_domain"
             fig = go.Figure()
             for k, (nm, col, dash) in MODEL_STYLE.items():
                 d = a[(a.test == tk) & (a.model == k)]
                 fig.add_scatter(x=d.n, y=d.mae, mode="lines+markers", name=nm,
-                                line=dict(color=col, dash=dash, width=4 if k == "hybrid" else 2))
+                                line=dict(color=col, dash=dash, width=2.5 if k == "hybrid" else 1.75),
+                                marker=dict(size=7, line=dict(color=SURF, width=1.5)),
+                                hovertemplate=nm + ": %{y:.1f} points at n=%{x}<extra></extra>")
             fig.update_xaxes(title="training experiments")
-            fig.update_yaxes(title="average error (% points)", type="log", tickvals=[1, 2, 5, 10, 20, 50])
-            st.plotly_chart(style(fig, 420, title="Prediction error vs amount of data"), width="stretch")
+            fig.update_yaxes(title="% points (log scale)", type="log", tickvals=[1, 2, 5, 10, 20, 50])
+            show(style(fig, 400))
     bo_raw = ROOT / "results" / "bo_raw.json"
     if bo_raw.exists():
         d = json.loads(bo_raw.read_text())
-        with e2:
-            st.markdown('<div class="note" style="padding:8px 0 14px 0">Optimisation: 40 experiments on the Khouribga rock</div>',
-                        unsafe_allow_html=True)
+        with e2, st.container(key="card_bo"):
+            head("How fast each method finds the best setting", "Median of 30 campaigns, Khouribga rock. Gap to the true "
+                                                                "best in $ per t P2O5.")
             fig = go.Figure()
-            names = {"random": ("Random", "#B9C0D3"), "rsm": ("Classic RSM", "#9AA2B8"),
-                     "gp_bo": ("Pure-ML optimiser", "#E8871E"), "hybrid": ("Hybrid AI (ours)", CO)}
+            names = {"random": ("Random", "#C3C8D1"), "rsm": ("Classic RSM", GRAY),
+                     "gp_bo": ("Pure-ML optimiser", S2), "hybrid": ("Hybrid AI (ours)", ACC)}
             for m, (nm, col) in names.items():
                 runs = [r for r in d["runs"] if r["scenario"] == "static" and r["method"] == m]
                 M = np.full((len(runs), 40), 200.0)
@@ -499,38 +756,44 @@ with tab_proof:
                         if n <= 40 and reg is not None and okk:
                             M[i, n - 1] = min(reg, 200)
                 fig.add_scatter(x=np.arange(1, 41), y=np.median(M, 0), mode="lines", name=nm,
-                                line=dict(color=col, width=4 if m == "hybrid" else 2))
-            fig.add_hline(y=5, line=dict(color=INK, dash="dot"))
-            fig.add_annotation(x=40, y=np.log10(5), text="within 5 $/t", showarrow=False, xanchor="right", yanchor="bottom")
+                                line=dict(color=col, width=2.5 if m == "hybrid" else 1.75),
+                                hovertemplate=nm + ": %{y:.1f} $/t after %{x} tests<extra></extra>")
+            fig.add_hline(y=5, line=dict(color=INK, width=1, dash="dot"))
+            fig.add_annotation(x=40, y=np.log10(5), text="within 5 $/t", showarrow=False, xanchor="right", yanchor="bottom",
+                               font=dict(size=11.5, color=INK))
             fig.update_xaxes(title="plant experiments")
-            fig.update_yaxes(title="gap to true best ($ per t P2O5)", type="log", range=[np.log10(1.5), np.log10(260)],
+            fig.update_yaxes(title="$ per t P2O5 (log scale)", type="log", range=[np.log10(1.5), np.log10(260)],
                              tickvals=[2, 5, 10, 20, 50, 100, 200], ticktext=["2", "5", "10", "20", "50", "100", "none yet"])
-            st.plotly_chart(style(fig, 420, title="How fast each method finds the best setting (median of 30)"),
-                            width="stretch")
+            show(style(fig, 444))
     rv = ROOT / "results" / "real_validation.json"
     if rv.exists():
         v = json.loads(rv.read_text())
-        st.markdown("**Checks against real published data**")
-        rows = [dict(study="Mahloub 2026 (UM6P)", test="formula set on one published point predicts the other",
-                     result=f"{v['V1_mahloub']['held_out_point']['model']['6.0']} % vs 94.67 % published")]
-        b = v["V2_bounou_LOO"]["Cd"]
-        rows.append(dict(study="Bounou 2013, 9 runs", test="hide one run, predict it",
-                         result=f"paper’s model {b['paper model: full interactions']['nrmse']}× the data spread; "
-                                f"average alone {b['mean (no model)']['nrmse']}×"))
-        for key, label in (("V5_bchitou_LOO", "Bchitou 1996, 31 runs"), ("V6_hajem_LOO", "Hajem 2010, 32 runs")):
-            if key in v:
-                r_ = {k: x for k, x in v[key].items() if not k.startswith("_")}
-                simp = min(x["nrmse"] for k, x in r_.items() if "simplified" in k)
-                rows.append(dict(study=label, test="hide one run, predict it",
-                                 result=f"15-term RSM {r_['paper RSM: full quadratic (15 terms)']['nrmse']}×, 3-term {simp}×, "
-                                        f"GP {r_['GP (ML)']['nrmse']}×, neural net {r_['neural network (ML)']['nrmse']}×"))
-        c4 = v["V4_arhouni_calibration"]["no additive"]
-        rows.append(dict(study="Arhouni 2026", test="twin calibration (not a validation)",
-                         result=f"gypsum Cd {c4['pg_cd'][1]} vs {c4['pg_cd'][0]}, Ra-226 {c4['pg_ra'][1]} vs {c4['pg_ra'][0]}"))
-        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
-        st.caption("× = leave-one-out error divided by the spread of the data; below 1 beats guessing the average. "
-                   "Lesson: with 10–30 experiments, a few meaningful terms beat flexible models.")
-    with st.expander("Sources (every number traced)"):
+        st.write("")
+        with st.container(key="card_real"):
+            head("Checks against real published data",
+                 "× = leave-one-out error divided by the spread of the data. Below 1 beats guessing the average.")
+            rows = [dict(Study="Mahloub 2026 (UM6P)", Test="Formula set on one published point predicts the other",
+                         Result=f"{v['V1_mahloub']['held_out_point']['model']['6.0']} % vs 94.67 % published")]
+            b = v["V2_bounou_LOO"]["Cd"]
+            rows.append(dict(Study="Bounou 2013 · 9 runs", Test="Hide one run, predict it",
+                             Result=f"Paper’s model {b['paper model: full interactions']['nrmse']}× · average alone "
+                                    f"{b['mean (no model)']['nrmse']}×"))
+            for key, label in (("V5_bchitou_LOO", "Bchitou 1996 · 31 runs"), ("V6_hajem_LOO", "Hajem 2010 · 32 runs")):
+                if key in v:
+                    r_ = {k: x for k, x in v[key].items() if not k.startswith("_")}
+                    simp = min(x["nrmse"] for k, x in r_.items() if "simplified" in k)
+                    rows.append(dict(Study=label, Test="Hide one run, predict it",
+                                     Result=f"15-term RSM {r_['paper RSM: full quadratic (15 terms)']['nrmse']}× · 3-term {simp}× · "
+                                            f"GP {r_['GP (ML)']['nrmse']}× · neural net {r_['neural network (ML)']['nrmse']}×"))
+            c4 = v["V4_arhouni_calibration"]["no additive"]
+            rows.append(dict(Study="Arhouni 2026", Test="Twin calibration (not a validation)",
+                             Result=f"Gypsum Cd {c4['pg_cd'][1]} vs {c4['pg_cd'][0]} · Ra-226 {c4['pg_ra'][1]} vs {c4['pg_ra'][0]}"))
+            st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+            st.markdown('<p class="note">Lesson: with 10–30 experiments, a few meaningful terms beat flexible models. '
+                        'That is why the hybrid puts the known physics in the structure and lets ML learn only the correction.</p>',
+                        unsafe_allow_html=True)
+    st.write("")
+    with st.expander("Sources · every number traced"):
         src = ROOT / "SOURCES.md"
         if src.exists():
             st.markdown(src.read_text())
