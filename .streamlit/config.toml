@@ -1,31 +1,41 @@
 [theme]
 base = "light"
-primaryColor = "#1240E0"
-backgroundColor = "#F5F6F8"
-secondaryBackgroundColor = "#FFFFFF"
-textColor = "#14171F"
-borderColor = "#E3E6EB"
+primaryColor = "#1A1A17"
+backgroundColor = "#F1EFE9"
+secondaryBackgroundColor = "#FBFAF7"
+textColor = "#1A1A17"
+borderColor = "#D9D5CB"
 showWidgetBorder = true
-baseRadius = "10px"
-buttonRadius = "10px"
-font = "Geist"
-headingFont = "Geist"
-codeFont = "Geist Mono"
-baseFontSize = 15
-dataframeHeaderBackgroundColor = "#F5F6F8"
-dataframeBorderColor = "#E3E6EB"
+baseRadius = "4px"
+buttonRadius = "4px"
+font = "IBM Plex Sans"
+headingFont = "IBM Plex Sans"
+codeFont = "IBM Plex Mono"
+baseFontSize = 16
+dataframeHeaderBackgroundColor = "#F1EFE9"
+dataframeBorderColor = "#E4E0D6"
 showSidebarBorder = false
-chartCategoricalColors = ["#1240E0", "#f47230", "#00b894", "#f2a600", "#6a4ce2"]
+chartCategoricalColors = ["#D9480F", "#1F6FB2", "#2A9D57", "#B07D00", "#7A4FB0"]
 
 [[theme.fontFaces]]
-family = "Geist"
-url = "app/static/Geist-Variable.woff2"
-weight = "100 900"
+family = "IBM Plex Sans"
+url = "app/static/IBMPlexSans-Variable.woff2"
+weight = "100 700"
 
 [[theme.fontFaces]]
-family = "Geist Mono"
-url = "app/static/GeistMono-Variable.woff2"
-weight = "100 900"
+family = "IBM Plex Mono"
+url = "app/static/IBMPlexMono-400.woff2"
+weight = "400"
+
+[[theme.fontFaces]]
+family = "IBM Plex Mono"
+url = "app/static/IBMPlexMono-500.woff2"
+weight = "500"
+
+[[theme.fontFaces]]
+family = "IBM Plex Mono"
+url = "app/static/IBMPlexMono-600.woff2"
+weight = "600"
 
 [server]
 headless = true

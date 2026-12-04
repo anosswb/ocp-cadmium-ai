@@ -33,12 +33,16 @@ warnings.filterwarnings("ignore")
 _boot.empty()
 
 # ================================================================== design tokens
-INK, INK2, INK3 = "#14171F", "#5B6272", "#8A91A0"          # primary / secondary / tertiary text
-PLANE, SURF, LINE, GRID, AXIS = "#F5F6F8", "#FFFFFF", "#E3E6EB", "#EEF0F3", "#C9CDD4"
-ACC = "#1240E0"                                             # the one accent (= "ours")
-S2, S3, S4, S5, GRAY = "#f47230", "#00b894", "#f2a600", "#6a4ce2", "#8A91A0"   # validated categorical slots
-OK_T, OK_BG, BAD_T, BAD_BG = "#006c10", "#E6F4E8", "#B42318", "#FDECEC"        # status (reserved)
-FONT = "Geist, system-ui, -apple-system, 'Segoe UI', sans-serif"
+# Direction: a plant control room / lab notebook, not an "AI product".
+# Chalk = phosphogypsum, ink = instrument text, cadmium pigments (yellow -> orange) are the only colour.
+INK, INK2, INK3 = "#1A1A17", "#55524A", "#6B675D"           # primary / secondary / tertiary text (all >= 4.5:1 on chalk)
+PLANE, SURF, LINE, GRID, AXIS = "#F1EFE9", "#FBFAF7", "#D9D5CB", "#ECE9E2", "#BDB8AC"
+ACC = "#D9480F"                                             # cadmium orange = "ours" in every chart
+CDY = "#F2B200"                                             # cadmium yellow = UI marker (selection, next run)
+S2, S3, S4, S5, GRAY = "#1F6FB2", "#2A9D57", "#B07D00", "#7A4FB0", "#8F8A7E"   # validated categorical slots
+OK_T, OK_BG, BAD_T, BAD_BG = "#1E6B2E", "#E6EFE2", "#A3221A", "#F6E4DF"        # status (reserved)
+FONT = "'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif"
+MONO = "'IBM Plex Mono', ui-monospace, Menlo, monospace"
 
 MODEL_STYLE = {  # key: (name, colour, dash)  — colour follows the model everywhere
     "physics": ("Textbook formula", GRAY, "dash"), "physfit": ("Formula refitted", S3, "solid"),
@@ -57,135 +61,145 @@ SHORT = {"T_dec": "T °C", "solids_dec": "crystals %", "sulfate_dec": "sulfate %
 st.markdown(f"""
 <style>
 header[data-testid="stHeader"], [data-testid="stSidebarCollapsedControl"], footer {{display:none !important}}
-.block-container {{padding:1.4rem 2.2rem 4rem; max-width:1440px}}
+.block-container {{padding:0 2rem 4rem; max-width:1480px}}
 html, body, [class*="st-"] {{-webkit-font-smoothing:antialiased}}
-h1,h2,h3,h4 {{letter-spacing:-0.02em; font-weight:600}}
+h1,h2,h3,h4 {{letter-spacing:-0.01em; font-weight:600}}
 p, li {{text-wrap:pretty}}
+.mono {{font-family:{MONO}; font-variant-numeric:tabular-nums}}
 
-/* hero header */
-.hero {{position:relative; overflow:hidden; border-radius:20px; padding:26px 30px 44px; color:#fff;
-        background:radial-gradient(900px 320px at 88% -30%, rgba(43,85,242,.70), transparent 62%),
-                   radial-gradient(700px 260px at -5% 130%, rgba(0,184,148,.16), transparent 60%),
-                   linear-gradient(180deg,#101833 0%,#0A0F22 100%);
-        box-shadow:0 18px 40px -22px rgba(10,15,34,.65)}}
-.hero::before {{content:""; position:absolute; inset:0; pointer-events:none;
-        background-image:linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
-        background-size:32px 32px; -webkit-mask-image:radial-gradient(ellipse at 70% 0%, #000 10%, transparent 75%); mask-image:radial-gradient(ellipse at 70% 0%, #000 10%, transparent 75%)}}
-.hero-in {{position:relative; display:flex; align-items:center; justify-content:space-between; gap:28px; flex-wrap:wrap}}
-.hero-l {{display:flex; align-items:center; gap:16px}}
-.hero-l svg {{flex:none; filter:drop-shadow(0 6px 14px rgba(43,85,242,.45))}}
-.kicker {{font-size:.74rem; letter-spacing:.08em; text-transform:uppercase; color:rgba(255,255,255,.55); font-weight:600}}
-.hero h1 {{color:#fff; font-size:1.75rem; margin:2px 0 2px; padding:0; letter-spacing:-0.03em; line-height:1.1}}
-.hero p {{color:rgba(255,255,255,.70); margin:0; font-size:.93rem; max-width:62ch}}
-.hero-r {{display:flex; gap:10px; flex-wrap:wrap}}
-.hstat {{background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.11); border-radius:13px; padding:10px 14px; min-width:118px;
-         backdrop-filter:blur(6px); box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}}
-.hstat span {{display:block; font-size:.72rem; color:rgba(255,255,255,.58); font-weight:500}}
-.hstat b {{display:block; font-size:1.25rem; font-weight:600; letter-spacing:-0.02em; margin-top:2px}}
-.hstat em {{display:block; font-style:normal; font-size:.72rem; color:rgba(255,255,255,.55)}}
-.hstat em i {{display:inline-block; width:7px; height:7px; border-radius:50%; background:#2EDB6B; margin-right:5px;
-              box-shadow:0 0 0 3px rgba(46,219,107,.18)}}
-[class*="st-key-bar_scenario"] {{margin:-30px 18px 0 !important; width:calc(100% - 36px) !important; position:relative; z-index:3;
-                                 box-shadow:0 12px 28px -14px rgba(20,23,31,.28), 0 1px 2px rgba(20,23,31,.05) !important}}
+/* ---- top bar: one line, brand left, live readouts right */
+.topbar {{display:flex; align-items:center; justify-content:space-between; gap:24px; flex-wrap:wrap;
+          padding:16px 0 14px; border-bottom:1px solid {LINE}}}
+.brand {{display:flex; align-items:center; gap:12px; min-width:0}}
+.brand svg {{flex:none}}
+.brand b {{font-size:1.06rem; font-weight:600; color:{INK}; letter-spacing:-0.01em; white-space:nowrap}}
+.brand i {{width:1px; height:18px; background:{LINE}; flex:none}}
+.brand span {{color:{INK2}; font-size:.9rem; white-space:nowrap}}
+.readouts {{display:flex; align-items:stretch}}
+.ro {{padding:0 18px; border-left:1px solid {LINE}}}
+.ro:first-child {{border-left:none}}
+.ro span {{display:block; font-size:.75rem; color:{INK2}; line-height:1.3}}
+.ro b {{font-family:{MONO}; font-weight:500; font-size:1.06rem; color:{INK}; font-variant-numeric:tabular-nums}}
+.ro b small {{font-family:{FONT}; font-size:.75rem; color:{INK2}; font-weight:400; margin-left:4px}}
+.ro .live {{display:inline-block; width:8px; height:8px; background:#2E8B3E; margin-right:7px; vertical-align:1px}}
 
-/* cards: any container whose key starts with "card" */
-[class*="st-key-card"] {{background:{SURF}; border:1px solid {LINE}; border-radius:16px; padding:18px 20px 14px;
-                         box-shadow:0 1px 2px rgba(20,23,31,.04)}}
-[class*="st-key-bar"] {{background:{SURF}; border:1px solid {LINE}; border-radius:14px; padding:12px 16px 4px}}
-[data-testid="stMarkdownContainer"] p.ct {{font-weight:600; font-size:1rem !important; letter-spacing:-0.01em; color:{INK}; margin:0}}
-[data-testid="stMarkdownContainer"] p.cs {{color:{INK2}; font-size:.86rem !important; margin:2px 0 8px}}
+/* ---- scenario row: a toolbar under the top bar, no card */
+[class*="st-key-bar_scenario"] {{padding:10px 0 2px; border-bottom:1px solid {LINE}}}
+[data-testid="stWidgetLabel"] p {{font-size:.8rem !important; font-weight:500; color:{INK2}}}
 
-/* tabs as a segmented control */
-[role="tablist"] {{gap:2px !important; background:#E9ECF0; padding:4px; border-radius:12px; width:fit-content; margin-bottom:10px; border:none !important; box-shadow:none !important}}
-[data-testid="stTab"] {{height:38px; padding:0 16px !important; border-radius:9px; background:transparent; margin:0 !important;
-                        transition:background .2s, box-shadow .2s; display:flex; align-items:center}}
-[data-testid="stTab"] p {{font-size:.92rem !important; font-weight:500; color:{INK2}; margin:0}}
+/* ---- tabs: underline navigation, cadmium-yellow marker */
+[role="tablist"] {{gap:28px !important; border-bottom:1px solid {LINE} !important; box-shadow:none !important; margin:6px 0 18px}}
+[data-testid="stTab"] {{height:48px; padding:0 2px !important; margin:0 !important; background:transparent !important;
+                        border-radius:0; box-shadow:none; transition:box-shadow .15s}}
+[data-testid="stTab"] p {{font-size:.95rem !important; font-weight:500; color:{INK2}; margin:0}}
 [data-testid="stTab"]:hover p {{color:{INK}}}
-[data-testid="stTab"][aria-selected="true"] {{background:{SURF}; box-shadow:0 1px 3px rgba(20,23,31,.12)}}
+[data-testid="stTab"][aria-selected="true"] {{box-shadow:inset 0 -3px 0 {CDY}}}
 [data-testid="stTab"][aria-selected="true"] p {{color:{INK} !important; font-weight:600}}
 .react-aria-SelectionIndicator {{display:none !important}}
-[data-testid="stTabs"] > div:first-child {{border-bottom:none !important; box-shadow:none !important}}
-[data-testid="stSliderThumbValue"] {{width:max-content !important; left:50% !important; transform:translateX(-50%) !important}}
-[data-testid="stSliderThumbValue"] p {{white-space:nowrap !important; font-variant-numeric:tabular-nums; font-weight:600; margin:0}}
+[data-testid="stTabs"] > div:first-child {{box-shadow:none !important}}
 
-/* stat tiles */
-.tile {{background:{SURF}; border:1px solid {LINE}; border-radius:16px; padding:16px 18px; height:100%; min-height:196px;
-        box-shadow:0 1px 2px rgba(20,23,31,.04); transition:border-color .2s}}
-.tile:hover {{border-color:{AXIS}}}
+/* ---- panels: any container whose key starts with "card" */
+[class*="st-key-card"] {{background:{SURF}; border:1px solid {LINE}; border-radius:6px; padding:18px 20px 12px}}
+[class*="st-key-bar_"]:not([class*="st-key-bar_scenario"]) {{padding:0 0 14px; border-bottom:1px solid {LINE}}}
+[data-testid="stMarkdownContainer"] p.ct {{font-weight:600; font-size:1rem !important; color:{INK}; margin:0}}
+[data-testid="stMarkdownContainer"] p.cs {{color:{INK2}; font-size:.86rem !important; margin:2px 0 10px; max-width:90ch}}
+
+/* ---- readout strip: one panel, cells split by hairlines (no box-in-box) */
+[class*="st-key-strip"] {{background:{SURF}; border:1px solid {LINE}; border-radius:6px; padding:16px 0 20px}}
+[class*="st-key-strip"] [data-testid="stHorizontalBlock"] {{gap:0 !important}}
+[class*="st-key-strip"] [data-testid="stColumn"] + [data-testid="stColumn"] .tile {{border-left:1px solid {LINE}}}
+.tile {{padding:0 20px; height:100%}}
 .tile .l {{color:{INK2}; font-size:.84rem; font-weight:500}}
-.tile .v {{font-size:2.05rem; font-weight:600; letter-spacing:-0.03em; color:{INK}; line-height:1.1; margin:8px 0 0}}
-.tile .u {{color:{INK3}; font-size:.8rem; margin:2px 0 10px}}
-.tile .n {{color:{INK2}; font-size:.84rem; line-height:1.35}}
-.meter {{position:relative; height:6px; border-radius:999px; background:{GRID}; margin:12px 0 4px}}
-.meter .f {{position:absolute; left:0; top:0; bottom:0; border-radius:999px}}
-.meter .f.ok {{background:linear-gradient(90deg,#7ED79A,#0aac23)}} .meter .f.bad {{background:linear-gradient(90deg,#F2A09A,#dc3c3d)}}
-.meter .lim {{position:absolute; top:-4px; width:2px; height:14px; border-radius:2px; background:{INK}}}
-.mscale {{display:flex; justify-content:space-between; font-size:.72rem; color:{INK3}}}
-.chip {{display:inline-flex; align-items:center; gap:5px; font-size:.76rem; font-weight:600; padding:3px 8px; border-radius:6px; margin-top:10px}}
-.chip.ok {{background:{OK_BG}; color:{OK_T}}} .chip.bad {{background:{BAD_BG}; color:{BAD_T}}} .chip.info {{background:#EEF1F6; color:{INK2}}}
+.tile .v {{font-family:{MONO}; font-size:2rem; font-weight:500; letter-spacing:-0.02em; color:{INK}; line-height:1.15; margin:6px 0 0;
+          font-variant-numeric:tabular-nums}}
+.tile .v small {{font-family:{FONT}; font-size:.8rem; font-weight:400; color:{INK2}; letter-spacing:0; margin-left:6px}}
+.tile .n {{color:{INK2}; font-size:.84rem; line-height:1.4; margin-top:4px}}
+.meter {{position:relative; height:4px; background:{GRID}; margin:14px 0 5px}}
+.meter .f {{position:absolute; left:0; top:0; bottom:0}}
+.meter .f.ok {{background:#2E8B3E}} .meter .f.bad {{background:#C23B2E}}
+.meter .lim {{position:absolute; top:-5px; width:2px; height:14px; background:{INK}}}
+.mscale {{display:flex; justify-content:space-between; font-family:{MONO}; font-size:.72rem; color:{INK3}}}
+.chip {{display:inline-flex; align-items:center; gap:6px; font-size:.78rem; font-weight:600; padding:2px 8px; border-radius:3px;
+        margin-top:10px; border:1px solid}}
+.chip.ok {{background:{OK_BG}; color:{OK_T}; border-color:#B9D3B2}} .chip.bad {{background:{BAD_BG}; color:{BAD_T}; border-color:#E8BDB4}}
+.chip.info {{background:{PLANE}; color:{INK}; border-color:{LINE}}}
 
-/* callouts */
-.callout {{border-radius:14px; padding:14px 18px; font-size:.93rem; line-height:1.5; border:1px solid}}
+/* ---- callouts: a rule on the left, never colour alone (always a bold lead) */
+.callout {{border-radius:3px; padding:12px 16px; font-size:.93rem; line-height:1.55; border-left:3px solid}}
 .callout b {{font-weight:600}}
-.callout.bad {{background:#FEF6F5; border-color:#F6D3D0; color:#5C1A14}}
-.callout.ok {{background:#F3FAF4; border-color:#CDE9D2; color:#123D1B}}
-.callout.info {{background:#F1F4FE; border-color:#D6DEFB; color:#13235E}}
-.callout.warn {{background:#FFF8EB; border-color:#F6E0B5; color:#5A3B00}}
+.callout.bad {{background:#F7E8E4; border-color:#C23B2E; color:#4E150F}}
+.callout.ok {{background:#E9F1E6; border-color:#2E8B3E; color:#163A1C}}
+.callout.info {{background:{SURF}; border-color:{INK}; color:{INK}; box-shadow:inset 0 0 0 1px {LINE}}}
+.callout.warn {{background:#FBF1D4; border-color:{CDY}; color:#433100}}
 
-/* list rows with a status chip */
-.dest {{display:grid; grid-template-columns:1fr auto; gap:4px 12px; align-items:center; padding:10px 0; border-top:1px solid {GRID}}}
+/* ---- list rows with a status chip */
+.dest {{display:grid; grid-template-columns:1fr auto; gap:2px 12px; align-items:center; padding:10px 0; border-top:1px solid {GRID}}}
 .dest:first-of-type {{border-top:none}}
-.dest .d {{font-weight:500; font-size:.92rem}} .dest .r {{grid-column:1/3; color:{INK2}; font-size:.82rem; margin-top:-2px}}
+.dest .d {{font-weight:500; font-size:.93rem}} .dest .r {{grid-column:1/3; color:{INK2}; font-size:.83rem}}
+.dest .chip {{margin:0}}
+.sw {{display:inline-block; width:10px; height:10px; margin-right:8px; vertical-align:0}}
 
-/* proposal spec grid */
-.spec {{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:6px 0 12px}}
-.spec div {{background:{PLANE}; border-radius:10px; padding:9px 11px}}
-.spec .k {{color:{INK2}; font-size:.76rem}} .spec .x {{font-weight:600; font-size:1.05rem; font-variant-numeric:tabular-nums}}
-.spec .x small {{color:{INK3}; font-weight:500; font-size:.72rem; margin-left:3px}}
+/* ---- the run ticket: the AI's next experiment, written like a lab work order */
+.ticket {{border:1px solid {INK}; border-radius:4px; background:{SURF}; overflow:hidden}}
+.ticket .th {{display:flex; justify-content:space-between; align-items:center; background:{CDY}; color:{INK}; padding:9px 16px;
+             font-family:{MONO}; font-size:.82rem; font-weight:600; letter-spacing:.03em}}
+.ticket .grid {{display:grid; grid-template-columns:repeat(3,1fr)}}
+.ticket .grid > div {{padding:11px 16px; border-top:1px solid {LINE}}}
+.ticket .grid > div:not(:nth-child(3n+1)) {{border-left:1px solid {LINE}}}
+.ticket .k {{color:{INK2}; font-size:.78rem}}
+.ticket .x {{font-family:{MONO}; font-weight:500; font-size:1.15rem; color:{INK}; font-variant-numeric:tabular-nums}}
+.ticket .x small {{font-family:{FONT}; color:{INK2}; font-weight:400; font-size:.74rem; margin-left:4px}}
+.ticket .tf {{display:grid; grid-template-columns:repeat(3,1fr); border-top:1px solid {INK}; background:{PLANE}}}
+.ticket .tf > div {{padding:10px 16px}} .ticket .tf > div + div {{border-left:1px solid {LINE}}}
+.ticket .tf b {{display:block; font-family:{MONO}; font-weight:600; font-size:1.05rem}}
+.ticket .tf span {{font-size:.76rem; color:{INK2}}}
+.why {{font-size:.9rem; line-height:1.55; color:{INK2}; margin:12px 2px 0}}
+.why b {{color:{INK}; font-weight:600}}
 
-/* empty state */
-.empty {{padding:34px 30px; border:1px dashed {AXIS}; border-radius:16px; background:{SURF}}}
-.empty h3 {{margin:0 0 6px; font-size:1.15rem}} .empty p {{color:{INK2}; margin:0 0 16px; max-width:70ch}}
-.steps {{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px}}
-.steps div {{background:{PLANE}; border-radius:12px; padding:12px 14px; font-size:.88rem; color:{INK2}}}
-.steps b {{display:block; color:{INK}; font-weight:600; margin-bottom:2px}}
+/* ---- empty state */
+.empty {{padding:30px 32px; border:1px solid {LINE}; border-radius:6px; background:{SURF}}}
+.empty h3 {{margin:0 0 6px; font-size:1.2rem}} .empty p {{color:{INK2}; margin:0 0 18px; max-width:72ch}}
+.steps {{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-top:1px solid {LINE}}}
+.steps > div {{padding:14px 20px 4px 0; font-size:.9rem; color:{INK2}}}
+.steps > div + div {{padding-left:20px; border-left:1px solid {LINE}}}
+.steps b {{display:block; color:{INK}; font-weight:600; margin-bottom:3px}}
+.steps b em {{font-family:{MONO}; font-style:normal; color:{ACC}; margin-right:8px}}
 
-/* widgets */
-button[data-testid="stBaseButton-primary"] {{background:linear-gradient(180deg,#2D57F3 0%,#1240E0 100%) !important; color:#fff !important;
-        border:1px solid #0E35C4 !important; font-weight:600 !important; min-height:42px; border-radius:11px !important;
-        box-shadow:inset 0 1px 0 rgba(255,255,255,.25), 0 8px 18px -8px rgba(18,64,224,.65) !important;
-        transition:transform .15s ease, box-shadow .2s ease, filter .2s ease !important}}
-button[data-testid="stBaseButton-primary"]:hover {{filter:brightness(1.07); transform:translateY(-1px);
-        box-shadow:inset 0 1px 0 rgba(255,255,255,.25), 0 12px 24px -10px rgba(18,64,224,.7) !important}}
-button[data-testid="stBaseButton-secondary"], button[data-testid="stPopoverButton"] {{background:#fff !important; color:{INK} !important;
-        border:1px solid {LINE} !important; font-weight:500 !important; min-height:42px; border-radius:11px !important;
-        box-shadow:0 1px 2px rgba(20,23,31,.06), inset 0 -1px 0 rgba(20,23,31,.05) !important;
-        transition:transform .15s ease, border-color .2s ease, background .2s ease, color .2s ease !important}}
-button[data-testid="stBaseButton-secondary"]:hover, button[data-testid="stPopoverButton"]:hover {{border-color:#A9BBF6 !important;
-        background:#F5F7FF !important; color:{ACC} !important; transform:translateY(-1px)}}
-button[data-testid^="stBaseButton"]:active, button[data-testid="stPopoverButton"]:active {{transform:translateY(0) scale(.98) !important}}
-button[data-testid^="stBaseButton"]:disabled {{opacity:.45; transform:none !important; box-shadow:none !important; filter:none}}
-button:focus-visible {{outline:2px solid rgba(18,64,224,.5) !important; outline-offset:2px}}
-/* segmented controls */
-[data-testid="stButtonGroup"] > div:last-child {{background:#EDF0F5; padding:3px; border-radius:12px; gap:2px; width:fit-content}}
+/* ---- buttons: ink primary, hairline secondary, 44px targets */
+button[data-testid="stBaseButton-primary"] {{background:{INK} !important; color:#fff !important; border:1px solid {INK} !important;
+        font-weight:500 !important; min-height:44px; border-radius:4px !important; box-shadow:none !important;
+        transition:background .15s ease, transform .1s ease !important}}
+button[data-testid="stBaseButton-primary"]:hover {{background:#3A3833 !important}}
+button[data-testid="stBaseButton-secondary"], button[data-testid="stPopoverButton"] {{background:{SURF} !important; color:{INK} !important;
+        border:1px solid {AXIS} !important; font-weight:500 !important; min-height:44px; border-radius:4px !important; box-shadow:none !important;
+        transition:border-color .15s ease, background .15s ease, transform .1s ease !important}}
+button[data-testid="stBaseButton-secondary"]:hover, button[data-testid="stPopoverButton"]:hover {{border-color:{INK} !important;
+        background:#fff !important; color:{INK} !important}}
+button[data-testid^="stBaseButton"]:active, button[data-testid="stPopoverButton"]:active {{transform:translateY(1px) !important}}
+button[data-testid^="stBaseButton"]:disabled {{opacity:.4; transform:none !important}}
+button:focus-visible, [role="tab"]:focus-visible, [role="slider"]:focus-visible {{outline:2px solid {INK} !important; outline-offset:2px}}
+
+/* ---- segmented controls: hairline frame, ink when selected */
+[data-testid="stButtonGroup"] > div:last-child {{background:{SURF}; border:1px solid {AXIS}; padding:3px; border-radius:4px; gap:2px; width:fit-content}}
 [data-testid="stButtonGroup"] button[aria-checked] {{border:none !important; background:transparent !important; color:{INK2} !important;
-        border-radius:9px !important; min-height:34px; font-weight:500 !important; box-shadow:none !important; transition:background .2s, color .2s}}
-[data-testid="stButtonGroup"] button[aria-checked]:hover {{color:{INK} !important; background:rgba(255,255,255,.6) !important}}
-[data-testid="stButtonGroup"] button[aria-checked="true"], [data-testid="stButtonGroup"] button[aria-checked="true"]:hover {{background:#fff !important; color:{ACC} !important; font-weight:600 !important;
-        box-shadow:0 1px 3px rgba(20,23,31,.12), 0 0 0 1px rgba(18,64,224,.20) !important}}
-/* sliders */
-[data-testid="stSlider"] [style*="relative"] > div:first-child {{height:6px !important; border-radius:999px !important}}
-[data-testid="stSlider"] div[style*="translate(-50%, -50%)"] {{width:20px !important; height:20px !important; background:#fff !important;
-        border:3px solid {ACC} !important; border-radius:50% !important;
-        box-shadow:0 2px 6px rgba(18,64,224,.35), 0 0 0 4px rgba(18,64,224,.10) !important; transition:box-shadow .2s}}
-[data-testid="stSlider"] div[style*="translate(-50%, -50%)"]:hover {{box-shadow:0 2px 8px rgba(18,64,224,.4), 0 0 0 7px rgba(18,64,224,.14) !important}}
-[data-testid="stSliderThumbValue"] {{background:{INK}; border-radius:7px; padding:2px 8px; top:-30px !important;
-        box-shadow:0 4px 10px -4px rgba(20,23,31,.5)}}
-[data-testid="stSliderThumbValue"] p {{color:#fff !important; font-size:.76rem !important}}
-[data-testid="stSliderTickBar"] p {{font-size:.74rem !important; color:{INK3} !important}}
-[data-testid="stSlider"] [role="group"] {{padding-top:26px}}
-[class*="st-key-card_controls"] {{padding:18px 30px 16px !important}}
-[data-testid="stExpander"] details {{border-radius:14px; background:{SURF}}}
+        border-radius:2px !important; min-height:36px; font-weight:500 !important; box-shadow:none !important; transition:background .15s, color .15s}}
+[data-testid="stButtonGroup"] button[aria-checked]:hover {{color:{INK} !important; background:{GRID} !important}}
+[data-testid="stButtonGroup"] button[aria-checked="true"], [data-testid="stButtonGroup"] button[aria-checked="true"]:hover {{
+        background:{INK} !important; color:#fff !important}}
+
+/* ---- sliders: thin track, rectangular thumb, mono readout */
+[data-testid="stSlider"] [style*="relative"] > div:first-child {{height:4px !important; border-radius:0 !important}}
+[data-testid="stSlider"] div[style*="translate(-50%, -50%)"] {{width:12px !important; height:22px !important; background:{INK} !important;
+        border:2px solid {SURF} !important; border-radius:2px !important; box-shadow:0 0 0 1px {INK} !important; transition:box-shadow .15s}}
+[data-testid="stSlider"] div[style*="translate(-50%, -50%)"]:hover {{box-shadow:0 0 0 1px {INK}, 0 0 0 5px rgba(242,178,0,.45) !important}}
+[data-testid="stSliderThumbValue"] {{width:max-content !important; left:50% !important; transform:translateX(-50%) !important; top:-28px !important;
+        background:transparent}}
+[data-testid="stSliderThumbValue"] p {{white-space:nowrap !important; font-family:{MONO}; font-variant-numeric:tabular-nums; font-weight:600;
+        margin:0; color:{INK} !important; font-size:.8rem !important}}
+[data-testid="stSliderTickBar"] p {{font-family:{MONO}; font-size:.72rem !important; color:{INK3} !important}}
+[data-testid="stSlider"] [role="group"] {{padding-top:22px}}
+[class*="st-key-card_controls"] {{padding:18px 36px 16px !important}}
+[data-testid="stExpander"] details {{border-radius:6px; background:{SURF}; border-color:{LINE}}}
 [data-testid="stDataFrame"] {{font-variant-numeric:tabular-nums}}
 [data-testid="stMarkdownContainer"] p.note {{color:{INK2}; font-size:.86rem !important; line-height:1.5; max-width:120ch}}
 </style>""", unsafe_allow_html=True)
@@ -194,7 +208,7 @@ button:focus-visible {{outline:2px solid rgba(18,64,224,.5) !important; outline-
 # ================================================================== helpers
 def tile(col, label, value, unit="", note="", status=None, chip=None, meter=None):
     """meter = (value, limit, scale_max, limit_label): a bar of value against its limit."""
-    icon = {"ok": "✓", "bad": "✕", "info": "•"}.get(status, "")
+    icon = {"ok": "✓", "bad": "✕", "info": "→"}.get(status, "")
     c = f'<div class="chip {status}">{icon} {chip}</div>' if chip and status else ""
     m = ""
     if meter:
@@ -203,8 +217,8 @@ def tile(col, label, value, unit="", note="", status=None, chip=None, meter=None
         m = (f'<div class="meter"><div class="f {"ok" if v <= lim else "bad"}" style="width:{min(100, 100 * v / vmax):.1f}%"></div>'
              f'<div class="lim" style="left:{100 * lim / vmax:.1f}%"></div></div>'
              f'<div class="mscale"><span>0</span><span>{lab}</span></div>')
-    col.markdown(f'<div class="tile"><div class="l">{label}</div><div class="v">{value}</div>'
-                 f'<div class="u">{unit}</div><div class="n">{note}</div>{m}{c}</div>', unsafe_allow_html=True)
+    col.markdown(f'<div class="tile"><div class="l">{label}</div><div class="v">{value}<small>{unit}</small></div>'
+                 f'<div class="n">{note}</div>{m}{c}</div>', unsafe_allow_html=True)
 
 
 def head(title, sub=None):
@@ -215,16 +229,18 @@ def callout(kind, html):
     st.markdown(f'<div class="callout {kind}">{html}</div>', unsafe_allow_html=True)
 
 
-def style(fig, h=360, legend=True, **kw):
+def style(fig, h=360, legend=True, cat_y=False, **kw):
     fig.update_layout(height=h, font=dict(family=FONT, size=12.5, color=INK2), paper_bgcolor=SURF, plot_bgcolor=SURF,
-                      margin=dict(l=4, r=8, t=8, b=4), showlegend=legend, barcornerradius=4,
+                      margin=dict(l=4, r=8, t=8, b=4), showlegend=legend, barcornerradius=2,
                       legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0, font=dict(size=12, color=INK2),
                                   bgcolor="rgba(0,0,0,0)"),
                       hoverlabel=dict(bgcolor=SURF, bordercolor=LINE, font=dict(family=FONT, size=12.5, color=INK)),
                       **kw)
     for ax in (fig.update_xaxes, fig.update_yaxes):
         ax(gridcolor=GRID, linecolor=AXIS, zeroline=False, ticks="", title_font=dict(size=12.5, color=INK2),
-           tickfont=dict(color=INK2))
+           tickfont=dict(family=MONO, size=11.5, color=INK2))
+    if cat_y:   # category labels are words, not numbers
+        fig.update_yaxes(tickfont=dict(family=FONT, size=12.5, color=INK))
     return fig
 
 
@@ -241,31 +257,34 @@ def cost_parts(o, ctl, p):
 
 
 # ================================================================== top bar + scenario
-HERO = st.empty()
+TOP = st.empty()
 
 with st.container(key="bar_scenario"):
-    c1, c2, c3, c4 = st.columns([1.35, 1.6, 0.75, 0.75], vertical_alignment="bottom")
+    c1, c2, c3, c4, c5 = st.columns([1.25, 1.7, 0.55, 0.6, 1.3], vertical_alignment="bottom")
     preset = c1.selectbox("Phosphate rock", ["Khouribga (published data)", "New ore: high Cd, low silica", "Custom rock"])
-    target = c2.segmented_control("Acid Cd target (mg Cd per kg P2O5)", [20, 30, 40, 60], default=20,
+    target = c2.segmented_control("Acid Cd target, mg Cd per kg P2O5", [20, 30, 40, 60], default=20,
                                   format_func=lambda v: {20: "20 · OCP low-Cd", 60: "60 · EU today"}.get(v, str(v)),
                                   help="EU limit today: 60. The proposed path goes to 40, then 20.") or 20
     target = float(target)
     rock = Rock() if preset.startswith("Khouribga") else Rock(cd=28.0, sio2_reactive=0.95)
-    if preset == "Custom rock":
-        with c3.popover("Rock values", icon=":material/tune:", width="stretch"):
+    with c3.popover("Rock", icon=":material/tune:", width="stretch", disabled=preset != "Custom rock",
+                    help="Pick “Custom rock” to edit the rock analysis."):
+        if preset == "Custom rock":
             rock = Rock(cd=st.slider("Cd in rock (mg/kg)", 5.0, 45.0, 15.5, 0.5),
                         sio2_reactive=st.slider("Reactive silica (wt %)", 0.5, 1.4, 1.1, 0.05),
                         ra226=st.slider("Radium-226 (Bq/kg)", 300.0, 1600.0, 1032.0, 10.0),
                         p2o5=st.slider("P2O5 in rock (wt %)", 27.0, 33.0, 30.5, 0.1))
     with c4.popover("Prices", icon=":material/payments:", width="stretch"):
-        st.caption("Example values. Change them and every number updates.")
+        st.caption("Example values. Change them and every number updates. Costs count only what the knobs change, "
+                   "in $ per tonne of P2O5.")
         econ = dict(price_p2o5=st.number_input("Value of P2O5 ($ per t)", 300.0, 2000.0, 1000.0, 50.0),
                     hazwaste_cost=st.number_input("Separate sludge disposal ($ per t wet)", 0.0, 1000.0, 250.0, 25.0),
                     heat_cost=st.number_input("Heating ($ per t P2O5 per °C above 60)", 0.0, 3.0, 0.6, 0.1),
                     price_silica=st.number_input("Silica ($ per t)", 0.0, 500.0, 150.0, 10.0),
                     price_flyash=st.number_input("Fly ash ($ per t)", 0.0, 200.0, 20.0, 5.0))
-    st.markdown(f'<p class="note" style="margin:2px 0 8px">Rock: Cd {rock.cd:g} mg/kg · reactive SiO2 {rock.sio2_reactive:g} % · '
-                f'Ra-226 {rock.ra226:g} Bq/kg. Costs are in $ per tonne of P2O5 produced and count only what the knobs change.</p>',
+    c5.markdown(f'<p class="note" style="margin:0 0 10px">Rock · <span style="white-space:nowrap">Cd <span class="mono">{rock.cd:g}</span> mg/kg</span> · '
+                f'<span style="white-space:nowrap">SiO2 <span class="mono">{rock.sio2_reactive:g}</span> %</span> · '
+                f'<span style="white-space:nowrap">Ra-226 <span class="mono">{rock.ra226:g}</span> Bq/kg</span></p>',
                 unsafe_allow_html=True)
 
 BOOK = replace(DEFAULT, **econ)            # what the AI knows: literature model + prices
@@ -273,28 +292,22 @@ PLANT = replace(REAL_PLANT, **econ)        # hidden "real plant" for the live ca
 ROCK_KEY = (rock.p2o5, rock.cd, rock.ra226, rock.u238, rock.tree, rock.sio2_reactive)
 ECON_KEY = tuple(sorted(econ.items()))
 CD_IN = simulate(rock, Controls(), BOOK)["cd_acid_in"]
-LOGO = """<svg width="52" height="52" viewBox="0 0 48 48" aria-label="Cadmium-Fate AI logo"><defs>
-<linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3A64FF"/><stop offset="1" stop-color="#0B2CA8"/></linearGradient></defs>
-<rect x="0" y="0" width="48" height="48" rx="13" fill="url(#lg)"/>
-<rect x="0.5" y="0.5" width="47" height="47" rx="12.5" fill="none" stroke="rgba(255,255,255,.22)"/>
-<polygon points="24,9 37,16.5 37,31.5 24,39 11,31.5 11,16.5" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1.4"/>
-<path d="M16.5 24 C 22 24, 25 16.5, 31.5 16.5 M16.5 24 L 32.5 24 M16.5 24 C 22 24, 25 31.5, 31.5 31.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
-<circle cx="16.5" cy="24" r="3.4" fill="#fff"/><circle cx="31.5" cy="16.5" r="2.7" fill="#A9BEFF"/>
-<circle cx="32.5" cy="24" r="2.7" fill="#FFB38A"/><circle cx="31.5" cy="31.5" r="2.7" fill="#CDBFFF"/></svg>"""
-HERO.markdown(f"""<div class="hero"><div class="hero-in"><div class="hero-l">{LOGO}<div>
-<div class="kicker">OCP · AI applications 2026</div><h1>Cadmium-Fate AI</h1>
-<p>Clean phosphoric acid of cadmium in the fewest plant experiments, and track where every gram goes: acid, gypsum or sludge.</p></div></div>
-<div class="hero-r">
-<div class="hstat"><span>Cd entering the acid</span><b>{CD_IN:.1f}</b><em>mg per kg P2O5</em></div>
-<div class="hstat"><span>Acid target</span><b>{target:.0f}</b><em>mg per kg P2O5</em></div>
-<div class="hstat"><span>Removal needed</span><b>{max(0.0, 100 * (1 - target / max(CD_IN, 1e-9))):.0f} %</b><em>of the Cd</em></div>
-<div class="hstat"><span>Engine</span><b>Hybrid AI</b><em><i></i>offline · laptop CPU</em></div>
-</div></div></div>""", unsafe_allow_html=True)
+NEED = max(0.0, 100 * (1 - target / max(CD_IN, 1e-9)))
+# mark: one stream of rock splitting three ways (acid, gypsum, sludge); the captured branch in cadmium orange
+MARK = f"""<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+<path d="M3 13 H9 C13 13 14 5 19 5 H23 M9 13 H23 M9 13 C13 13 14 21 19 21 H23" fill="none" stroke="{INK}" stroke-width="2"/>
+<rect x="1" y="11" width="4" height="4" fill="{INK}"/><rect x="21" y="19" width="4" height="4" fill="{ACC}"/></svg>"""
+TOP.markdown(f"""<div class="topbar"><div class="brand">{MARK}<b>Cadmium-Fate AI</b><i></i>
+<span>Decadmiation workbench · OCP AI applications 2026</span></div>
+<div class="readouts">
+<div class="ro"><span>Cd entering the acid</span><b>{CD_IN:.1f}<small>mg/kg P2O5</small></b></div>
+<div class="ro"><span>Acid target</span><b>{target:.0f}<small>mg/kg P2O5</small></b></div>
+<div class="ro"><span>Removal needed</span><b>{NEED:.0f}<small>% of the Cd</small></b></div>
+<div class="ro"><span>Engine</span><b style="font-family:inherit;font-size:.95rem"><i class="live"></i>Hybrid model · offline CPU</b></div>
+</div></div>""", unsafe_allow_html=True)
 
-st.write("")
 tab_twin, tab_ai, tab_map, tab_lab, tab_proof = st.tabs(
-    [":material/factory: Plant twin", ":material/model_training: AI optimiser", ":material/scatter_plot: Trade-off map",
-     ":material/science: Model lab", ":material/verified: Evidence"])
+    ["Plant twin", "AI optimiser", "Trade-off map", "Model lab", "Evidence"])
 
 
 # ================================================================== 1 · plant twin
@@ -310,7 +323,8 @@ with tab_twin:
     o_alt = simulate(rock, Controls(**ctl, route="segregate" if route == "mix" else "mix"), BOOK)
     ok_acid, ok_pg, ok_ra = o["cd_acid"] <= target, o["cd_pg"] <= EU_SOIL_IMPROVER_CD, o["ra_pg"] <= EPA_AG_RA226
     with right:
-        k1, k2, k3, k4 = st.columns(4, gap="small")
+        strip = st.container(key="strip_twin")
+        k1, k2, k3, k4 = strip.columns(4, gap=None)
         tile(k1, "Cd left in the acid", f"{o['cd_acid']:.1f}", "mg per kg P2O5",
              f"Target {target:.0f}. {o['cd_removal_pct']:.0f} % of the Cd removed.",
              "ok" if ok_acid else "bad", "Meets target" if ok_acid else f"{o['cd_acid'] - target:+.1f} over target",
@@ -322,7 +336,7 @@ with tab_twin:
              "ok" if ok_ra else "bad", "Under the limit" if ok_ra else f"{o['ra_pg'] / EPA_AG_RA226:.1f}× the limit",
              meter=(o["ra_pg"], EPA_AG_RA226, 1000.0, "limit 370"))
         tile(k4, "Cost of this setting", f"{o['cost_usd']:.1f}", "$ per t P2O5",
-             f"Other sludge route: {o_alt['cost_usd']:.1f}", "info", f"{o_alt['cost_usd'] - o['cost_usd']:+.1f} $ to switch")
+             f"Other sludge route: {o_alt['cost_usd']:.1f} $", "info", f"{o_alt['cost_usd'] - o['cost_usd']:+.1f} $ to switch")
         st.write("")
         c1, c2 = st.columns([1.1, 1], gap="small")
         with c1, st.container(key="card_sankey"):
@@ -330,17 +344,17 @@ with tab_twin:
             ta, tp, ts = o["cd_to_acid_g"], o["cd_to_pg_g"], o["cd_to_sludge_g"]
             tot = ta + tp + ts
             labels = [f"Rock  {tot:.1f} g", f"Product acid  {ta:.1f} g", f"Gypsum stack  {tp:.1f} g"]
-            colors = [INK, ACC, S2]
+            colors = [INK, S2, GRAY]
             src, dst, val = [0, 0], [1, 2], [ta, tp]
             if route != "mix":
-                labels.append(f"Separate sludge  {ts:.1f} g"); colors.append(S5)
+                labels.append(f"Separate sludge  {ts:.1f} g"); colors.append(ACC)
                 src.append(0); dst.append(3); val.append(ts)
             fig = go.Figure(go.Sankey(
                 textfont=dict(family=FONT, size=12.5, color=INK),
                 node=dict(label=labels, pad=26, thickness=14, color=colors, line=dict(width=0),
                           hovertemplate="%{label}<extra></extra>"),
                 link=dict(source=src, target=dst, value=val,
-                          color=["rgba(18,64,224,.22)", "rgba(244,114,48,.22)", "rgba(106,76,226,.22)"][:len(val)],
+                          color=["rgba(31,111,178,.24)", "rgba(143,138,126,.28)", "rgba(217,72,15,.30)"][:len(val)],
                           customdata=[f"{100 * v / tot:.0f} % of the cadmium" for v in val],
                           hovertemplate="%{customdata}<extra></extra>")))
             show(style(fig, 290, legend=False))
@@ -348,13 +362,13 @@ with tab_twin:
             parts = cost_parts(o, ctl, BOOK)
             head(f"Cost breakdown · {o['cost_usd']:.1f} $ per t P2O5", "What each part of this setting costs.")
             names, vals = list(parts), list(parts.values())
-            fig = go.Figure(go.Bar(y=names, x=vals, orientation="h", marker_color=ACC, width=0.55,
+            fig = go.Figure(go.Bar(y=names, x=vals, orientation="h", marker_color="#5A564D", width=0.55,
                                    text=[f"{v:.1f}" for v in vals], textposition="outside", cliponaxis=False,
                                    textfont=dict(color=INK, size=12.5),
                                    hovertemplate="%{y}: %{x:.1f} $ per t P2O5<extra></extra>"))
             fig.update_yaxes(autorange="reversed", showgrid=False, tickfont=dict(color=INK))
             fig.update_xaxes(title="$ per t P2O5", range=[0, max(vals) * 1.22])
-            show(style(fig, 290, legend=False))
+            show(style(fig, 290, legend=False, cat_y=True))
         st.write("")
         c1, c2 = st.columns([1.1, 1], gap="small")
         with c1, st.container(key="card_dest"):
@@ -366,8 +380,8 @@ with tab_twin:
                     why.append(f"Cd {o['cd_pg']:.2f} mg/kg, limit {lim['cd_pg']}")
                 if lim.get("ra_pg") is not None and o["ra_pg"] > lim["ra_pg"]:
                     why.append(f"Ra-226 {o['ra_pg']:.0f} Bq/kg, limit {lim['ra_pg']:.0f}")
-                chip = '<span class="chip ok" style="margin:0">✓ Allowed</span>' if not why else \
-                       '<span class="chip bad" style="margin:0">✕ Blocked</span>'
+                chip = '<span class="chip ok">✓ Allowed</span>' if not why else \
+                       '<span class="chip bad">✕ Blocked</span>'
                 rows += f'<div class="dest"><div class="d">{name}</div>{chip}' + \
                         (f'<div class="r">{" · ".join(why)}</div>' if why else '<div class="r">No limit exceeded.</div>') + '</div>'
             st.markdown(rows, unsafe_allow_html=True)
@@ -455,9 +469,9 @@ with tab_ai:
         st.markdown("""<div class="empty"><h3>Let the AI run the plant experiments</h3>
 <p>Behind this tab is a hidden “real plant”: different constants, chemistry the AI’s formula doesn’t contain (reaction speed,
 a phase change, a removal ceiling) and 3 % measurement noise. The AI only sees the results of the experiments it chooses.</p>
-<div class="steps"><div><b>1 · Start</b>Press New campaign. Six spread-out starting experiments are run.</div>
-<div><b>2 · Let it choose</b>The AI learns from every result, picks the next test itself, and says why.</div>
-<div><b>3 · Check it</b>Compare with the hidden true best, and with classic RSM after 30 runs.</div></div></div>""",
+<div class="steps"><div><b><em>01</em>Start</b>Press New campaign. Six spread-out starting experiments are run.</div>
+<div><b><em>02</em>Let it choose</b>The AI learns from every result, picks the next test itself, and says why.</div>
+<div><b><em>03</em>Check it</b>Compare with the hidden true best, and with classic RSM after 30 runs.</div></div></div>""",
                     unsafe_allow_html=True)
     else:
         s = st.session_state.ai
@@ -469,7 +483,8 @@ a phase change, a removal ceiling) and 3 % measurement noise. The AI only sees t
         tv, ok = camp.true_value(rec)
         nxt = s["next"]
         gap = tv - opt_cost if ok else None
-        k1, k2, k3, k4 = st.columns(4, gap="small")
+        strip = st.container(key="strip_ai")
+        k1, k2, k3, k4 = strip.columns(4, gap=None)
         tile(k1, "Experiments run", f"{len(camp.X)}", "plant tests", f"{s['log'].count('AI')} chosen by the AI, 6 to start",
              meter=(len(camp.X), 30, 40, "classic RSM: 30"))
         tile(k2, "Best setting found", f"{tv:.1f}" if ok else "—", "$ per t P2O5, true cost",
@@ -483,7 +498,7 @@ a phase change, a removal ceiling) and 3 % measurement noise. The AI only sees t
             tile(k4, "Next test: expected saving", f"{nxt['expected_saving']:.1f}", "$ per t P2O5",
                  f"Chance it meets the Cd target: {100 * nxt['p_feasible']:.0f} %")
         st.write("")
-        g1, g2 = st.columns([1.35, 1], gap="small")
+        g1, g2 = st.columns([1.3, 1], gap="medium")
         with g1, st.container(key="card_progress"):
             head("Progress", "True cost of the AI’s current best setting after each experiment.")
             cmp_rsm = st.toggle("Compare with classic RSM (30 planned runs)", value=False, key="cmp_rsm")
@@ -507,18 +522,21 @@ a phase change, a removal ceiling) and 3 % measurement noise. The AI only sees t
             fig.update_xaxes(title="plant experiments", range=[0, max(31.5, len(camp.X) + 2)])
             fig.update_yaxes(title="$ per t P2O5")
             show(style(fig, 330))
-        with g2, st.container(key="card_next"):
+        with g2:
             if nxt:
-                head("Next experiment the AI proposes")
+                run_no = len(camp.X) + 1
                 cells = "".join(f'<div><div class="k">{LABELS[k]}</div><div class="x">{v:.2f}<small>{UNITS[k]}</small></div></div>'
                                 for k, v in zip(VARS, nxt["x"][0]))
-                st.markdown(f'<div class="spec">{cells}</div>', unsafe_allow_html=True)
-                callout("info",
-                        f"<b>Why this one?</b> The AI scored {nxt['n_candidates']:,} possible settings. For each, it imagined 64 "
-                        f"versions of the plant that fit the {len(camp.X)} results so far and ran each through the mass balance. "
-                        f"This setting has the best expected saving: <b>{nxt['expected_saving']:.1f} $/t</b> below the current "
-                        f"best ({nxt['incumbent']:.1f}), with a <b>{100 * nxt['p_feasible']:.0f} %</b> chance of meeting the target. "
-                        f"Predicted: {nxt['cost_mu']:.1f} $/t, acid Cd {nxt['cd_mu']:.1f} mg/kg P2O5.")
+                st.markdown(
+                    f'<div class="ticket"><div class="th"><span>NEXT RUN · #{run_no:02d}</span><span>PROPOSED BY THE AI</span></div>'
+                    f'<div class="grid">{cells}</div>'
+                    f'<div class="tf"><div><span>Expected saving</span><b>{nxt["expected_saving"]:.1f} $/t</b></div>'
+                    f'<div><span>Chance it meets the target</span><b>{100 * nxt["p_feasible"]:.0f} %</b></div>'
+                    f'<div><span>Predicted acid Cd</span><b>{nxt["cd_mu"]:.1f}</b></div></div></div>'
+                    f'<p class="why"><b>Why this one?</b> The AI scored {nxt["n_candidates"]:,} possible settings. For each, it '
+                    f'imagined 64 versions of the plant that fit the {len(camp.X)} results so far and ran each through the mass '
+                    f'balance. This one has the best expected saving below the current best ({nxt["incumbent"]:.1f} $/t). '
+                    f'Predicted cost: {nxt["cost_mu"]:.1f} $/t.</p>', unsafe_allow_html=True)
         st.write("")
         with st.container(key="card_slice"):
             ref = rec if rec is not None else camp.X[np.argmin(cost_m)]
@@ -534,7 +552,7 @@ a phase change, a removal ceiling) and 3 % measurement noise. The AI only sees t
                 lo, hi = logit_interval(mR, Q)
                 fig = go.Figure()
                 fig.add_scatter(x=np.r_[sgrid, sgrid[::-1]], y=100 * np.r_[hi, lo[::-1]], fill="toself",
-                                fillcolor="rgba(18,64,224,.10)", line=dict(width=0), name="AI 90 % error band", hoverinfo="skip")
+                                fillcolor="rgba(217,72,15,.12)", line=dict(width=0), name="AI 90 % error band", hoverinfo="skip")
                 fig.add_scatter(x=sgrid, y=100 * cd_removal(Q[:, 0], sgrid, Q[:, 2], Q[:, 3], DEFAULT), mode="lines",
                                 line=dict(color=GRAY, dash="dash", width=1.5), name="Textbook formula",
                                 hovertemplate="textbook: %{y:.0f} %<extra></extra>")
@@ -547,7 +565,7 @@ a phase change, a removal ceiling) and 3 % measurement noise. The AI only sees t
                 span = R_BOUNDS[[0, 2, 3], 1] - R_BOUNDS[[0, 2, 3], 0]
                 near = np.all(np.abs((camp.X[:, [0, 2, 3]] - ref[[0, 2, 3]]) / span) < 0.25, 1)
                 fig.add_scatter(x=camp.X[:, 1], y=100 * camp.R, mode="markers", name="Experiments",
-                                marker=dict(size=9, color=[INK if n else "#C3C8D1" for n in near], line=dict(color=SURF, width=2)),
+                                marker=dict(size=9, color=[INK if n else "#C9C4B8" for n in near], line=dict(color=SURF, width=2)),
                                 hovertemplate="test: %{x:.2f} % crystals → %{y:.0f} % removed<extra></extra>")
                 need = 100 * (1 - target / max(CD_IN, 1e-9))
                 fig.add_hline(y=need, line=dict(color=INK, width=1))
@@ -607,7 +625,8 @@ with tab_map:
     at = lambda p_: p_[p_.cd_acid <= target].sort_values("cost").iloc[0] if (p_.cd_acid <= target).any() else None
     m_, s_ = at(pm), at(ps)
     if m_ is not None and s_ is not None:
-        c1, c2, c3 = st.columns(3, gap="small")
+        strip = st.container(key="strip_map")
+        c1, c2, c3 = strip.columns(3, gap=None)
         tile(c1, "Cheapest at target, sludge onto the stack", f"{m_.cost:.1f}", "$ per t P2O5", f"Gypsum Cd {m_.cd_pg:.2f} mg/kg",
              "bad" if m_.cd_pg > EU_SOIL_IMPROVER_CD else "ok",
              "Gypsum over the EU limit" if m_.cd_pg > EU_SOIL_IMPROVER_CD else "Gypsum under the EU limit")
@@ -624,7 +643,7 @@ with tab_map:
         for route in ("mix", "segregate"):
             name, color = ROUTE[route]
             d = df[df.route == route]
-            fig.add_scattergl(x=d.cd_acid, y=d.cost, mode="markers", marker=dict(size=3, color=color, opacity=.06),
+            fig.add_scattergl(x=d.cd_acid, y=d.cost, mode="markers", marker=dict(size=3, color=color, opacity=.07),
                               name=f"{name}: all settings", hoverinfo="skip", showlegend=False)
         for route, p_ in (("mix", pm), ("segregate", ps)):
             name, color = ROUTE[route]
@@ -682,12 +701,12 @@ with tab_lab:
             head("Prediction error", "Average error in % points of Cd removed. Lower is better.")
             r = res.sort_values("mae", ascending=False)
             fig = go.Figure(go.Bar(y=r.model, x=r.mae, orientation="h", width=0.55,
-                                   marker_color=[ACC if k == "hybrid" else "#C3C8D1" for k in r.key],
+                                   marker_color=[ACC if k == "hybrid" else "#C9C4B8" for k in r.key],
                                    text=[f"{v:.1f}" for v in r.mae], textposition="outside", cliponaxis=False,
                                    textfont=dict(color=INK), hovertemplate="%{y}: %{x:.2f} points<extra></extra>"))
             fig.update_yaxes(showgrid=False, tickfont=dict(color=INK))
             fig.update_xaxes(title="% points", range=[0, r.mae.max() * 1.2])
-            show(style(fig, 290, legend=False))
+            show(style(fig, 290, legend=False, cat_y=True))
         st.write("")
         with st.container(key="card_cov"):
             head("Can you trust the error bars?", "Share of the 600 test points where the truth falls inside the model’s "
@@ -695,10 +714,10 @@ with tab_lab:
             rows = ""
             for _, rr in res.dropna(subset=["cov"]).iterrows():
                 good = rr["cov"] >= .8
-                rows += (f'<div class="dest"><div class="d"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;'
-                         f'background:{MODEL_STYLE[rr.key][1]};margin-right:8px"></span>{rr.model} · {100 * rr["cov"]:.0f} %</div>'
-                         + ('<span class="chip ok" style="margin:0">✓ Honest</span>' if good else
-                            '<span class="chip bad" style="margin:0">✕ Over-confident</span>') + '</div>')
+                rows += (f'<div class="dest"><div class="d"><span class="sw" style="background:{MODEL_STYLE[rr.key][1]}"></span>'
+                         f'{rr.model} · <span class="mono">{100 * rr["cov"]:.0f} %</span></div>'
+                         + ('<span class="chip ok">✓ Honest</span>' if good else
+                            '<span class="chip bad">✕ Over-confident</span>') + '</div>')
             st.markdown(rows, unsafe_allow_html=True)
     with c2, st.container(key="card_beliefs"):
         head("What each model believes", "Cd removed vs crystals grown at 78 °C, 5 % sulfate, 52 % P2O5.")
@@ -746,7 +765,7 @@ with tab_proof:
             head("How fast each method finds the best setting", "Median of 30 campaigns, Khouribga rock. Gap to the true "
                                                                 "best in $ per t P2O5.")
             fig = go.Figure()
-            names = {"random": ("Random", "#C3C8D1"), "rsm": ("Classic RSM", GRAY),
+            names = {"random": ("Random", "#C9C4B8"), "rsm": ("Classic RSM", GRAY),
                      "gp_bo": ("Pure-ML optimiser", S2), "hybrid": ("Hybrid AI (ours)", ACC)}
             for m, (nm, col) in names.items():
                 runs = [r for r in d["runs"] if r["scenario"] == "static" and r["method"] == m]
