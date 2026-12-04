@@ -1,0 +1,15 @@
+<section id="accuracy" class="foot">
+<p class="eyebrow">Result 1 · accuracy</p>
+<h2>3× more accurate after 10 experiments</h2>
+<p class="body">Average error predicting % of Cd removed (points). Lower is better.</p>
+<div class="bars">
+<div class="bar rise"><span class="name">Textbook formula only</span><div class="track"><div class="fill" style="width:97%"></div></div><span class="val">19.4</span></div>
+<div class="bar rise d1"><span class="name">XGBoost (trees)</span><div class="track"><div class="fill" style="width:68.5%"></div></div><span class="val">13.7</span></div>
+<div class="bar rise d2"><span class="name">Gaussian process alone</span><div class="track"><div class="fill" style="width:42.5%"></div></div><span class="val">8.5</span></div>
+<div class="bar rise d3"><span class="name">Neural network (5 nets)</span><div class="track"><div class="fill" style="width:41.5%"></div></div><span class="val">8.3</span></div>
+<div class="bar us rise d4"><span class="name">Hybrid (ours)</span><div class="track"><div class="fill" style="width:12.5%"></div></div><span class="val">2.5 best</span></div>
+</div>
+<p class="body">With 40 experiments: hybrid 1.3, neural network 2.6, XGBoost 6.6. On conditions never tried, XGBoost’s error stays above 20 points.</p>
+<p class="source">Hidden test plant, 30 seeds, 1,000 test points each. Mean absolute error.</p>
+<aside>First result: accuracy. After 10 experiments, this is the average error in predicting how much cadmium is removed. The textbook formula alone: 19 points. XGBoost, the tree method recent papers use: 13.7. A Gaussian process alone: 8.5. A neural network, five small networks averaged, trained on a normal CPU: 8.3. Our hybrid: 2.5. Three times more accurate. With 40 experiments the hybrid gets to 1.3 points. Why does the neural network lose? It needs thousands of examples. A plant experiment costs a day, so we will never have thousands.</aside>
+</section>

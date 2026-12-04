@@ -1,0 +1,16 @@
+<section id="honesty" class="zone foot">
+<p class="eyebrow">Result 2 · honest error bars</p>
+<h2>It knows when it doesn’t know</h2>
+<p class="body">How often the 90 % error bar contains the truth, on settings never tried. Target: 90 %.</p>
+<div class="bars">
+<div class="bar rise"><span class="name">Neural network</span><div class="track"><div class="fill" style="width:23%"></div></div><span class="val">23 %</span></div>
+<div class="bar rise d1"><span class="name">Hybrid, first version</span><div class="track"><div class="fill" style="width:55%"></div></div><span class="val">55 %</span></div>
+<div class="bar us rise d2"><span class="name">Hybrid + jackknife</span><div class="track"><div class="fill" style="width:92%"></div></div><span class="val">92 % on target</span></div>
+</div>
+<div class="row">
+<div class="card"><h3>The fix</h3><p class="body">Refit the formula once without each experiment. Where the answers disagree, the AI is unsure, so its error bar widens.</p></div>
+<div class="card"><h3>Why it matters</h3><p class="body">The optimiser bets reactor time on these error bars. Over-confident bars send it to the wrong place.</p></div>
+</div>
+<p class="source">10 training experiments, 30 seeds. Inside the explored range the hybrid’s bars cover 95 %.</p>
+<aside>Second result: honesty. Every prediction comes with a 90 percent error bar, so the truth should fall inside 90 percent of the time. On settings it has never tried, the neural network’s bars catch the truth only 23 percent of the time: it is confident and wrong. Our first hybrid did 55 percent, which wasn’t good enough. So we added a jackknife: we refit the formula once without each experiment, and where the answers disagree, the AI widens its error bar. Now it’s 92 percent, on target, with no loss of accuracy. This matters because the optimiser bets reactor time on these error bars.</aside>
+</section>

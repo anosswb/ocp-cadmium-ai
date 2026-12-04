@@ -1,0 +1,12 @@
+<section id="choose">
+<p class="eyebrow">Decide · Bayesian optimisation</p>
+<h2>Which experiment is worth a day of reactor time?</h2>
+<div class="steps">
+<div class="step rise"><p class="num">4,000</p><h3>candidate settings</h3><p class="body">Temperature, crystal dose, sulfate, acid strength, silica, fly ash.</p></div>
+<div class="step rise d1"><p class="num">× 64</p><h3>imagined plants</h3><p class="body">Each is a version of the plant that fits the data so far, drawn from the error bars.</p></div>
+<div class="step rise d2"><p class="num">→ $</p><h3>expected saving</h3><p class="body">Each imagined plant runs through the factory calculator. Only plants that meet the Cd limit count.</p></div>
+<div class="step rise d3"><p class="num">1</p><h3>next experiment</h3><p class="body">The setting with the highest expected saving goes to the reactor.</p></div>
+</div>
+<p class="lede">A setting that <i>might</i> be great but is uncertain is worth testing. One that is surely bad is skipped. That is how it finds the best with few tests.</p>
+<aside>The second AI part decides. For about four thousand possible settings it asks: if I try this, how much cheaper than my current best could it be, while keeping cadmium under the limit? To answer, it imagines 64 versions of the plant, all consistent with the data so far, runs each through the factory calculator, and averages the saving, counting only the versions where the cadmium limit is met. The setting with the biggest expected saving is the next experiment. The error bars matter here: a setting that might be great but is uncertain is worth a test; one that is surely bad is skipped.</aside>
+</section>
