@@ -2,14 +2,22 @@
 
 Run:  streamlit run app/app.py      (works offline, CPU only)
 """
+import os
+# macOS: avoid a hang/crash when two OpenMP copies get loaded (conda + pip wheels)
+os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
 import json, sys, warnings
 from pathlib import Path
 from dataclasses import replace
 
+import streamlit as st
+st.set_page_config(page_title="Cadmium-Fate AI", layout="wide", initial_sidebar_state="expanded")
+_boot = st.empty()
+_boot.info("Loading the models... (the first launch on a new laptop can take up to a minute)")
+
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
-import streamlit as st
 from scipy.stats import qmc
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,7 +29,7 @@ from ocpcd.bo import Campaign, hybrid_proposal, unscale, DIM, true_optimum, run_
 from ocpcd.models import R_MODELS, R_BOUNDS, logit_interval
 
 warnings.filterwarnings("ignore")
-st.set_page_config(page_title="Cadmium-Fate AI", layout="wide", initial_sidebar_state="expanded")
+_boot.empty()
 
 # ------------------------------------------------------------------ look
 CO, INK, SOFT, RED, OK, LINE = "#1240E0", "#0F1424", "#4A5268", "#C62E25", "#0E7A4F", "#D3DAEA"
@@ -410,7 +418,10 @@ def lab(n, seed, kind):
     Xs = np.c_[np.full(100, 78.0), sl, np.full(100, 5.0), np.full(100, 52.0)]
     rows, slices = [], {}
     for name in MODEL_STYLE:
-        m = R_MODELS[name]().fit(Xtr, ytr)
+        try:
+            m = R_MODELS[name]().fit(Xtr, ytr)
+        except Exception:          # e.g. xgboost missing libomp on a Mac: skip that model, keep the demo alive
+            continue
         p = m.predict(Xte); lo, hi = logit_interval(m, Xte)
         cov = float(np.mean((lo <= yte) & (yte <= hi))) if np.any(hi > lo) else None
         rows.append(dict(model=MODEL_STYLE[name][0], key=name, mae=100 * float(np.mean(np.abs(p - yte))), cov=cov))
@@ -442,6 +453,8 @@ with tab_lab:
         fig = go.Figure()
         fig.add_scatter(x=sl, y=100 * tslice, mode="lines", line=dict(color=INK, width=3, dash="dot"), name="hidden real plant")
         for k in ("physics", "nn", "gp", "hybrid"):
+            if k not in slices:
+                continue
             nm, col, dash = MODEL_STYLE[k]
             fig.add_scatter(x=sl, y=100 * slices[k], mode="lines", name=nm,
                             line=dict(color=col, dash=dash, width=4 if k == "hybrid" else 2))
