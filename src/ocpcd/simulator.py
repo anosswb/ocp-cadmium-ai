@@ -102,13 +102,20 @@ class PlantParams:
     hazwaste_cost: float = 250.0   # $/t wet Cd-sludge if segregated
     heat_cost: float = 0.6         # $/(t P2O5 · °C above 60 °C)
     noise: float = 0.0             # relative measurement noise
+    # "model-form" effects that exist in a real plant but NOT in the HK equation.
+    # Only switched on for REAL_PLANT, so the ML models face a genuine structural gap.
+    structural: bool = False
+    kin_tau: float = 3.0           # k(80 °C)·residence time; finite crystallisation kinetics
+    Ea: float = 50e3               # J/mol, activation energy of Cd uptake
+    anh_gain: float = 0.8          # K boost when the solid turns to anhydrite (strong, hot acid)
+    r_max: float = 0.97            # part of the Cd is in complexes that do not co-crystallise
 
 
 DEFAULT = PlantParams()
 
 # A plausible "real plant" whose constants the models do NOT know.
 REAL_PLANT = replace(DEFAULT, K0=1.25, T_opt=86.0, qT=0.55, bS=1.05, bP=0.08,
-                     f_cd_pg=0.14, silica_opt_nominal=4.2, noise=0.03)
+                     f_cd_pg=0.14, silica_opt_nominal=4.2, noise=0.03, structural=True)
 
 
 # ---------------------------------------------------------------- model
@@ -122,8 +129,19 @@ def hk_constant(T, sulfate, p2o5, p: PlantParams):
 
 def cd_removal(T, solids, sulfate, p2o5, p: PlantParams = DEFAULT):
     K = hk_constant(T, sulfate, p2o5, p)
-    ks = K * np.asarray(solids)
-    return ks / (1.0 + ks)
+    if not p.structural:
+        ks = K * np.asarray(solids)
+        return ks / (1.0 + ks)
+    T = np.asarray(T, float)
+    # phase: dihydrate -> anhydrite as acid gets stronger and hotter
+    p_c = 52.0 - 0.10 * (T - 80.0)
+    anh = 1.0 / (1.0 + np.exp(-(np.asarray(p2o5) - p_c) / 0.8))
+    ks = K * (1 + p.anh_gain * anh) * np.asarray(solids)
+    r_eq = ks / (1.0 + ks)
+    # kinetics: Arrhenius-limited approach to equilibrium
+    k_rel = np.exp(p.Ea / 8.314 * (1 / 353.15 - 1 / (T + 273.15)))
+    eta = 1.0 - np.exp(-p.kin_tau * k_rel)
+    return p.r_max * eta * r_eq
 
 
 def chemical_yield(silica_kg, sio2_reactive, p: PlantParams = DEFAULT):
@@ -135,68 +153,78 @@ def chemical_yield(silica_kg, sio2_reactive, p: PlantParams = DEFAULT):
     return float(np.clip(base + bump - over, 60.0, 99.0))
 
 
-def simulate(rock: Rock, c: Controls, p: PlantParams = DEFAULT, rng=None) -> dict:
-    rng = rng or np.random.default_rng()
+def line_balance(rock: Rock, X, R, y, route="mix", p: PlantParams = DEFAULT) -> dict:
+    """Vectorised mass balance + PG composition + cost, given removal R and yield y.
 
-    # 1. reactor
-    y = chemical_yield(c.silica_kg, rock.sio2_reactive, p)
+    X: (n, 6) array of controls in VARS order. R: (n,) fraction. y: (n,) yield %.
+    This is the deterministic "bookkeeping" half of the hybrid model.
+    """
+    X = np.atleast_2d(np.asarray(X, float))
+    T, s, so4, pdec, sil, fa = X.T
+    R, y = np.asarray(R, float), np.asarray(y, float)
+
     m_rock = 1.0 / (rock.p2o5 / 100.0 * y / 100.0)                 # t rock / t P2O5
-    m_pg = m_rock * PG_PER_ROCK + 0.6 * c.flyash_kg / 1000 + c.silica_kg / 1000
-
-    phi = 1.0 - np.exp(-c.flyash_kg / p.add_scale)                  # additive effect 0..1
-    sat = 1.0 - np.exp(-120.0 / p.add_scale)                        # effect at Arhouni dose
+    m_pg = m_rock * PG_PER_ROCK + 0.6 * fa / 1000 + sil / 1000
+    phi = 1.0 - np.exp(-fa / p.add_scale)                          # additive effect 0..1
+    sat = 1.0 - np.exp(-120.0 / p.add_scale)                       # effect at Arhouni dose
     f_cd = p.f_cd_pg * (1 - p.add_cd / sat * phi)
     ef_ra = p.ef_ra * (1 - p.add_ra / sat * phi)
     ef_u = p.ef_u * (1 - p.add_u / sat * phi)
     tf_ree = p.tf_ree * (1 - p.add_ree / sat * phi)
 
-    cd_total = rock.cd * m_rock                                     # g Cd / t P2O5
-    cd_pg_main = cd_total * f_cd                                    # g
-    cd_acid_in = cd_total - cd_pg_main                              # g  == mg/kg P2O5
+    cd_total = rock.cd * m_rock                                    # g Cd / t P2O5
+    cd_pg_main = cd_total * f_cd
+    cd_acid_in = cd_total - cd_pg_main                             # g == mg/kg P2O5
+    cd_removed = cd_acid_in * R
+    cd_acid = cd_acid_in - cd_removed
 
-    # 2. decadmiation
-    R = float(cd_removal(c.T_dec, c.solids_dec, c.sulfate_dec, c.p2o5_dec, p))
-    cd_removed = cd_acid_in * R                                     # g
-    cd_acid_out = cd_acid_in - cd_removed                           # mg/kg P2O5
-
-    m_cpa = 1.0 / (c.p2o5_dec / 100.0)                              # t CPA / t P2O5
-    sludge_dry = c.solids_dec / 100.0 * m_cpa                       # t
+    m_cpa = 1.0 / (pdec / 100.0)
+    sludge_dry = s / 100.0 * m_cpa
     sludge_wet = sludge_dry / (1 - p.cake_liquor)
-    p2o5_loss_dec = ((sludge_wet - sludge_dry) * c.p2o5_dec / 100.0 + 0.01 * sludge_dry)
-    loss_dec_pct = 100.0 * p2o5_loss_dec
+    loss_dec_pct = 100.0 * ((sludge_wet - sludge_dry) * pdec / 100.0 + 0.01 * sludge_dry)
 
-    # 3. phosphogypsum composition
-    if c.route == "mix":
+    if route == "mix":
         cd_pg = (cd_pg_main + cd_removed) / m_pg
-        haz_sludge_t, cd_sludge = 0.0, 0.0
+        haz = np.zeros_like(R); cd_sludge = np.zeros_like(R); cd_to_sludge = np.zeros_like(R)
     else:
         cd_pg = cd_pg_main / m_pg
-        haz_sludge_t = sludge_wet
-        cd_sludge = cd_removed / max(sludge_dry, 1e-9)              # mg/kg dry sludge
-    ra_pg = rock.ra226 * ef_ra
-    u_pg = rock.u238 * ef_u
-    ree_pg = rock.tree * m_rock * tf_ree / m_pg
+        haz = sludge_wet; cd_sludge = cd_removed / np.maximum(sludge_dry, 1e-9); cd_to_sludge = cd_removed
 
-    # 4. economics (illustrative)
-    loss_reactor_pct = 100.0 - y
-    cost = (p.price_p2o5 * (loss_reactor_pct + loss_dec_pct) / 100.0
-            + p.price_flyash * c.flyash_kg / 1000 + p.price_silica * c.silica_kg / 1000
-            + p.hazwaste_cost * haz_sludge_t + p.heat_cost * max(0.0, c.T_dec - 60.0))
+    cost = (p.price_p2o5 * ((100.0 - y) + loss_dec_pct) / 100.0
+            + p.price_flyash * fa / 1000 + p.price_silica * sil / 1000
+            + p.hazwaste_cost * haz + p.heat_cost * np.maximum(0.0, T - 60.0))
 
-    out = dict(
-        yield_pct=y, m_rock=m_rock, m_pg=m_pg,
-        cd_acid_in=cd_acid_in, cd_removal_pct=100 * R, cd_acid=cd_acid_out,
-        sludge_wet_kg=1000 * sludge_wet, p2o5_loss_dec_pct=loss_dec_pct,
-        cd_pg=cd_pg, ra_pg=ra_pg, u_pg=u_pg, ree_pg=ree_pg,
-        cd_sludge_mgkg=cd_sludge, haz_sludge_kg=1000 * haz_sludge_t,
-        cost_usd=cost,
-        cd_to_acid_g=cd_acid_out, cd_to_pg_g=cd_pg * m_pg, cd_to_sludge_g=cd_removed if c.route != "mix" else 0.0,
-    )
+    return dict(yield_pct=y, m_rock=m_rock, m_pg=m_pg, cd_acid_in=cd_acid_in,
+                cd_removal_pct=100 * R, cd_acid=cd_acid, sludge_wet_kg=1000 * sludge_wet,
+                p2o5_loss_dec_pct=loss_dec_pct, cd_pg=cd_pg, ra_pg=rock.ra226 * ef_ra,
+                u_pg=rock.u238 * ef_u, ree_pg=rock.tree * m_rock * tf_ree / m_pg,
+                cd_sludge_mgkg=cd_sludge, haz_sludge_kg=1000 * haz, cost_usd=cost,
+                cd_to_acid_g=cd_acid, cd_to_pg_g=cd_pg * m_pg, cd_to_sludge_g=cd_to_sludge)
+
+
+def simulate(rock: Rock, c: Controls, p: PlantParams = DEFAULT, rng=None) -> dict:
+    """One experiment on plant `p`. Noise (if p.noise>0) hits the measured quantities."""
+    rng = rng or np.random.default_rng()
+    x = np.array([[getattr(c, k) for k in VARS]])
+    R = cd_removal(c.T_dec, c.solids_dec, c.sulfate_dec, c.p2o5_dec, p)
+    y = chemical_yield(c.silica_kg, rock.sio2_reactive, p)
     if p.noise > 0:
-        for k in ("cd_removal_pct", "cd_acid", "cd_pg", "ra_pg", "ree_pg", "yield_pct", "sludge_wet_kg"):
-            out[k] = float(out[k] * (1 + p.noise * rng.standard_normal()))
-        out["cd_removal_pct"] = float(np.clip(out["cd_removal_pct"], 0, 100))
-    return out
+        R = float(np.clip(R * (1 + p.noise * rng.standard_normal()), 0.0, 0.999))
+        y = float(y * (1 + 0.3 * p.noise * rng.standard_normal()))
+    out = line_balance(rock, x, np.atleast_1d(R), np.atleast_1d(y), c.route, p)
+    return {k: float(v[0]) if np.ndim(v) else float(v) for k, v in out.items()}
+
+
+def measure(rock: Rock, X, p: PlantParams, route="segregate", rng=None):
+    """Run a batch of experiments: returns measured removal R and yield y (what a lab sees)."""
+    rng = rng or np.random.default_rng()
+    X = np.atleast_2d(X)
+    R = cd_removal(X[:, 0], X[:, 1], X[:, 2], X[:, 3], p)
+    y = np.array([chemical_yield(a, rock.sio2_reactive, p) for a in X[:, 4]])
+    if p.noise > 0:
+        R = np.clip(R * (1 + p.noise * rng.standard_normal(len(R))), 1e-3, 0.999)
+        y = y * (1 + 0.3 * p.noise * rng.standard_normal(len(y)))
+    return R, y
 
 
 def compliance(out: dict, destination: str, cd_target: float = EU_CD_TARGET_LOW) -> dict:

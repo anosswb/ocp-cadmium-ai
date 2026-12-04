@@ -1,0 +1,159 @@
+{
+  "V1_mahloub": {
+    "calibrated_point": {
+      "published": 64.92,
+      "model": 64.9
+    },
+    "held_out_point": {
+      "published": 94.67,
+      "solids_assumed": ">6 wt% (5.7-7)",
+      "model": {
+        "5.7": 90.24,
+        "6.0": 90.68,
+        "7.0": 91.91
+      },
+      "abs_error_pts_at_6wt": 3.99
+    }
+  },
+  "V2_bounou_LOO": {
+    "Cd": {
+      "mean (no model)": {
+        "rmse": 5.98,
+        "nrmse": 1.12
+      },
+      "linear": {
+        "rmse": 6.75,
+        "nrmse": 1.27
+      },
+      "paper model: full interactions": {
+        "rmse": 47.19,
+        "nrmse": 8.88
+      },
+      "GP (ML)": {
+        "rmse": 8.76,
+        "nrmse": 1.65
+      }
+    },
+    "SO4": {
+      "mean (no model)": {
+        "rmse": 2081.4,
+        "nrmse": 1.12
+      },
+      "linear": {
+        "rmse": 2240.9,
+        "nrmse": 1.21
+      },
+      "paper model: full interactions": {
+        "rmse": 6927.92,
+        "nrmse": 3.74
+      },
+      "GP (ML)": {
+        "rmse": 2974.42,
+        "nrmse": 1.61
+      }
+    },
+    "F": {
+      "mean (no model)": {
+        "rmse": 643.41,
+        "nrmse": 1.12
+      },
+      "linear": {
+        "rmse": 455.4,
+        "nrmse": 0.8
+      },
+      "paper model: full interactions": {
+        "rmse": 2275.33,
+        "nrmse": 3.98
+      },
+      "GP (ML)": {
+        "rmse": 499.65,
+        "nrmse": 0.87
+      }
+    },
+    "Cr": {
+      "mean (no model)": {
+        "rmse": 99.43,
+        "nrmse": 1.12
+      },
+      "linear": {
+        "rmse": 153.33,
+        "nrmse": 1.73
+      },
+      "paper model: full interactions": {
+        "rmse": 25.48,
+        "nrmse": 0.29
+      },
+      "GP (ML)": {
+        "rmse": 100.22,
+        "nrmse": 1.13
+      }
+    },
+    "OM": {
+      "mean (no model)": {
+        "rmse": 31.36,
+        "nrmse": 1.13
+      },
+      "linear": {
+        "rmse": 42.45,
+        "nrmse": 1.52
+      },
+      "paper model: full interactions": {
+        "rmse": 2.83,
+        "nrmse": 0.1
+      },
+      "GP (ML)": {
+        "rmse": 51.87,
+        "nrmse": 1.86
+      }
+    }
+  },
+  "V3_anouar_yield_LOO": {
+    "mean (no model)": {
+      "rmse_pts": 4.11,
+      "mae_pts": 3.68
+    },
+    "quadratic (RSM)": {
+      "rmse_pts": 7.33,
+      "mae_pts": 5.75
+    },
+    "GP (ML)": {
+      "rmse_pts": 4.28,
+      "mae_pts": 3.93
+    },
+    "physics-shaped (hybrid prior)": {
+      "rmse_pts": 4.36,
+      "mae_pts": 3.44
+    }
+  },
+  "V4_arhouni_calibration": {
+    "no additive": {
+      "pg_cd": [
+        1.32,
+        1.32
+      ],
+      "pg_ra": [
+        879,
+        877
+      ],
+      "pg_u": [
+        224,
+        224
+      ]
+    },
+    "fly ash + silica": {
+      "pg_cd": [
+        1.0,
+        0.99
+      ],
+      "pg_ra": [
+        617,
+        614
+      ],
+      "pg_u": [
+        89,
+        90
+      ]
+    },
+    "note": "(published, model). Calibration, not validation."
+  }
+}

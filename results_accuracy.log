@@ -1,0 +1,91 @@
+seed 0 done (3s)
+seed 1 done (6s)
+seed 2 done (9s)
+seed 3 done (12s)
+seed 4 done (15s)
+seed 5 done (18s)
+seed 6 done (21s)
+seed 7 done (24s)
+seed 8 done (27s)
+seed 9 done (31s)
+seed 10 done (34s)
+seed 11 done (37s)
+seed 12 done (41s)
+seed 13 done (44s)
+seed 14 done (47s)
+seed 15 done (51s)
+seed 16 done (54s)
+seed 17 done (58s)
+seed 18 done (61s)
+seed 19 done (64s)
+seed 20 done (68s)
+seed 21 done (71s)
+seed 22 done (74s)
+seed 23 done (78s)
+seed 24 done (81s)
+seed 25 done (85s)
+seed 26 done (88s)
+seed 27 done (91s)
+seed 28 done (130s)
+seed 29 done (215s)
+         test  n   model    mae  mae_sd   rmse      r2  cov90
+extrapolation  6      gp 43.545  18.814 44.773 -37.626  0.463
+extrapolation  6  hybrid 11.575  12.319 13.303  -0.519  0.338
+extrapolation  6 physfit 11.475  12.350 13.209  -0.493    NaN
+extrapolation  6 physics  3.761   0.102  4.885   0.608    NaN
+extrapolation  6     xgb 34.037  12.979 35.324 -19.310    NaN
+extrapolation 10      gp 13.862   9.491 15.422  -1.687  0.972
+extrapolation 10  hybrid  4.133   2.548  4.860   0.794  0.550
+extrapolation 10 physfit  4.102   2.527  4.821   0.796    NaN
+extrapolation 10 physics  3.761   0.102  4.885   0.608    NaN
+extrapolation 10     xgb 30.578  11.338 31.738 -15.526    NaN
+extrapolation 15      gp 11.174   6.864 12.699  -1.059  0.993
+extrapolation 15  hybrid  4.080   2.156  4.832   0.688  0.519
+extrapolation 15 physfit  4.071   2.107  4.812   0.700    NaN
+extrapolation 15 physics  3.761   0.102  4.885   0.608    NaN
+extrapolation 15     xgb 24.298   7.162 25.197  -9.781    NaN
+extrapolation 20      gp  9.848   6.901 11.216  -0.229  0.974
+extrapolation 20  hybrid  3.301   1.854  3.985   0.837  0.633
+extrapolation 20 physfit  3.341   1.835  3.988   0.825    NaN
+extrapolation 20 physics  3.761   0.102  4.885   0.608    NaN
+extrapolation 20     xgb 22.879  10.054 23.759  -8.783    NaN
+extrapolation 30      gp  8.177   5.029  9.554  -0.205  0.998
+extrapolation 30  hybrid  2.862   2.001  3.458   0.913  0.689
+extrapolation 30 physfit  3.047   1.923  3.635   0.896    NaN
+extrapolation 30 physics  3.761   0.102  4.885   0.608    NaN
+extrapolation 30     xgb 20.906   8.381 21.672  -6.674    NaN
+extrapolation 40      gp  7.147   4.250  8.282   0.189  0.979
+extrapolation 40  hybrid  2.274   0.926  2.710   0.913  0.786
+extrapolation 40 physfit  2.538   0.904  2.949   0.899    NaN
+extrapolation 40 physics  3.761   0.102  4.885   0.608    NaN
+extrapolation 40     xgb 20.479   6.578 21.115  -6.230    NaN
+    in_domain  6      gp 15.439   5.555 19.651   0.510  0.513
+    in_domain  6  hybrid  3.950   1.620  5.138   0.963  0.737
+    in_domain  6 physfit  3.930   1.629  5.110   0.965    NaN
+    in_domain  6 physics 19.419   0.527 25.947   0.031    NaN
+    in_domain  6     xgb 18.780   4.670 23.888   0.163    NaN
+    in_domain 10      gp  8.489   4.897 11.185   0.872  0.617
+    in_domain 10  hybrid  2.462   0.953  3.261   0.987  0.869
+    in_domain 10 physfit  2.522   0.921  3.331   0.987    NaN
+    in_domain 10 physics 19.419   0.527 25.947   0.031    NaN
+    in_domain 10     xgb 13.698   2.819 17.648   0.556    NaN
+    in_domain 15      gp  3.972   1.059  5.514   0.956  0.777
+    in_domain 15  hybrid  1.984   0.674  2.653   0.992  0.953
+    in_domain 15 physfit  2.044   0.603  2.694   0.991    NaN
+    in_domain 15 physics 19.419   0.527 25.947   0.031    NaN
+    in_domain 15     xgb 11.053   2.180 14.603   0.705    NaN
+    in_domain 20      gp  3.159   0.929  4.502   0.976  0.788
+    in_domain 20  hybrid  1.625   0.362  2.166   0.994  0.972
+    in_domain 20 physfit  1.695   0.268  2.241   0.993    NaN
+    in_domain 20 physics 19.419   0.527 25.947   0.031    NaN
+    in_domain 20     xgb  9.605   1.503 12.698   0.779    NaN
+    in_domain 30      gp  2.435   0.596  3.526   0.985  0.877
+    in_domain 30  hybrid  1.473   0.386  1.976   0.995  0.977
+    in_domain 30 physfit  1.651   0.236  2.179   0.994    NaN
+    in_domain 30 physics 19.419   0.527 25.947   0.031    NaN
+    in_domain 30     xgb  7.508   1.013  9.958   0.866    NaN
+    in_domain 40      gp  1.967   0.303  2.801   0.988  0.884
+    in_domain 40  hybrid  1.252   0.236  1.704   0.996  0.992
+    in_domain 40 physfit  1.551   0.159  2.057   0.994    NaN
+    in_domain 40 physics 19.419   0.527 25.947   0.031    NaN
+    in_domain 40     xgb  6.601   0.840  8.796   0.900    NaN
