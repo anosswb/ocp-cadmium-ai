@@ -18,7 +18,7 @@ Built for the OCP AI-applications event (23 December 2026).
 | Digital twin (`src/ocpcd/simulator.py`) | Mass balance of Cd, Ra-226, U, REE and P2O5 from rock to acid, gypsum and sludge. Calibrated on Moroccan data. |
 | Hybrid surrogate (`src/ocpcd/models.py`) | Physics equation (Henderson–Kracek co-crystallisation) with refitted constants, plus a Gaussian process on the residual. Gives calibrated uncertainty. |
 | Composite Bayesian optimisation (`src/ocpcd/bo.py`) | Monte Carlo through the known mass balance. Picks the next plant experiment to cut cost while meeting the Cd target. |
-| Demo (`app/app.py`) | Streamlit app with four tabs: line twin, live AI campaign, trade-off map, evidence. |
+| Demo (`app/app.py`) | Streamlit dashboard, five tabs: plant twin (Cd Sankey, cost breakdown, gypsum-use check), live AI optimiser (the AI picks each experiment and explains why), trade-off map, model lab (train all 6 models live), evidence. Scenario and prices editable in the sidebar. Click-by-click guide: `docs/demo_guide.md`. |
 
 ## Results
 

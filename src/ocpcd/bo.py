@@ -122,7 +122,13 @@ def step_gp_bo(camp, rng):
     return C[[np.argmax(ei * pf)]]
 
 
-def step_hybrid(camp, rng, n_mc=64):
+def hybrid_proposal(camp, rng, n_mc=64):
+    """Composite BO step with its reasoning exposed (used by the demo and by step_hybrid).
+
+    Returns dict: x (1, DIM) next experiment, expected_saving ($/t), p_feasible,
+    cost_mu (mean predicted cost at x), cd_mu (mean predicted acid Cd at x),
+    incumbent ($/t), models (mR, mY), n_candidates.
+    """
     pX, pR, pY, pS = camp.prior
     X = np.vstack([pX, camp.X]); Rm = np.concatenate([pR, camp.R]); Ym = np.concatenate([pY, camp.Y])
     sio2 = np.concatenate([pS, np.full(len(camp.X), camp.rock.sio2_reactive)])
@@ -133,13 +139,22 @@ def step_hybrid(camp, rng, n_mc=64):
     muY, sdY = mY.predict(np.c_[C[:, 4], np.full(len(C), camp.rock.sio2_reactive)], return_std=True)
     best = _incumbent(camp)
     eps = rng.standard_normal((n_mc, 2))
-    acq = np.zeros(len(C))
+    acq = np.zeros(len(C)); feas = np.zeros(len(C)); csum = np.zeros(len(C)); cdsum = np.zeros(len(C))
     for e1, e2 in eps:                     # Monte Carlo through the mass balance
         R = 1 / (1 + np.exp(-(muR + e1 * sdR)))
         y = muY + e2 * sdY
         o = line_balance(camp.rock, C, R, y, camp.route, camp.book)
-        acq += np.maximum(best - o["cost_usd"], 0) * (o["cd_acid"] <= camp.target)
-    return C[[np.argmax(acq)]]
+        ok = o["cd_acid"] <= camp.target
+        acq += np.maximum(best - o["cost_usd"], 0) * ok
+        feas += ok; csum += o["cost_usd"]; cdsum += o["cd_acid"]
+    k = int(np.argmax(acq))
+    return dict(x=C[[k]], expected_saving=float(acq[k] / n_mc), p_feasible=float(feas[k] / n_mc),
+                cost_mu=float(csum[k] / n_mc), cd_mu=float(cdsum[k] / n_mc), incumbent=float(best),
+                models=(mR, mY), n_candidates=len(C))
+
+
+def step_hybrid(camp, rng, n_mc=64):
+    return hybrid_proposal(camp, rng, n_mc)["x"]
 
 
 def rsm_recommend(camp):
