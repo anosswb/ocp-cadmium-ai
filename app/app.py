@@ -38,7 +38,7 @@ _boot.empty()
 INK, INK2, INK3 = "#1A1A17", "#55524A", "#6B675D"           # primary / secondary / tertiary text (all >= 4.5:1 on chalk)
 PLANE, SURF, LINE, GRID, AXIS = "#F1EFE9", "#FBFAF7", "#D9D5CB", "#ECE9E2", "#BDB8AC"
 ACC = "#D9480F"                                             # cadmium orange = "ours" in every chart
-CDY = "#F2B200"                                             # cadmium yellow = UI marker (selection, next run)
+CDY = "#F2B200"                                             # cadmium yellow = only the selected-tab underline
 S2, S3, S4, S5, GRAY = "#1F6FB2", "#2A9D57", "#B07D00", "#7A4FB0", "#8F8A7E"   # validated categorical slots
 OK_T, OK_BG, BAD_T, BAD_BG = "#1E6B2E", "#E6EFE2", "#A3221A", "#F6E4DF"        # status (reserved)
 FONT = "'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif"
@@ -130,7 +130,7 @@ p, li {{text-wrap:pretty}}
 .callout.bad {{background:#F7E8E4; border-color:#C23B2E; color:#4E150F}}
 .callout.ok {{background:#E9F1E6; border-color:#2E8B3E; color:#163A1C}}
 .callout.info {{background:{SURF}; border-color:{INK}; color:{INK}; box-shadow:inset 0 0 0 1px {LINE}}}
-.callout.warn {{background:#FBF1D4; border-color:{CDY}; color:#433100}}
+.callout.warn {{background:{SURF}; border-color:{INK}; color:{INK}; box-shadow:inset 0 0 0 1px {LINE}}}
 
 /* ---- list rows with a status chip */
 .dest {{display:grid; grid-template-columns:1fr auto; gap:2px 12px; align-items:center; padding:10px 0; border-top:1px solid {GRID}}}
@@ -141,7 +141,7 @@ p, li {{text-wrap:pretty}}
 
 /* ---- the run ticket: the AI's next experiment, written like a lab work order */
 .ticket {{border:1px solid {INK}; border-radius:4px; background:{SURF}; overflow:hidden}}
-.ticket .th {{display:flex; justify-content:space-between; align-items:center; background:{CDY}; color:{INK}; padding:9px 16px;
+.ticket .th {{display:flex; min-height:40px; justify-content:space-between; align-items:center; background:{INK}; color:#fff; padding:9px 16px;
              font-family:{MONO}; font-size:.82rem; font-weight:600; letter-spacing:.03em}}
 .ticket .grid {{display:grid; grid-template-columns:repeat(3,1fr)}}
 .ticket .grid > div {{padding:11px 16px; border-top:1px solid {LINE}}}
@@ -163,7 +163,7 @@ p, li {{text-wrap:pretty}}
 .steps > div {{padding:14px 20px 4px 0; font-size:.9rem; color:{INK2}}}
 .steps > div + div {{padding-left:20px; border-left:1px solid {LINE}}}
 .steps b {{display:block; color:{INK}; font-weight:600; margin-bottom:3px}}
-.steps b em {{font-family:{MONO}; font-style:normal; color:{ACC}; margin-right:8px}}
+.steps b em {{font-family:{MONO}; font-style:normal; color:{INK2}; margin-right:8px}}
 
 /* ---- buttons: ink primary, hairline secondary, 44px targets */
 button[data-testid="stBaseButton-primary"] {{background:{INK} !important; color:#fff !important; border:1px solid {INK} !important;
@@ -179,6 +179,20 @@ button[data-testid^="stBaseButton"]:active, button[data-testid="stPopoverButton"
 button[data-testid^="stBaseButton"]:disabled {{opacity:.4; transform:none !important}}
 button:focus-visible, [role="tab"]:focus-visible, [role="slider"]:focus-visible {{outline:2px solid {INK} !important; outline-offset:2px}}
 
+/* ---- one control height everywhere: 44 px */
+[data-testid="stSelectbox"] > div:last-child, [data-testid="stSelectbox"] > div:last-child > div {{height:44px !important}}
+[data-testid="stSelectbox"] > div:last-child input, [data-testid="stSelectbox"] > div:last-child button {{height:42px !important}}
+[data-testid="stButtonGroup"] > div:last-child {{margin-top:3px !important}}
+[data-testid="stButtonGroup"] {{transform:translateY(-3px)}}
+[data-testid="stNumberInputContainer"], [data-testid="stNumberInput"] [data-baseweb="input"] {{height:44px}}
+[data-testid="stNumberInput"] button {{height:42px}}
+/* a read-only value laid out like a widget: label row + 44 px value row */
+.field {{padding-bottom:16px}}
+.field .fl {{font-size:.8rem; font-weight:500; color:{INK2}; height:24px; line-height:24px; margin-bottom:4px}}
+.field .fv {{height:44px; display:flex; align-items:center; gap:14px; white-space:nowrap; overflow:hidden;
+            font-size:.88rem; color:{INK2}; border-left:1px solid {LINE}; padding-left:14px}}
+.field .fv b {{font-family:{MONO}; font-weight:500; color:{INK}}}
+
 /* ---- segmented controls: hairline frame, ink when selected */
 [data-testid="stButtonGroup"] > div:last-child {{background:{SURF}; border:1px solid {AXIS}; padding:3px; border-radius:4px; gap:2px; width:fit-content}}
 [data-testid="stButtonGroup"] button[aria-checked] {{border:none !important; background:transparent !important; color:{INK2} !important;
@@ -191,14 +205,23 @@ button:focus-visible, [role="tab"]:focus-visible, [role="slider"]:focus-visible 
 [data-testid="stSlider"] [style*="relative"] > div:first-child {{height:4px !important; border-radius:0 !important}}
 [data-testid="stSlider"] div[style*="translate(-50%, -50%)"] {{width:12px !important; height:22px !important; background:{INK} !important;
         border:2px solid {SURF} !important; border-radius:2px !important; box-shadow:0 0 0 1px {INK} !important; transition:box-shadow .15s}}
-[data-testid="stSlider"] div[style*="translate(-50%, -50%)"]:hover {{box-shadow:0 0 0 1px {INK}, 0 0 0 5px rgba(242,178,0,.45) !important}}
+[data-testid="stSlider"] div[style*="translate(-50%, -50%)"]:hover {{box-shadow:0 0 0 1px {INK}, 0 0 0 5px rgba(26,26,23,.12) !important}}
 [data-testid="stSliderThumbValue"] {{width:max-content !important; left:50% !important; transform:translateX(-50%) !important; top:-28px !important;
         background:transparent}}
 [data-testid="stSliderThumbValue"] p {{white-space:nowrap !important; font-family:{MONO}; font-variant-numeric:tabular-nums; font-weight:600;
         margin:0; color:{INK} !important; font-size:.8rem !important}}
 [data-testid="stSliderTickBar"] p {{font-family:{MONO}; font-size:.72rem !important; color:{INK3} !important}}
 [data-testid="stSlider"] [role="group"] {{padding-top:22px}}
-[class*="st-key-card_controls"] {{padding:18px 36px 16px !important}}
+[class*="st-key-card_controls"] {{padding:18px 24px 16px !important}}
+[class*="st-key-card_controls"] [data-testid="stSlider"] [data-testid="stWidgetLabel"],
+[class*="st-key-card_controls"] [data-testid="stSlider"] [data-testid="stWidgetLabel"] * {{width:100%}}
+[class*="st-key-card_controls"] [data-testid="stSlider"] [data-testid="stWidgetLabel"] p {{display:flex; justify-content:space-between;
+        align-items:baseline; font-size:.88rem !important; color:{INK} !important}}
+[class*="st-key-card_controls"] [data-testid="stSlider"] [data-testid="stWidgetLabel"] code {{width:auto; background:none; padding:0;
+        font-family:{MONO}; font-size:.88rem; font-weight:600; color:{INK}}}
+[class*="st-key-card_controls"] [data-testid="stSliderThumbValue"] {{visibility:hidden}}
+[class*="st-key-card_controls"] [data-testid="stSlider"]:active [data-testid="stSliderThumbValue"] {{visibility:visible}}
+[class*="st-key-card_controls"] [data-testid="stSlider"] [role="group"] {{padding-top:4px; margin:0 -6px; width:calc(100% + 12px)}}
 [data-testid="stExpander"] details {{border-radius:6px; background:{SURF}; border-color:{LINE}}}
 [data-testid="stDataFrame"] {{font-variant-numeric:tabular-nums}}
 [data-testid="stMarkdownContainer"] p.note {{color:{INK2}; font-size:.86rem !important; line-height:1.5; max-width:120ch}}
@@ -260,7 +283,7 @@ def cost_parts(o, ctl, p):
 TOP = st.empty()
 
 with st.container(key="bar_scenario"):
-    c1, c2, c3, c4, c5 = st.columns([1.25, 1.7, 0.55, 0.6, 1.3], vertical_alignment="bottom")
+    c1, c2, c3, c4, c5 = st.columns([1.2, 1.65, 0.55, 0.6, 1.45], vertical_alignment="bottom")
     preset = c1.selectbox("Phosphate rock", ["Khouribga (published data)", "New ore: high Cd, low silica", "Custom rock"])
     target = c2.segmented_control("Acid Cd target, mg Cd per kg P2O5", [20, 30, 40, 60], default=20,
                                   format_func=lambda v: {20: "20 · OCP low-Cd", 60: "60 · EU today"}.get(v, str(v)),
@@ -282,10 +305,9 @@ with st.container(key="bar_scenario"):
                     heat_cost=st.number_input("Heating ($ per t P2O5 per °C above 60)", 0.0, 3.0, 0.6, 0.1),
                     price_silica=st.number_input("Silica ($ per t)", 0.0, 500.0, 150.0, 10.0),
                     price_flyash=st.number_input("Fly ash ($ per t)", 0.0, 200.0, 20.0, 5.0))
-    c5.markdown(f'<p class="note" style="margin:0 0 10px">Rock · <span style="white-space:nowrap">Cd <span class="mono">{rock.cd:g}</span> mg/kg</span> · '
-                f'<span style="white-space:nowrap">SiO2 <span class="mono">{rock.sio2_reactive:g}</span> %</span> · '
-                f'<span style="white-space:nowrap">Ra-226 <span class="mono">{rock.ra226:g}</span> Bq/kg</span></p>',
-                unsafe_allow_html=True)
+    c5.markdown(f'<div class="field"><div class="fl">Rock analysis</div><div class="fv">'
+                f'<span>Cd <b>{rock.cd:g}</b> mg/kg</span><span>SiO2 <b>{rock.sio2_reactive:g}</b> %</span>'
+                f'<span>Ra-226 <b>{rock.ra226:g}</b> Bq/kg</span></div></div>', unsafe_allow_html=True)
 
 BOOK = replace(DEFAULT, **econ)            # what the AI knows: literature model + prices
 PLANT = replace(REAL_PLANT, **econ)        # hidden "real plant" for the live campaign
@@ -315,7 +337,9 @@ with tab_twin:
     left, right = st.columns([1, 2.6], gap="small")
     with left, st.container(key="card_controls"):
         head("Operating point", "Starts at UM6P’s published optimum (Mahloub 2026).")
-        ctl = {k: st.slider(LABELS[k], float(BOUNDS[k][0]), float(BOUNDS[k][1]), float(getattr(Controls(), k)),
+        # the value sits at the right end of the label line (aligned with the track), not floating over the thumb
+        ctl = {k: st.slider(f"{LABELS[k]} `{FMT[k] % st.session_state.get(f'tw_{k}', float(getattr(Controls(), k)))}`",
+                            float(BOUNDS[k][0]), float(BOUNDS[k][1]), float(getattr(Controls(), k)),
                             step=round((BOUNDS[k][1] - BOUNDS[k][0]) / 100, 3), format=FMT[k], key=f"tw_{k}") for k in VARS}
         route = st.segmented_control("Where the Cd sludge goes", ["mix", "segregate"], default="mix", key="tw_route",
                                      format_func=lambda r: "Onto the stack" if r == "mix" else "Kept separate") or "mix"
@@ -687,8 +711,9 @@ def lab(n, seed, kind):
 
 with tab_lab:
     with st.container(key="bar_lab"):
-        l1, l2, l3 = st.columns([2, 0.6, 1.6], vertical_alignment="bottom")
-        n_tr = l1.slider("Training experiments given to every model", 6, 40, 10)
+        l1, l2, l3 = st.columns([1.7, 0.6, 1.6], vertical_alignment="bottom")
+        n_tr = l1.segmented_control("Training experiments given to every model", [6, 10, 15, 20, 30, 40], default=10,
+                                    key="lab_n") or 10
         lab_seed = int(l2.number_input("Seed", 0, 999, 3, key="lab_seed"))
         test_kind = l3.segmented_control("Test on 600 unseen points", ["same", "new"], default="same", key="lab_kind",
                                          format_func=lambda k: "Same range" if k == "same" else "Conditions never tried") or "same"
