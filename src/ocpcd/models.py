@@ -13,6 +13,7 @@ Models compared:
   physfit  - same equations, constants refitted on the data (grey box)
   gp       - Gaussian process on raw inputs (black box)
   xgb      - gradient-boosted trees on raw inputs (black box)
+  nn       - neural network: ensemble of 5 small MLPs (black box, CPU)
   hybrid   - physfit + GP on the residual (logit space for R)
 """
 from __future__ import annotations
@@ -101,6 +102,33 @@ class XGBR:
         return (m, np.full_like(m, np.nan)) if return_std else m
 
 
+class NNR:
+    """Neural-network baseline: 5 small MLPs (2 x 32 neurons) in logit space.
+
+    Each net starts from different random weights; the spread of the 5 answers
+    is the uncertainty ("deep ensemble"). Runs on CPU in well under a second.
+    """
+    n_members = 5
+
+    def fit(self, X, r):
+        from sklearn.neural_network import MLPRegressor
+        Xs, z = _scale(X, R_BOUNDS), logit(np.clip(r, EPS, 1 - EPS))
+        self.mu_z, self.sd_z = z.mean(), z.std() + 1e-6
+        self.nets = [MLPRegressor(hidden_layer_sizes=(32, 32), activation="tanh", alpha=1e-3, solver="lbfgs",
+                                  max_iter=500, random_state=k).fit(Xs, (z - self.mu_z) / self.sd_z)
+                     for k in range(self.n_members)]
+        return self
+
+    def _latent(self, X):
+        Xs = _scale(X, R_BOUNDS)
+        P = np.array([n.predict(Xs) for n in self.nets]) * self.sd_z + self.mu_z
+        return P.mean(0), P.std(0)
+
+    def predict(self, X, return_std=False):
+        mu, sd = self._latent(X)
+        return _logit_out(mu, sd, return_std)
+
+
 class HybridR:
     """Refitted physics + zero-mean GP on the logit residual.
 
@@ -148,7 +176,7 @@ def _logit_out(mu, sd, return_std):
 
 def logit_interval(model, X, z=1.645):
     """90 % interval in original units (asymmetric, exact through the logit)."""
-    if isinstance(model, HybridR):
+    if isinstance(model, (HybridR, NNR)):
         mu, sd = model._latent(X)
     elif isinstance(model, GPR):
         mu, sd = model.gp.predict(_scale(X, R_BOUNDS), return_std=True)
@@ -163,6 +191,7 @@ R_MODELS = {
     "physfit": lambda: PhysicsR(learn=True),
     "gp": GPR,
     "xgb": XGBR,
+    "nn": NNR,
     "hybrid": HybridR,
 }
 

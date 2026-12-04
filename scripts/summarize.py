@@ -62,8 +62,8 @@ def bo():
 def accuracy():
     a = pd.read_csv(RES / "accuracy_summary.csv")
     names = {"physics": "Literature physics (no learning)", "physfit": "Physics, refitted", "gp": "Gaussian process",
-             "xgb": "XGBoost", "hybrid": "Hybrid (ours)"}
-    cols = {"physics": "#95a5a6", "physfit": "#7fb3d5", "gp": "#f39c12", "xgb": "#bdc3c7", "hybrid": "#1a9850"}
+             "xgb": "XGBoost", "nn": "Neural network (5-net ensemble)", "hybrid": "Hybrid (ours)"}
+    cols = {"physics": "#95a5a6", "physfit": "#7fb3d5", "gp": "#f39c12", "xgb": "#bdc3c7", "nn": "#8e44ad", "hybrid": "#1a9850"}
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.2), sharey=True)
     for ax, test, title in zip(axes, ["in_domain", "extrapolation"], ["Inside explored region", "Conditions never tried"]):
         for m in names:
@@ -72,11 +72,11 @@ def accuracy():
         ax.set_title(title); ax.set_xlabel("training experiments"); ax.set_yscale("log")
     axes[0].set_ylabel("MAE of Cd removal (% points), 30 seeds")
     h, l = axes[0].get_legend_handles_labels()
-    fig.legend(h, l, loc="lower center", ncol=5, frameon=False, fontsize=9)
+    fig.legend(h, l, loc="lower center", ncol=6, frameon=False, fontsize=9)
     fig.tight_layout(rect=(0, 0.08, 1, 1)); fig.savefig(FIG / "accuracy.png", dpi=200); plt.close(fig)
     tab = a.pivot_table(index=["test", "model"], columns="n", values="mae").round(2)
     (RES / "accuracy_table.md").write_text(tab.to_markdown())
-    cov = a[a.model.isin(["gp", "hybrid"])].pivot_table(index=["test", "model"], columns="n", values="cov90").round(2)
+    cov = a[a.model.isin(["gp", "nn", "hybrid"])].pivot_table(index=["test", "model"], columns="n", values="cov90").round(2)
     (RES / "coverage_table.md").write_text(cov.to_markdown())
     r2 = a.pivot_table(index=["test", "model"], columns="n", values="r2").round(3)
     (RES / "r2_table.md").write_text(r2.to_markdown())
@@ -85,5 +85,7 @@ def accuracy():
 
 if __name__ == "__main__":
     accuracy()
+    if "--acc-only" in sys.argv:
+        sys.exit()
     if (RES / "bo_raw.json").exists():
         bo()
