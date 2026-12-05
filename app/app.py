@@ -53,8 +53,8 @@ LABELS = {"T_dec": "Temperature", "solids_dec": "Crystals grown", "sulfate_dec":
           "p2o5_dec": "Acid strength", "silica_kg": "Silica added", "flyash_kg": "Fly ash added"}
 UNITS = {"T_dec": "°C", "solids_dec": "wt %", "sulfate_dec": "wt %", "p2o5_dec": "wt % P2O5",
          "silica_kg": "kg/t P2O5", "flyash_kg": "kg/t P2O5"}
-FMT = {"T_dec": "%.0f °C", "solids_dec": "%.2f %%", "sulfate_dec": "%.1f %%", "p2o5_dec": "%.1f %%",
-       "silica_kg": "%.1f kg/t", "flyash_kg": "%.1f kg/t"}
+FMT = {"T_dec": "%.2f °C", "solids_dec": "%.2f %%", "sulfate_dec": "%.2f %%", "p2o5_dec": "%.2f %%",
+       "silica_kg": "%.2f kg/t", "flyash_kg": "%.2f kg/t"}
 SHORT = {"T_dec": "T °C", "solids_dec": "crystals %", "sulfate_dec": "sulfate %", "p2o5_dec": "P2O5 %",
          "silica_kg": "silica kg/t", "flyash_kg": "fly ash kg/t"}
 
@@ -446,7 +446,7 @@ with tab_twin:
         # the value sits at the right end of the label line (aligned with the track), not floating over the thumb
         ctl = {k: st.slider(f"{LABELS[k]} `{FMT[k] % st.session_state.get(f'tw_{k}', float(getattr(Controls(), k)))}`",
                             float(BOUNDS[k][0]), float(BOUNDS[k][1]), float(getattr(Controls(), k)),
-                            step=round((BOUNDS[k][1] - BOUNDS[k][0]) / 100, 3), format=FMT[k], key=f"tw_{k}") for k in VARS}
+                            step=0.01, format=FMT[k], key=f"tw_{k}") for k in VARS}
         route = st.segmented_control("Where the Cd sludge goes", ["mix", "segregate"], default="mix", key="tw_route",
                                      format_func=lambda r: "Onto the stack" if r == "mix" else "Kept separate") or "mix"
         model = st.segmented_control("Show the result on", ["book", "real"], default="book", key="tw_model",
