@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 2: seed, Model lab, Evidence</title>
+<meta name="description" content="What the seed means, and how to read the Model lab and Evidence tabs, one part at a time, with a question after each part.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE a patient teacher: one idea, one example, one question; plain words
+   IDEA a lesson you unlock part by part, by answering
+   PICTURE each part has one drawing: the plant route, a 100 g cadmium count, a dial
+   COLOUR chalk, ink, cadmium orange for cadmium; green/red only for right/wrong
+   TYPE IBM Plex Sans for words, Plex Mono for numbers
+   LAYOUT progress rail on top, one part card, question at the bottom of the card */
+:root{color-scheme:light dark;
+--bg:light-dark(#F1EFE9,#151412);--surf:light-dark(#FBFAF7,#1D1C19);--ink:light-dark(#1A1A17,#ECEAE4);
+--ink2:light-dark(#55524A,#B9B5AB);--ink3:light-dark(#6B675D,#9D998F);--line:light-dark(#D9D5CB,#35332E);
+--acc:light-dark(#D9480F,#F0703C);--accbg:light-dark(#FBE9DF,#3A2418);--blue:light-dark(#1F6FB2,#6AA8DE);
+--ok:light-dark(#1E6B2E,#7CC38A);--okbg:light-dark(#E4F0E6,#1C2E20);--bad:light-dark(#A3221A,#F08A80);--badbg:light-dark(#F7E1DE,#3A1E1B)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17.5px/1.65 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.top{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(4vw,14px)}
+.top .in{max-width:860px;margin:0 auto;display:flex;align-items:center;gap:16px}
+.top b{flex:none;font-size:16px}
+.rail{display:flex;gap:6px;flex:1;overflow-x:auto;scrollbar-width:none;padding:4px 2px}
+.dot{flex:none;min-width:44px;height:44px;border-radius:6px;border:1.5px solid var(--line);background:var(--surf);color:var(--ink3);font:600 15px "IBM Plex Mono",monospace;cursor:pointer;transition:background .2s,border-color .2s}
+.dot[disabled]{cursor:not-allowed;opacity:.55}
+.dot.done{border-color:var(--ok);color:var(--ok)}
+.dot.cur{background:var(--ink);border-color:var(--ink);color:var(--bg);opacity:1}
+button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{max-width:860px;margin:0 auto;padding:28px max(4vw,14px) 80px}
+.kick{font:600 14px "IBM Plex Mono",monospace;color:var(--acc);margin-bottom:4px}
+h1{font-size:clamp(30px,4.4vw,44px);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+h2{font-size:22px;line-height:1.25;margin:30px 0 8px}
+p{margin:0 0 14px}
+.lead{font-size:19px;color:var(--ink2)}
+.m{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cd{color:var(--acc);font-weight:600}
+ul{margin:0 0 14px;padding-left:22px}li{margin-bottom:6px}
+.like{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start;background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin:16px 0}
+.like .ic{width:40px;height:40px;border-radius:8px;background:var(--accbg);display:grid;place-items:center;font-size:22px}
+.like p{margin:0}.like b{display:block;font-size:14px;color:var(--ink2);margin-bottom:2px}
+.pic{background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:18px;margin:18px 0}
+.pic .cap{font-size:14.5px;color:var(--ink2);margin:12px 0 0}
+/* route */
+.route{display:grid;gap:10px}
+.box{border:1.5px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--bg)}
+.box b{display:block}.box span{font-size:14.5px;color:var(--ink2)}
+.box.hot{border-color:var(--acc);background:var(--accbg)}
+.arrow{font:600 14px "IBM Plex Mono",monospace;color:var(--ink3);padding-left:14px;border-left:2px solid var(--ink);margin-left:16px;line-height:1.3;padding-top:2px;padding-bottom:2px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.box.waste{border-style:dashed;border-color:var(--ink3)}
+/* bars */
+.bar{display:flex;height:38px;border-radius:5px;overflow:hidden;gap:2px;margin:8px 0 4px}
+.bar i{display:flex;align-items:center;justify-content:center;font:600 13.5px "IBM Plex Mono",monospace;color:#fff;font-style:normal;white-space:nowrap;overflow:hidden}
+.a{background:var(--blue)}.g{background:#8F8A7E}.s{background:var(--acc)}
+.keys{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--ink2)}
+.keys span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.blabel{font-size:15px;font-weight:600;margin-top:12px}
+/* knob card */
+.knob{border:1px solid var(--line);border-radius:8px;background:var(--surf);padding:16px 18px;margin:14px 0}
+.knob h3{margin:0 0 4px;font-size:19px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.knob h3 .m{font-size:14px;color:var(--ink3);font-weight:500}
+.knob .where{font-size:13.5px;font-weight:600;color:var(--acc);margin-bottom:6px}
+.ud{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:8px}
+.ud div{border-top:1px solid var(--line);padding-top:8px;font-size:15.5px;color:var(--ink2)}
+.ud b{display:block;color:var(--ink);font-size:14px}
+.curve{width:100%;height:auto;display:block}
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13.5px;color:var(--ink2)}
+td.m{text-align:right}
+.chip{display:inline-block;font-size:13.5px;font-weight:600;padding:1px 8px;border-radius:4px;white-space:nowrap}
+.chip.ok{background:var(--okbg);color:var(--ok)}.chip.bad{background:var(--badbg);color:var(--bad)}
+.remember{border-left:3px solid var(--ink);padding:4px 0 4px 18px;margin:26px 0}
+.remember h2{margin-top:0}
+.remember ol{margin:0;padding-left:20px}
+/* question */
+.quiz{margin-top:30px;border:1.5px solid var(--ink);border-radius:10px;padding:20px;background:var(--surf)}
+.quiz .qn{font:600 14px "IBM Plex Mono",monospace;color:var(--ink3)}
+.quiz h2{margin:4px 0 14px}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;min-height:52px;padding:12px 16px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:500 16.5px/1.45 "IBM Plex Sans",sans-serif;cursor:pointer;transition:border-color .15s,background .15s,transform .1s}
+.opt:hover:not([disabled]){border-color:var(--ink)}
+.opt:active:not([disabled]){transform:translateY(1px)}
+.opt[disabled]{cursor:default}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.fb{margin-top:14px;padding:14px 16px;border-radius:8px;display:none}
+.fb.show{display:block}
+.fb.ok{background:var(--okbg)}.fb.no{background:var(--badbg)}
+.fb b{display:block;margin-bottom:2px}
+.fb p{margin:0}
+.nav{display:flex;justify-content:space-between;gap:12px;margin-top:22px;flex-wrap:wrap}
+.btn{min-height:48px;padding:0 20px;border-radius:8px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);font:600 16px "IBM Plex Sans",sans-serif;cursor:pointer;transition:transform .1s,opacity .2s}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn[disabled]{opacity:.35;cursor:not-allowed}
+.hint{font-size:14.5px;color:var(--ink3);align-self:center}
+.pitch{font-size:19px;line-height:1.7;background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:20px 22px}
+.score{font:600 40px "IBM Plex Mono",monospace;letter-spacing:-.02em}
+@media (max-width:640px){.split,.ud{grid-template-columns:minmax(0,1fr)}.top b{display:none}body{font-size:17px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in"><b>Lesson 2</b><nav class="rail" id="rail" aria-label="Lesson parts"></nav></div></header>
+<main id="main" aria-live="polite"></main>
+<script>
+const PARTS = [
+{kick:"Part 1 of 8", title:"What does “Seed” mean?",
+body:`<p class="lead">You see a box called <b>Seed</b> in two places: the AI optimiser (default 7) and the Model lab (default 3). It is just a number that fixes the “luck”.</p>
+<h2>Where luck comes in</h2>
+<p>Some things in the app are random, like in real life:</p>
+<ul><li><b>The first tests.</b> The AI starts a campaign with 6 spread-out tests before it begins choosing. Exactly which 6 is a random draw.</li>
+<li><b>Test noise.</b> Every plant measurement is a little off (about 3 %), like a real lab. Which way it is off is random.</li>
+<li><b>In the Model lab:</b> which training experiments each model gets to learn from.</li></ul>
+<h2>The seed fixes that luck</h2>
+<p>A computer can’t truly roll dice. It uses a recipe that makes numbers that look random, and the seed is where the recipe starts. <b>Same seed = exactly the same “random” draws = exactly the same result.</b> Different seed = a different draw.</p>
+<div class="like"><div class="ic">🃏</div><div><b>Like shuffling cards with a code</b><p>Imagine a deck that you shuffle by typing a code. Type 7, you always get the same order of cards. Type 8, a different order. The seed is that code.</p></div></div>
+<h2>Why it is useful</h2>
+<ul><li><b>For the demo:</b> keep seed 7. You know exactly what will happen on stage, every time.</li>
+<li><b>For proof:</b> try other seeds. If the AI wins with seed 7 <i>and</i> 8, 9, 10…, it isn’t luck. That’s why the Evidence tab repeats everything 30 times.</li></ul>`,
+pic:`<table><thead><tr><th>You type</th><th>What happens</th></tr></thead><tbody>
+<tr><td class="m" style="text-align:left">Seed 7, then 7 again</td><td>Same 6 start tests, same noise, same final result</td></tr>
+<tr><td class="m" style="text-align:left">Seed 7, then 8</td><td>Different start tests and noise. The result changes a little.</td></tr>
+<tr><td class="m" style="text-align:left">Seeds 1 to 30</td><td>30 different “lucks”. The middle result is the fair one.</td></tr></tbody></table>
+<p class="cap">Change the seed and press <b>New campaign</b> to see a different run.</p>`,
+remember:["The seed is a number that fixes the app’s random luck.","Same seed, same result: perfect for a demo you can repeat.","Trying many seeds shows the result isn’t luck."],
+q:{text:"You run the AI with seed 7 and it finds 101.6 $/t. Your friend types seed 7 on their laptop, same rock, same target. What do they get?",
+opts:[["The same result, 101.6 $/t",true,"Yes. Same seed means the same start tests and the same noise, so the same campaign, step by step."],
+["A different result, because it’s random",false,"No. The seed makes the “random” part repeatable. Same seed, same everything."],
+["It depends on how fast their laptop is",false,"No. Speed changes how long it takes, not the answer. The seed fixes the answer."]]}},
+
+{kick:"Part 2 of 8", title:"What is a “model”?",
+body:`<p class="lead">Before the two tabs, one word: <b>model</b>.</p>
+<p>A model is a <b>guesser</b>. You give it the knob settings (temperature, crystals, sulfate, acid strength), and it guesses how much of the cadmium the cleaning step will remove.</p>
+<div class="like"><div class="ic">🌦️</div><div><b>Like a weather forecast</b><p>The forecast looks at today’s data and guesses tomorrow. A good forecast is usually close, and also tells you how sure it is: “70 % chance of rain”.</p></div></div>
+<h2>Why the AI needs a model</h2>
+<p>A plant test is slow and expensive (about 20,000 $ each in our example). You can’t test thousands of settings. So the AI:</p>
+<ol><li>runs a few real tests,</li><li>trains its model on them,</li><li>asks the model: “which setting looks cheapest and still meets the target?”,</li><li>tests that one for real, learns, and repeats.</li></ol>
+<p>So a <b>good model = fewer tests</b>. A bad model sends the plant on useless tests. The Model lab is where you compare models.</p>
+<h2>A good model needs two things</h2>
+<ul><li><b>Small errors:</b> its guesses are close to the truth.</li>
+<li><b>Honest confidence:</b> when it says “I’m sure”, it’s right; when it’s unsure, it says so. The AI uses this to decide where testing is worth it.</li></ul>`,
+pic:`<div class="route" role="img" aria-label="Loop: test on the plant, train the model, ask the model for the best next setting, test again">
+<div class="box"><b>1 · Test a setting on the plant</b><span>Measure how much cadmium was removed</span></div>
+<div class="arrow">add the result</div>
+<div class="box"><b>2 · Train the model</b><span>It updates its guesses</span></div>
+<div class="arrow">ask it</div>
+<div class="box hot"><b>3 · Model suggests the next setting</b><span>Cheapest that meets the target, or where it’s most unsure</span></div>
+<div class="arrow">back to step 1</div></div>
+<p class="cap">The AI loop. The model is the brain in the middle.</p>`,
+remember:["A model guesses the cadmium removed from the knob settings.","The AI uses it to pick the next test, so a better model means fewer tests.","Good model = small errors + honest confidence."],
+q:{text:"Why doesn’t the AI just test every possible setting on the plant?",
+opts:[["Because each plant test is slow and expensive, so a model guesses which few are worth testing",true,"Right. A model lets the AI skip the thousands of useless tests and spend money only on promising ones."],
+["Because the plant doesn’t allow tests",false,"No. Tests are allowed, just expensive and slow (about 20,000 $ each in our example)."],
+["Because the textbook already knows the answer",false,"No. Lesson 1, Part 8: the real plant doesn’t follow the textbook exactly. That’s why tests are needed."]]}},
+
+{kick:"Part 3 of 8", title:"Meet the six models",
+body:`<p class="lead">The Model lab puts six guessers side by side. Each one learns from the same few tests, then sits the same exam.</p>
+<div class="knob"><h3>Textbook formula</h3><div class="where">Pure physics · doesn’t learn</div><p>The published equation, as it is. Never looks at the plant’s data. Like a cookbook recipe: same answer whatever your oven does.</p></div>
+<div class="knob"><h3>Formula refitted</h3><div class="where">Physics + adjusted numbers</div><p>The same equation shape, but its few numbers are re-tuned on the plant’s tests. Like the recipe adjusted after one try: “my oven runs hot, use 170 °C”.</p></div>
+<div class="knob"><h3>Gaussian process (GP)</h3><div class="where">Machine learning · gives error bars</div><p>A flexible learner that assumes nothing about chemistry. It guesses by looking at similar tests it has seen, and says how sure it is. Needs many tests to be good.</p></div>
+<div class="knob"><h3>Gradient-boosted trees</h3><div class="where">Machine learning</div><p>Learns lots of yes/no rules (“if temperature > 82 and crystals < 2, then…”). Great with big data, weak with 10 tests.</p></div>
+<div class="knob"><h3>Neural network</h3><div class="where">Machine learning</div><p>The famous “AI brain”, here 5 small networks averaged. Very flexible, hungry for data.</p></div>
+<div class="knob" style="border-color:var(--acc)"><h3>Hybrid (ours)</h3><div class="where">Physics + machine learning</div><p>Starts from the formula (the shape chemistry already knows), refits it, and then lets a GP learn only the <b>leftover error</b>, what the formula gets wrong on this plant. So it keeps the physics and gets honest error bars from the ML part.</p></div>
+<div class="like"><div class="ic">🧑‍🍳</div><div><b>Like learning to cook</b><p>Pure ML = someone who never saw a recipe, tasting random dishes until they figure it out. Textbook = following the recipe blindly. Hybrid = following the recipe, then tasting and adjusting.</p></div></div>`,
+pic:`<table><thead><tr><th>Model</th><th>Uses physics?</th><th>Learns from tests?</th><th>Error bars?</th></tr></thead><tbody>
+<tr><td>Textbook formula</td><td>Yes</td><td>No</td><td>No</td></tr>
+<tr><td>Formula refitted</td><td>Yes</td><td>A little</td><td>No</td></tr>
+<tr><td>Gaussian process</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Gradient-boosted trees</td><td>No</td><td>Yes</td><td>No</td></tr>
+<tr><td>Neural network</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+<tr><td><b>Hybrid (ours)</b></td><td><b>Yes</b></td><td><b>Yes</b></td><td><b>Yes</b></td></tr></tbody></table>
+<p class="cap">Only the hybrid has all three.</p>`,
+remember:["Textbook = physics only. Pure ML (GP, trees, neural net) = data only.","Formula refitted = physics with numbers re-tuned on the plant.","Hybrid = physics first, then ML learns only what the physics gets wrong."],
+q:{text:"What does the hybrid model let machine learning learn?",
+opts:[["Everything, from zero",false,"No, that’s pure ML (GP, trees, neural net). They start from nothing and need lots of tests."],
+["Only the leftover error: what the formula gets wrong on this plant",true,"Exactly. The physics does the heavy lifting; ML only fixes the gap. That’s why it works with few tests."],
+["Nothing, it’s just the textbook",false,"No, that’s the textbook formula. The hybrid learns from the plant’s tests."]]}},
+
+{kick:"Part 4 of 8", title:"Model lab (1): the exam and the error chart",
+body:`<p class="lead">The Model lab runs an exam. All six models study the same few experiments, then answer 600 questions they’ve never seen. The answers are checked against the hidden real plant.</p>
+<h2>The controls on top</h2>
+<ul><li><b>Training experiments given to every model</b> (6 to 40): how many tests they study. Fewer = harder.</li>
+<li><b>Seed:</b> which tests they get (Part 1).</li>
+<li><b>Test on 600 unseen points:</b> “Same range” = exam questions like the ones studied. “Conditions never tried” = questions from an area they never saw (Part 6).</li></ul>
+<h2>Chart: “Prediction error”</h2>
+<p>For each model, the average miss, in <b>percentage points</b> of cadmium removed. If the truth is 65 % removed and the model says 62 %, it missed by 3 points. <b>Shorter bar = better.</b></p>
+<div class="like"><div class="ic">📝</div><div><b>Like a school exam</b><p>Six students get the same 10 practice questions, then sit a 600-question exam. The chart shows how many points each one missed, on average.</p></div></div>
+<p><b>What you see with 10 experiments:</b> the hybrid and the refitted formula miss by about 2–2.5 points. The pure ML models miss by 8–14 points, and the textbook by about 20, because the real plant differs from the book.</p>`,
+pic:`<p style="margin:0 0 6px"><b>Average miss with 10 experiments</b> (Evidence tab, mean of 30 repetitions)</p>
+<table><tbody>
+<tr><td>Hybrid (ours)</td><td class="m">2.5 points</td></tr>
+<tr><td>Formula refitted</td><td class="m">2.5 points</td></tr>
+<tr><td>Neural network</td><td class="m">8.3 points</td></tr>
+<tr><td>Gaussian process</td><td class="m">8.5 points</td></tr>
+<tr><td>Gradient-boosted trees</td><td class="m">13.7 points</td></tr>
+<tr><td>Textbook formula</td><td class="m">19.4 points</td></tr></tbody></table>
+<p class="cap">Lower is better. With few tests, physics-based models win by a lot.</p>`,
+remember:["Every model studies the same few tests, then answers 600 unseen questions.","The error chart shows the average miss: shorter bar = better.","With 10 tests, the physics-based models miss about 4× less than pure ML."],
+q:{text:"In the error chart, the hybrid bar shows 2.1 and the neural network shows 8.3. What does that mean?",
+opts:[["The hybrid’s guesses are about 4× closer to the truth",true,"Right. On average the hybrid misses by about 2 points of cadmium removed; the neural network by about 8."],
+["The neural network is 4× better, bigger is better",false,"No. It’s an error, so smaller is better. The hybrid wins."],
+["The hybrid used 2.1 tests",false,"No. Both studied the same number of tests (set on top). The number is the average miss."]]}},
+
+{kick:"Part 5 of 8", title:"Model lab (2): can you trust the error bars?",
+body:`<p class="lead">A guess is more useful when it comes with “how sure am I”. The second card checks whether each model is honest about that.</p>
+<h2>What an error bar is</h2>
+<p>Instead of “65 % removed”, a model with error bars says “between 61 % and 69 %, and I’m 90 % sure”. If it’s honest, the truth should fall inside that range about <b>90 times out of 100</b>.</p>
+<div class="like"><div class="ic">☔</div><div><b>Like a weather app saying “90 % chance of rain”</b><p>If it says 90 % on 100 days and it rains on 90 of them, it’s honest. If it rains on only 25, it was over-confident. You’d stop trusting it.</p></div></div>
+<h2>How to read the card</h2>
+<ul><li><span class="chip ok">✓ Honest</span>: the truth fell inside the 90 % range at least 80 % of the time.</li>
+<li><span class="chip bad">✕ Over-confident</span>: the model said “I’m sure” but was wrong far too often.</li></ul>
+<p>With 10 experiments: the <b>hybrid is honest (about 92 %)</b>. The Gaussian process (about 26 %) and the neural network (about 21 %) are over-confident: their ranges are too narrow. The textbook, the refitted formula and the trees give no error bars at all, so they aren’t listed.</p>
+<h2>Why the AI cares</h2>
+<p>The AI uses the error bars to choose tests. Where the model is unsure, a test teaches a lot. An over-confident model thinks it already knows, so it skips tests it needed, and the campaign can lock onto a wrong answer.</p>`,
+pic:`<table><thead><tr><th>Model (10 tests)</th><th>Truth inside its 90 % range</th><th></th></tr></thead><tbody>
+<tr><td>Hybrid (ours)</td><td class="m">≈ 92 %</td><td><span class="chip ok">✓ Honest</span></td></tr>
+<tr><td>Gaussian process</td><td class="m">≈ 26 %</td><td><span class="chip bad">✕ Over-confident</span></td></tr>
+<tr><td>Neural network</td><td class="m">≈ 21 %</td><td><span class="chip bad">✕ Over-confident</span></td></tr></tbody></table>
+<p class="cap">Seed 3, same range. Numbers move a little with the seed; the pattern stays.</p>`,
+remember:["An error bar is the model saying how sure it is.","Honest = the truth falls inside the 90 % range about 90 % of the time.","The AI uses error bars to choose tests, so over-confidence wastes tests."],
+q:{text:"Why is the refitted formula not the best choice for the AI, even though its error is as small as the hybrid’s?",
+opts:[["Because it gives no error bars, so the AI can’t tell where testing would teach it the most",true,"Exactly. Same accuracy, but no “how sure am I”. The hybrid adds honest error bars, which is what the AI needs to pick smart tests. This is an honest point to tell the jury."],
+["Because it’s slower to compute",false,"No. It’s actually very fast. The issue is that it doesn’t say how sure it is."],
+["Because its error is much bigger",false,"No. With few tests its error is about the same as the hybrid’s. The difference is the error bars."]]}},
+
+{kick:"Part 6 of 8", title:"Model lab (3): what each model believes, and conditions never tried",
+body:`<p class="lead">The big chart on the right shows <b>what each model thinks</b> the plant does, on one slice: cadmium removed as you add more crystals (at 78 °C, 5 % sulfate, 52 % acid).</p>
+<h2>How to read it</h2>
+<ul><li>The <b>dotted black line</b> is the hidden real plant, the truth.</li>
+<li>Each coloured line is one model’s belief. The closer to the dotted line, the better.</li>
+<li>The truth has a known shape: it rises fast, then flattens (Lesson 1, Part 3). The physics models keep that shape. Pure ML can wiggle, go up and down, or flatten too early, because it doesn’t know the chemistry.</li></ul>
+<h2>“Conditions never tried”</h2>
+<p>Switch the exam to <b>Conditions never tried</b>: the models study only tests below 80 °C and below 4 % crystals, then get questions <b>above</b> both. This is a hard but real situation: a new rock or a new target pushes the plant into settings nobody has tested.</p>
+<div class="like"><div class="ic">🗺️</div><div><b>Like driving in a new city</b><p>Someone who memorised their home streets gets lost. Someone who understands how roads work (physics) can still find their way.</p></div></div>
+<p><b>What happens:</b> the pure ML models fall apart (GP misses about 14 points, trees about 31). The physics-based models stay close (about 4).</p>`,
+pic:`<table><thead><tr><th>10 tests</th><th>Same range</th><th>Conditions never tried</th></tr></thead><tbody>
+<tr><td>Hybrid (ours)</td><td class="m">2.5</td><td class="m">4.1</td></tr>
+<tr><td>Formula refitted</td><td class="m">2.5</td><td class="m">4.1</td></tr>
+<tr><td>Neural network</td><td class="m">8.3</td><td class="m">11.0</td></tr>
+<tr><td>Gaussian process</td><td class="m">8.5</td><td class="m">13.9</td></tr>
+<tr><td>Gradient-boosted trees</td><td class="m">13.7</td><td class="m">30.6</td></tr>
+<tr><td>Textbook formula</td><td class="m">19.4</td><td class="m">3.8</td></tr></tbody></table>
+<p class="cap">Average miss in points (mean of 30 runs). The textbook is oddly good in the new zone only because, there, the real plant happens to sit close to the book.</p>`,
+remember:["The dotted line is the truth; each coloured line is a model’s belief.","Physics keeps the right shape; pure ML can wiggle.","In conditions never tried, pure ML breaks; physics-based models hold."],
+q:{text:"OCP gets a new rock that needs settings nobody has tested before. Which kind of model should you trust?",
+opts:[["A pure machine-learning model, it’s the most advanced",false,"Not here. Pure ML only knows the area it studied. In new conditions its errors jump (trees: about 31 points)."],
+["A physics-based model like the hybrid",true,"Right. Physics carries knowledge into new areas, so the hybrid stays close even where nobody tested."],
+["Any model, they all behave the same",false,"No. That’s exactly what the “Conditions never tried” exam shows: they behave very differently."]]}},
+
+{kick:"Part 7 of 8", title:"Evidence (1): is it luck? The two charts",
+body:`<p class="lead">The Model lab is one exam with one seed. The <b>Evidence</b> tab answers: “is it luck?” Everything is repeated <b>30 times</b> with different seeds, and you see the average or the middle.</p>
+<h2>Chart 1: “Prediction error vs amount of data”</h2>
+<p>Each line is a model. Left to right: more training experiments (6 → 40). Up and down: average miss (log scale, so each step up is much bigger). You can switch between “Inside the explored range” and “Conditions never tried”.</p>
+<p><b>What it shows:</b> the hybrid is lowest from the very first tests. Pure ML gets better with more data, but needs far more tests to catch up, and in conditions never tried it never does.</p>
+<h2>Chart 2: “How fast each method finds the best setting”</h2>
+<p>This is the money chart. Four ways to search for the best setting, each run 30 times on the hidden plant:</p>
+<ul><li><b>Random:</b> try settings at random.</li>
+<li><b>Classic RSM:</b> the usual industry method, a fixed plan of tests decided in advance, then a curve fit.</li>
+<li><b>Pure-ML optimiser:</b> the AI loop with a pure ML model.</li>
+<li><b>Hybrid AI (ours):</b> the AI loop with the hybrid model.</li></ul>
+<p>Left to right: plant tests used. Up and down: how far the best setting found so far is from the true best, in $ per tonne. The dotted line is “within 5 $/t”, close enough. “None yet” means no setting meeting the target was found yet.</p>
+<div class="like"><div class="ic">🏁</div><div><b>Like a race to the finish line</b><p>Four runners, 30 races each. The chart shows the typical runner of each team. Who crosses the dotted line first, using the fewest steps?</p></div></div>`,
+pic:`<table><thead><tr><th>Method</th><th>Tests to get within 5 $/t of the best</th><th>Runs that got there</th></tr></thead><tbody>
+<tr><td><b>Hybrid AI (ours)</b></td><td class="m">≈ 14</td><td class="m">80 %</td></tr>
+<tr><td>Pure-ML optimiser</td><td class="m">≈ 31</td><td class="m">40 %</td></tr>
+<tr><td>Classic RSM</td><td class="m">≈ 36</td><td class="m">3 %</td></tr></tbody></table>
+<p class="cap">Khouribga rock, 30 campaigns each. At about 20,000 $ per test, 22 fewer tests is about 440,000 $ per tuning.</p>`,
+remember:["Evidence repeats everything 30 times, so the result isn’t luck.","Chart 1: the hybrid predicts best from the first tests.","Chart 2: the hybrid reaches the best setting in about 14 tests; the classic method needs about 36."],
+q:{text:"Why does the Evidence tab repeat each method 30 times?",
+opts:[["To show the result isn’t one lucky run",true,"Yes. One run could be lucky (a good seed). 30 runs with different seeds show the typical result."],
+["Because the plant needs 30 tests",false,"No. It’s 30 separate campaigns, each with a different seed, to check the result holds."],
+["To make the chart look fuller",false,"No. It’s about proof: one run could be luck, 30 runs show what normally happens."]]}},
+
+{kick:"Part 8 of 8", title:"Evidence (2): checks against real published data",
+body:`<p class="lead">Everything so far uses a simulated plant. The table at the bottom of Evidence checks the ideas against <b>real experiments</b> published by scientists.</p>
+<h2>How the test works: “hide one run, predict it”</h2>
+<p>Take a study with, say, 31 real experiments. Hide one, train on the other 30, predict the hidden one. Repeat for every run. Then compare the average miss with the simplest possible guess: <b>always say the average</b>.</p>
+<p>The score is shown as <b>×</b>: <span class="m">1×</span> = as good as guessing the average. <b>Below 1 = useful</b>. Above 1 = worse than just guessing the average.</p>
+<div class="like"><div class="ic">🎯</div><div><b>Like predicting a football score</b><p>If your fancy method is worse than “they usually score 1 goal”, it’s not helping. The × score compares every method with that lazy guess.</p></div></div>
+<h2>What the table says</h2>
+<ul><li><b>Mahloub 2026 (UM6P):</b> the formula, set on one published point, predicts the other point: about 91 % vs 94.7 % published. About 4 points off. Good.</li>
+<li><b>Bounou 2013 (9 runs):</b> the paper’s own big model scores <b>8.9×</b>, far worse than guessing the average (1.1×). Too many terms for 9 runs.</li>
+<li><b>Bchitou 1996 (31 runs):</b> the 15-term model 1.22×, a simple 3-term one <b>0.89×</b>; GP 1.05×, neural net 1.07×.</li>
+<li><b>Hajem 2010 (32 runs):</b> 15-term 0.46×, 3-term <b>0.33×</b>; GP 0.73×, neural net 0.61×.</li>
+<li><b>Arhouni 2026:</b> the twin reproduces the published gypsum (Cd 1.32, radium 877 vs 879). This is <b>calibration</b>, the numbers were tuned to match, not a test.</li></ul>
+<h2>The lesson</h2>
+<p>With only 10–30 experiments, <b>a few meaningful terms beat flexible models</b>. That’s exactly why the hybrid puts known physics in the structure and lets ML learn only the correction.</p>
+<p style="color:var(--ink2)">At the bottom, “Sources · every number traced” lists where every number in the app comes from.</p>`,
+pic:`<table><thead><tr><th>Study (hide one run)</th><th>Big flexible model</th><th>Simple model</th><th>Pure ML</th></tr></thead><tbody>
+<tr><td>Bounou 2013 · 9 runs</td><td class="m">8.9× <span class="chip bad">bad</span></td><td class="m">—</td><td class="m">GP 1.65×</td></tr>
+<tr><td>Bchitou 1996 · 31 runs</td><td class="m">1.22×</td><td class="m">0.89× <span class="chip ok">best</span></td><td class="m">1.05–1.07×</td></tr>
+<tr><td>Hajem 2010 · 32 runs</td><td class="m">0.46×</td><td class="m">0.33× <span class="chip ok">best</span></td><td class="m">0.61–0.73×</td></tr></tbody></table>
+<p class="cap">Below 1× beats guessing the average. Simple, meaningful models win every time on small real datasets.</p>`,
+remember:["The table tests the ideas on real published experiments.","× compares with guessing the average: below 1 is useful.","On small real datasets, simple meaningful models beat big flexible ones. That’s the hybrid’s design idea."],
+q:{text:"A method scores 1.3× in the “hide one run” test. Is it useful?",
+opts:[["Yes, any score is useful",false,"No. 1.3× means it misses 30 % more than just guessing the average every time."],
+["No, it’s worse than simply guessing the average",true,"Right. Below 1× helps; above 1× you’d do better guessing the average. That’s how Bounou’s big model (8.9×) failed."],
+["Yes, higher is better",false,"No. It’s an error compared with the lazy guess: lower is better, and below 1 is the bar to pass."]]}}
+];
+
+const END = `<div class="kick">Done</div><h1>You finished lesson 2</h1>
+<p class="lead">Your score: <span class="score" id="sc"></span></p>
+<h2>If the jury asks “How do you know it works?”</h2>
+<div class="pitch">We tested it three ways. First, a model exam: with only 10 experiments, our hybrid model predicts the plant about four times better than pure machine learning, and its confidence is honest, which is what lets the AI choose smart tests. Second, we repeated full optimisation campaigns 30 times: our AI gets within 5 dollars per tonne of the best setting in about 14 plant tests, where the classic industry method needs about 36. Third, we checked the idea on real published experiments: with small datasets, simple physics-based models beat big flexible ones every time. That’s why our AI keeps the chemistry and lets machine learning learn only the correction. The plant in the demo is simulated, so the next step is a pilot on a real line.</div>
+<h2>Words to know</h2>
+<table><tbody>
+<tr><td><b>Seed</b></td><td>A number that fixes the random luck, so a run can be repeated exactly.</td></tr>
+<tr><td><b>Model</b></td><td>A guesser: knob settings in, cadmium removed out.</td></tr>
+<tr><td><b>Training experiments</b></td><td>The tests a model learns from.</td></tr>
+<tr><td><b>Error (points)</b></td><td>How far a guess is from the truth, in % of cadmium removed.</td></tr>
+<tr><td><b>Error bar</b></td><td>The range a model gives, with how sure it is.</td></tr>
+<tr><td><b>Over-confident</b></td><td>Says “I’m sure” but is wrong too often.</td></tr>
+<tr><td><b>Conditions never tried</b></td><td>Settings outside anything the model studied (extrapolation).</td></tr>
+<tr><td><b>RSM</b></td><td>The classic method: a fixed plan of tests, then a curve fit.</td></tr>
+<tr><td><b>Calibration vs validation</b></td><td>Calibration = tuned to match. Validation = predicting something not used for tuning.</td></tr>
+</tbody></table>
+<div class="nav"><button class="btn ghost" id="restart" type="button">Start again</button></div>`;
+
+
+const KEY = "cd-lesson2-v1";
+let st = JSON.parse(localStorage.getItem(KEY) || "null") || {cur:0, ans:{}};
+const save = () => localStorage.setItem(KEY, JSON.stringify(st));
+const N = PARTS.length;
+const unlocked = i => i === 0 || st.ans[i-1] !== undefined;
+
+function rail(){
+  const r = document.getElementById("rail"); r.innerHTML = "";
+  for (let i = 0; i <= N; i++){
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "dot";
+    b.textContent = i < N ? String(i+1) : "✓";
+    b.setAttribute("aria-label", i < N ? `Part ${i+1}` : "Finish");
+    const ok = i < N ? unlocked(i) : st.ans[N-1] !== undefined;
+    if (!ok) b.disabled = true;
+    if (i < N && st.ans[i] !== undefined) b.classList.add("done");
+    if (i === st.cur) { b.classList.add("cur"); b.setAttribute("aria-current","step"); }
+    b.onclick = () => { st.cur = i; save(); render(); };
+    r.appendChild(b);
+  }
+}
+
+function render(){
+  rail();
+  const m = document.getElementById("main");
+  if (st.cur >= N){
+    m.innerHTML = END;
+    const right = PARTS.filter((p,i) => st.ans[i] !== undefined && p.q.opts[st.ans[i]][1]).length;
+    document.getElementById("sc").textContent = `${right} / ${N}`;
+    document.getElementById("restart").onclick = () => { st = {cur:0, ans:{}}; save(); render(); scrollTo(0,0); };
+    return;
+  }
+  const i = st.cur, p = PARTS[i], a = st.ans[i];
+  m.innerHTML = `<div class="kick">${p.kick}</div><h1>${p.title}</h1>${p.body}
+  <div class="pic">${p.pic}</div>
+  <div class="remember"><h2>The three things to remember</h2><ol>${p.remember.map(x=>`<li>${x}</li>`).join("")}</ol></div>
+  <div class="quiz"><div class="qn">Quick check · question ${i+1} of ${N}</div><h2>${p.q.text}</h2>
+  <div class="opts">${p.q.opts.map((o,k)=>`<button type="button" class="opt" data-k="${k}">${o[0]}</button>`).join("")}</div>
+  <div class="fb" id="fb" role="status"></div></div>
+  <div class="nav"><button class="btn ghost" id="prev" type="button" ${i===0?"disabled":""}>← Back</button>
+  <span class="hint" id="hint">${a===undefined?"Answer the question to unlock the next part.":""}</span>
+  <button class="btn" id="next" type="button" ${a===undefined?"disabled":""}>${i===N-1?"Finish":"Next part →"}</button></div>`;
+  m.querySelectorAll(".opt").forEach(b => b.onclick = () => pick(+b.dataset.k));
+  if (a !== undefined) show(a);
+  document.getElementById("prev").onclick = () => { st.cur = i-1; save(); render(); scrollTo(0,0); };
+  document.getElementById("next").onclick = () => { st.cur = i+1; save(); render(); scrollTo(0,0); };
+}
+
+function show(k){
+  const p = PARTS[st.cur], fb = document.getElementById("fb");
+  const okK = p.q.opts.findIndex(o => o[1]);
+  document.querySelectorAll(".opt").forEach((b,j) => {
+    b.disabled = true;
+    if (j === okK) b.classList.add("right");
+    else if (j === k) b.classList.add("wrong");
+  });
+  const o = p.q.opts[k];
+  fb.className = "fb show " + (o[1] ? "ok" : "no");
+  fb.innerHTML = `<b>${o[1] ? "Correct" : "Wrong answer"}</b><p>${o[2]}</p>` +
+    (o[1] ? "" : `<p style="margin-top:8px"><b style="display:inline">Right answer:</b> ${p.q.opts[okK][0]}. ${p.q.opts[okK][2].replace(/^(Yes|Right|Exactly)[.,]\s*/, "")}</p>`);
+}
+
+function pick(k){
+  if (st.ans[st.cur] !== undefined) return;   // first answer counts
+  st.ans[st.cur] = k; save();
+  show(k);
+  document.getElementById("next").disabled = false;
+  document.getElementById("hint").textContent = "";
+  rail();
+}
+render();
+</script>
+</body>
+</html>
