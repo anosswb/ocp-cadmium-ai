@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the plant works, from zero</title>
+<meta name="description" content="How an OCP phosphoric acid plant works and what each setting in Cadmium-Fate AI means. No chemistry needed.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE a patient friend explaining a factory, plain words, one idea per line
+   IDEA follow one handful of cadmium from the rock to where it ends up
+   PICTURE the plant drawn as five stations in a row, with the two waste streams dropping below
+   COLOUR chalk, ink, cadmium orange for cadmium itself; warm greys
+   TYPE IBM Plex Sans for words, Plex Mono for numbers
+   LAYOUT story first (diagram), then each station, then where Cd goes, then the knobs, then the screen, then words */
+:root{color-scheme:light dark;
+--bg:light-dark(#F1EFE9,#151412);--surf:light-dark(#FBFAF7,#1D1C19);--ink:light-dark(#1A1A17,#ECEAE4);
+--ink2:light-dark(#55524A,#B9B5AB);--ink3:light-dark(#6B675D,#9D998F);--line:light-dark(#D9D5CB,#35332E);
+--acc:light-dark(#D9480F,#F0703C);--accbg:light-dark(#FBE9DF,#3A2418);--blue:light-dark(#1F6FB2,#6AA8DE);
+--ok:light-dark(#1E6B2E,#7CC38A);--okbg:light-dark(#E4F0E6,#1C2E20);--bad:light-dark(#A3221A,#F08A80);--badbg:light-dark(#F7E1DE,#3A1E1B)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.top{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(5vw,16px);display:flex;gap:18px;align-items:center}
+.top b{flex:none}
+.nav{display:flex;gap:16px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+.nav a{color:var(--ink2);text-decoration:none;font-size:15px;padding:8px 0;flex:none}
+.nav a:hover{color:var(--ink)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);border-top:1px solid var(--line)}
+.band:first-of-type{border-top:0}
+.wrap{max-width:1120px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,52px);line-height:1.06;letter-spacing:-.02em;margin:0 0 14px;max-width:20ch;text-wrap:balance}
+h2{font-size:clamp(25px,2.8vw,34px);line-height:1.15;margin:0 0 8px;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:19px;margin:0 0 6px;line-height:1.3}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:19px;color:var(--ink2);max-width:60ch}
+.kick{font:600 14px "IBM Plex Mono",monospace;color:var(--acc);margin-bottom:6px;letter-spacing:.02em}
+.m{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cd{color:var(--acc);font-weight:600}
+/* process diagram */
+.flow{margin-top:26px;background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:22px}
+.row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:30px}
+.st{border:1.5px solid var(--ink);border-radius:6px;padding:12px 13px;background:var(--bg);position:relative}
+.st .n{font:600 13px "IBM Plex Mono",monospace;color:var(--ink3)}
+.st b{display:block;font-size:16.5px;line-height:1.25;margin:2px 0 4px}
+.st span{display:block;font-size:14px;color:var(--ink2);line-height:1.4}
+.st.hot{border-color:var(--acc);background:var(--accbg)}
+.st+.st::before{content:"";position:absolute;left:-31px;top:50%;width:29px;border-top:2px solid var(--ink)}
+.st+.st::after{content:"";position:absolute;left:-9px;top:calc(50% - 5px);border:5px solid transparent;border-left:7px solid var(--ink)}
+.drops{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:30px;margin-top:26px}
+.drop{border:1.5px dashed var(--ink3);border-radius:6px;padding:10px 12px;font-size:14.5px;color:var(--ink2);position:relative;line-height:1.45}
+.drop b{color:var(--ink);display:block}
+.drop::before{content:"";position:absolute;left:50%;top:-26px;height:24px;border-left:2px dashed var(--ink3)}
+.c2{grid-column:2}.c5{grid-column:5}
+.flow .note{font-size:14.5px;color:var(--ink2);margin:16px 0 0}
+/* station cards */
+.steps{display:grid;gap:14px;margin-top:22px}
+.step{display:grid;grid-template-columns:3.2em minmax(0,1fr) minmax(0,1fr);gap:0;background:var(--surf);border:1px solid var(--line);border-radius:8px}
+.step>div{padding:18px 20px}
+.step .num{font:600 26px "IBM Plex Mono",monospace;color:var(--ink3);padding-right:0}
+.step .like{border-left:1px solid var(--line);color:var(--ink2);font-size:15.5px}
+.step .like b{color:var(--ink);display:block;font-size:13.5px;margin-bottom:2px}
+.step p:last-child{margin-bottom:0}
+/* cadmium journey */
+.jour{margin-top:22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:20px 22px}
+.bar{display:flex;height:40px;border-radius:5px;overflow:hidden;margin:10px 0 6px;gap:2px}
+.bar i{display:flex;align-items:center;justify-content:center;font:600 13.5px "IBM Plex Mono",monospace;color:#fff;font-style:normal;white-space:nowrap}
+.k-acid{background:var(--blue)}.k-pg{background:#8F8A7E}.k-sl{background:var(--acc)}
+.keys{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--ink2)}
+.keys span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.chip{display:inline-block;font-size:13.5px;font-weight:600;padding:2px 8px;border-radius:4px}
+.chip.ok{background:var(--okbg);color:var(--ok)}.chip.bad{background:var(--badbg);color:var(--bad)}
+/* knobs */
+.knobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:22px}
+.knob{background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:20px 22px;display:flex;flex-direction:column}
+.knob h3{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.knob h3 .m{font-size:14px;font-weight:500;color:var(--ink3)}
+.where{font-size:13.5px;font-weight:600;color:var(--acc);margin-bottom:8px}
+.ud{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:auto;padding-top:10px}
+.ud div{border-top:1px solid var(--line);padding-top:8px;font-size:15px;color:var(--ink2)}
+.ud b{display:block;color:var(--ink);font-size:13.5px}
+/* screen */
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:22px}
+.tile{background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:18px}
+.tile .v{font:500 30px "IBM Plex Mono",monospace;letter-spacing:-.02em;margin:4px 0}
+.tile .v small{font-size:13px;color:var(--ink3);letter-spacing:0}
+.tile p{font-size:15px;color:var(--ink2);margin:0}
+.tops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+/* table */
+table{border-collapse:collapse;width:100%;font-size:15.5px;margin-top:12px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13.5px;color:var(--ink2);font-weight:600}
+.tw{overflow-x:auto;background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:4px 10px;margin-top:18px}
+dl{display:grid;grid-template-columns:12em minmax(0,1fr);gap:0;margin:20px 0 0;background:var(--surf);border:1px solid var(--line);border-radius:8px}
+dt,dd{padding:11px 16px;border-bottom:1px solid var(--line);margin:0}
+dt{font-weight:600}
+dd{color:var(--ink2)}
+dl>*:nth-last-child(-n+2){border-bottom:0}
+.prompt{position:relative;margin-top:16px}
+.prompt pre{background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:18px;max-height:420px;overflow:auto;white-space:pre-wrap;font:14px/1.55 "IBM Plex Mono",monospace;margin:0}
+.copy{min-height:44px;padding:0 18px;border-radius:6px;border:0;background:var(--ink);color:var(--bg);font:600 15px "IBM Plex Sans",sans-serif;cursor:pointer;margin-top:12px;transition:transform .15s}
+.copy:active{transform:translateY(1px)}
+.callout{border-left:3px solid var(--acc);background:var(--accbg);padding:14px 18px;border-radius:0 6px 6px 0;margin-top:18px;max-width:80ch}
+.callout p{margin:0}
+@media (max-width:900px){
+ .row,.drops{grid-template-columns:minmax(0,1fr);gap:22px}
+ .st+.st::before{left:50%;top:-22px;width:0;height:20px;border-top:0;border-left:2px solid var(--ink)}
+ .st+.st::after{left:calc(50% - 5px);top:-9px;border:5px solid transparent;border-top:7px solid var(--ink)}
+ .drops{margin-top:14px}.c2,.c5{grid-column:auto}.drop::before{display:none}
+ .step{grid-template-columns:minmax(0,1fr)}.step .num{padding-bottom:0}.step .like{border-left:0;border-top:1px solid var(--line)}
+ .jour,.knobs,.tiles,.tops{grid-template-columns:minmax(0,1fr)}
+ dl{grid-template-columns:minmax(0,1fr)}dt{border-bottom:0;padding-bottom:0}
+}
+@media (max-width:620px){.top{flex-wrap:wrap;gap:4px 16px}.ud{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="top"><b>The plant, from zero</b>
+<nav class="nav" aria-label="Sections"><a href="#story">The story</a><a href="#steps">Each step</a><a href="#cd">Where Cd goes</a><a href="#knobs">The 6 knobs</a><a href="#screen">The screen</a><a href="#gypsum">Gypsum</a><a href="#two">Two plants</a><a href="#words">Words</a><a href="#gemini">Gemini prompt</a></nav></header>
+<main>
+<section class="band" id="story"><div class="wrap">
+<div class="kick">No chemistry needed</div>
+<h1>How an OCP acid plant works, and what each setting means</h1>
+<p class="lead">OCP digs up phosphate rock and turns it into an acid that becomes fertilizer. The rock carries a little <span class="cd">cadmium</span>, a toxic metal. This page follows that cadmium through the plant, and explains every knob in the app.</p>
+
+<div class="flow" role="img" aria-label="Process: rock goes to the reactor, then the filter, then the acid is made stronger, then cleaned of cadmium, giving clean acid. Gypsum leaves at the filter. Cadmium sludge leaves at the cleaning step.">
+<div class="row">
+<div class="st"><div class="n">0</div><b>Phosphate rock</b><span>About 30 % useful phosphorus (“P2O5”). Plus a little cadmium and radium.</span></div>
+<div class="st"><div class="n">1</div><b>Reactor + filter</b><span>Rock + sulfuric acid, about 80 °C. A big filter splits liquid from solid.</span></div>
+<div class="st"><div class="n">2</div><b>Make the acid stronger</b><span>Boil off water until the acid is about 52–54 % P2O5.</span></div>
+<div class="st hot"><div class="n">3</div><b>Clean out the cadmium</b><span>Grow tiny crystals that trap cadmium, then filter them out.</span></div>
+<div class="st"><div class="n">4</div><b>Clean acid</b><span>Sold, or made into fertilizer. Must be under the Cd target.</span></div>
+</div>
+<div class="drops">
+<div class="drop c2"><b>Gypsum (solid waste)</b>About 5 t for every 1 t of P2O5. Piled on huge “stacks”. Holds most of the radium.</div>
+<div class="drop c5" style="grid-column:4"><b>Cadmium sludge</b>The crystals with the cadmium they trapped. Goes onto the stack, or is kept separate.</div>
+</div>
+<p class="note">The six knobs in the app act on two places: <b>step 1</b> (silica, fly ash) and <b>step 3</b> (temperature, crystals, sulfate, acid strength). The seventh choice is where the sludge goes.</p>
+</div>
+</div></section>
+
+<section class="band" id="steps"><div class="wrap">
+<div class="kick">Step by step</div>
+<h2>What happens at each station</h2>
+<div class="steps">
+<div class="step"><div class="num">1</div><div><h3>Reactor and filter: dissolve the rock, then separate</h3><p>Ground rock goes into big tanks with sulfuric acid at about 80 °C. The rock dissolves. Two things come out: <b>phosphoric acid</b>, the liquid we want, and <b>gypsum</b>, a white solid like wet sand.</p><p>A large filter separates them. <b>This filter is “where they separate.”</b> About <span class="m">88 %</span> of the cadmium leaves with the acid; about <span class="m">12 %</span> stays in the gypsum.</p></div><div class="like"><b>Like</b>Making coffee. Ground coffee + hot water → you keep the coffee (the acid) and throw away the grounds (the gypsum). The filter is the coffee filter.</div></div>
+<div class="step"><div class="num">2</div><div><h3>Concentration: make the acid stronger</h3><p>The acid from the filter is weak, about 28 % P2O5. It is heated to boil off water until it reaches about <span class="m">52–54 %</span>. Nothing leaves the acid here except water, so the cadmium is still inside.</p><p>With Khouribga rock, this strong acid holds about <span class="m">50 mg</span> of cadmium per kg of P2O5. The cleaner target is <span class="m">20</span>.</p></div><div class="like"><b>Like</b>Reducing a sauce: you boil it so it gets thicker. The salt (here, cadmium) stays in.</div></div>
+<div class="step"><div class="num">3</div><div><h3>Decadmiation: trap the cadmium in crystals, then remove them</h3><p>In the strong acid, the plant grows a small amount of tiny <b>calcium sulfate crystals</b>. While they grow, cadmium gets built into them. A filter then removes the crystals, with the cadmium inside. That removed solid is the <b>cadmium sludge</b>.</p><p>A Moroccan research recipe (UM6P, 2026) removes about <span class="m">65 %</span> of the cadmium this way. The four knobs of this step decide how much is removed and what it costs.</p></div><div class="like"><b>Like</b>A snowball rolling through dirty snow: as it grows, it picks up the dirt. Then you lift the snowball out, and the snow left behind is cleaner.</div></div>
+<div class="step"><div class="num">4</div><div><h3>The sludge decision</h3><p><b>Onto the stack:</b> mix the sludge into the gypsum pile. Cheap. But the cadmium was only <b>moved</b> from the acid to the gypsum, not removed. The gypsum gets dirtier.</p><p><b>Kept separate:</b> store the sludge on its own as hazardous waste. Costs disposal money, but the gypsum stays clean enough to maybe reuse.</p></div><div class="like"><b>Like</b>Sweeping dust under the carpet (onto the stack) versus putting it in a bin and paying for the bin (kept separate).</div></div>
+</div>
+</div></section>
+
+<section class="band" id="cd"><div class="wrap">
+<div class="kick">Follow the cadmium</div>
+<h2>Out of every 100 grams of cadmium in the rock…</h2>
+<p class="lead">Example: Khouribga rock, target 20, cleaning step removes 60 % of the cadmium in the acid.</p>
+<div class="jour">
+<div class="card"><h3>Sludge onto the stack</h3>
+<div class="bar"><i class="k-acid" style="flex:35">35</i><i class="k-pg" style="flex:65">65 in gypsum</i></div>
+<p style="font-size:15.5px;color:var(--ink2)">The acid is clean (35 g left). But the 53 g taken out of the acid were dumped into the gypsum, which already held 12 g. Gypsum Cd ends up around 5× the farm limit. <span class="chip bad">Moved, not removed</span></p></div>
+<div class="card"><h3>Sludge kept separate</h3>
+<div class="bar"><i class="k-acid" style="flex:35">35</i><i class="k-pg" style="flex:12">12</i><i class="k-sl" style="flex:53">53 sludge</i></div>
+<p style="font-size:15.5px;color:var(--ink2)">Same clean acid. The gypsum keeps only its own 12 g, so its cadmium can get under the farm limit. You pay to store 53 g of cadmium as hazardous waste. <span class="chip ok">Removed</span></p></div>
+</div>
+<div class="keys" style="margin-top:12px"><span style="--c:var(--blue)">Left in the acid</span><span style="--c:#8F8A7E">In the gypsum</span><span style="--c:var(--acc)">In the separate sludge</span></div>
+<p style="margin-top:14px;font-size:15.5px;color:var(--ink2)">This is the “Where the cadmium goes” chart in the Plant twin: the same three streams, in grams per tonne of P2O5.</p>
+</div></section>
+
+<section class="band" id="knobs"><div class="wrap">
+<div class="kick">The settings</div>
+<h2>The six knobs, one by one</h2>
+<p class="lead">Every knob trades cadmium against money. Turn one up and something gets better and something gets more expensive. The app’s job is to find the cheapest mix that still hits the target.</p>
+<div class="knobs">
+<div class="knob"><h3>Temperature <span class="m">60–95 °C</span></h3><div class="where">Step 3 · cleaning tank</div><p>How hot the acid is while the crystals grow. The crystals trap cadmium best around one temperature (about 80 °C in the books). Far from it, they trap less.</p><div class="ud"><div><b>Turn up</b>Can trap more or less Cd, depending on where the sweet spot is. Heating costs money.</div><div><b>Turn down</b>Cheaper heating, but you can miss the sweet spot.</div></div></div>
+<div class="knob"><h3>Crystals grown <span class="m">0.3–7 % of the acid</span></h3><div class="where">Step 3 · cleaning tank · the main knob</div><p>How much trapping crystal you grow in the acid. More crystals = more “snowballs” = more cadmium caught.</p><div class="ud"><div><b>Turn up</b>More cadmium removed. But the crystals hold some acid when filtered out, so you lose product (and make more sludge).</div><div><b>Turn down</b>Less product lost, but less cadmium removed.</div></div></div>
+<div class="knob"><h3>Free sulfate <span class="m">2–7 %</span></h3><div class="where">Step 3 · cleaning tank</div><p>How much extra sulfuric acid is left in the acid. The crystals are made of calcium sulfate, so sulfate is their “food”.</p><div class="ud"><div><b>Turn up</b>Crystals form more easily and trap more cadmium.</div><div><b>Turn down</b>Less sulfuric acid used, but weaker trapping.</div></div></div>
+<div class="knob"><h3>Acid strength <span class="m">48–54 % P2O5</span></h3><div class="where">Step 2 → 3 · how far you boil</div><p>How concentrated the acid is when it is cleaned. Stronger acid favours the crystal type that traps cadmium better, and there is less liquid to handle.</p><div class="ud"><div><b>Turn up</b>Usually better trapping and less sludge liquid.</div><div><b>Turn down</b>Less boiling, but trapping gets weaker.</div></div></div>
+<div class="knob"><h3>Silica added <span class="m">0–6 kg per t P2O5</span></h3><div class="where">Step 1 · reactor</div><p>A little sand-like silica added when the rock is dissolved. It helps the rock react and the gypsum filter well, so more phosphorus ends up in the acid instead of being lost in the gypsum (“yield”).</p><div class="ud"><div><b>Turn up</b>Yield rises up to a best dose (about 3.6 kg/t for Khouribga), then falls if you overdo it.</div><div><b>Turn down</b>Cheaper, but you lose phosphorus. The best dose moves when the rock changes.</div></div></div>
+<div class="knob"><h3>Fly ash added <span class="m">0–150 kg per t P2O5</span></h3><div class="where">Step 1 · reactor</div><p>A cheap grey powder (ash from power stations) added in the reactor. It keeps some radium and some cadmium <b>out of the gypsum</b>, so the gypsum is cleaner.</p><div class="ud"><div><b>Turn up</b>Cleaner gypsum (less radium, less Cd). The Cd kept out of the gypsum goes into the acid, so step 3 has a bit more work.</div><div><b>Turn down</b>Saves a little money; gypsum keeps more radium.</div></div></div>
+</div>
+<div class="callout"><p><b>And the seventh choice: where the Cd sludge goes.</b> Onto the stack (cheap, gypsum gets dirty) or kept separate (costs disposal, gypsum stays clean). See “Follow the cadmium” above.</p></div>
+</div></section>
+
+<section class="band" id="screen"><div class="wrap">
+<div class="kick">Reading the app</div>
+<h2>What the numbers on the screen mean</h2>
+<p class="lead">Units look scary but they are simple: <b>“mg Cd per kg P2O5”</b> means “milligrams of cadmium for each kilo of useful phosphorus”. Like “grams of sugar per litre of soda”.</p>
+<div class="tops">
+<div class="tile"><b>Cd entering the acid</b><div class="v">50.4<small> mg/kg P2O5</small></div><p>Cadmium in the strong acid <b>before</b> cleaning. Depends only on the rock.</p></div>
+<div class="tile"><b>Acid target</b><div class="v">20<small> mg/kg P2O5</small></div><p>The goal after cleaning. 60 = EU legal limit today. 20 = OCP low-Cd grade for strict buyers.</p></div>
+<div class="tile"><b>Removal needed</b><div class="v">60<small> %</small></div><p>Share of the cadmium the cleaning step must take out to get from 50.4 down to 20.</p></div>
+</div>
+<div class="tiles">
+<div class="tile"><b>Cd left in the acid</b><div class="v">19.4</div><p>After cleaning. Green if at or under the target.</p></div>
+<div class="tile"><b>Cd in the gypsum</b><div class="v">1.32<small> mg/kg</small></div><p>Farm limit 1.5. Goes up a lot if the sludge goes onto the stack.</p></div>
+<div class="tile"><b>Radium-226 in gypsum</b><div class="v">877<small> Bq/kg</small></div><p>Natural radioactivity. Farm limit 370. Only fly ash and the rock change it.</p></div>
+<div class="tile"><b>Cost of this setting</b><div class="v">102<small> $/t P2O5</small></div><p>Only what the knobs change: phosphorus lost, heating, silica, fly ash, sludge disposal.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="gypsum"><div class="wrap">
+<div class="kick">The waste</div>
+<h2>Can the gypsum be reused?</h2>
+<p class="lead">Morocco piles up millions of tonnes of gypsum. Reusing it would save land and money, but only if it is clean enough.</p>
+<div class="tw"><table>
+<thead><tr><th>Use</th><th>Cadmium limit</th><th>Radium limit</th><th>Khouribga rock, best possible setting</th></tr></thead>
+<tbody>
+<tr><td><b>Farms</b> (soil improver)</td><td class="m">1.5 mg/kg (EU)</td><td class="m">370 Bq/kg (US EPA)</td><td>Cd: <span class="chip ok">can pass</span> (keep sludge separate) · Radium: <span class="chip bad">can’t</span> (best is about 598)</td></tr>
+<tr><td><b>Roads, buildings</b></td><td>none</td><td class="m">about 370 Bq/kg</td><td>Radium: <span class="chip bad">can’t</span> (best is about 598)</td></tr>
+<tr><td><b>Stack</b> (just pile it)</td><td>none</td><td>none</td><td><span class="chip ok">always allowed</span></td></tr>
+</tbody></table></div>
+<div class="callout"><p><b>Why radium can’t be fixed by settings:</b> radium comes from the rock and mostly stays in the gypsum in step 1. The cleaning step (step 3) only touches the acid, so it never sees the radium. Only fly ash lowers it, and even the maximum dose stops at about 598. To get under 370 you need a lower-radium rock blend or an extra radium-removal step. That is a <b>rock</b> decision, not a <b>settings</b> decision. The app tells you this before anyone spends money.</p></div>
+</div></section>
+
+<section class="band" id="two"><div class="wrap">
+<div class="kick">One last idea</div>
+<h2>Why the app has two plants: “Textbook” and “Real plant”</h2>
+<p>The <b>textbook</b> is the formula from published research. It says: “with these knob settings, you will get this much cadmium.”</p>
+<p>A <b>real plant</b> never behaves exactly like the textbook: each plant, each rock and each season is a bit different. So a setting picked with the formula can miss the target on the real plant. In the app, the textbook’s own cheapest setting for 20 gives about <span class="m">43</span> on the real plant.</p>
+<p>In the demo, the “real plant” is a simulated plant whose behaviour is hidden. The AI optimiser tests settings on it, like a plant engineer running trials, and learns what really works. When you press <b>Open this setting in the Plant twin</b>, the twin switches to <b>Real plant</b> so you see the same numbers as the AI.</p>
+<p style="color:var(--ink2)">Small differences between the two tabs, like 19.3 vs 19.0, are normal. The AI card shows the value <b>measured in one test</b>, and every measurement has a little noise (about 3 %), as in a real lab.</p>
+</div></section>
+
+<section class="band" id="words"><div class="wrap">
+<div class="kick">Glossary</div>
+<h2>Words you will hear</h2>
+<dl>
+<dt>P2O5</dt><dd>The way the industry counts phosphorus, the useful part of the rock. Results are given “per tonne of P2O5”.</dd>
+<dt>Phosphoric acid</dt><dd>The liquid product. Made into fertilizer or sold.</dd>
+<dt>Cadmium (Cd)</dt><dd>A toxic metal that comes with the rock. Limited in fertilizer, especially in Europe.</dd>
+<dt>Decadmiation</dt><dd>Removing cadmium from the acid (step 3).</dd>
+<dt>Gypsum / phosphogypsum</dt><dd>The solid waste from step 1. About 5 t per t of P2O5.</dd>
+<dt>Stack</dt><dd>The giant pile where gypsum is stored.</dd>
+<dt>Cd sludge</dt><dd>The crystals filtered out in step 3, carrying the cadmium.</dd>
+<dt>Radium-226, Bq/kg</dt><dd>Natural radioactivity from the rock. Bq/kg measures how radioactive one kilo is.</dd>
+<dt>Yield</dt><dd>Share of the rock’s phosphorus that ends up in the acid. The rest is lost in the gypsum.</dd>
+<dt>Fly ash</dt><dd>Ash from power stations, used as a cheap additive in the reactor.</dd>
+<dt>Target</dt><dd>The maximum cadmium allowed in the clean acid: 60 (EU today), 40, or 20 (low-Cd grade).</dd>
+</dl>
+</div></section>
+
+<section class="band" id="gemini"><div class="wrap">
+<div class="kick">Want another explanation?</div>
+<h2>Prompt for Gemini (or any chatbot)</h2>
+<p>Paste this. It asks for a step-by-step explanation with analogies, then quizzes you.</p>
+<button class="copy" id="copy" type="button">Copy the prompt</button>
+<div class="prompt"><pre id="ptext">You are a patient teacher. I am a student with zero chemistry background. I built a software project for an OCP competition (OCP is Morocco&#x27;s phosphate and fertilizer company) and I need to truly understand the industrial process behind it, so I can explain it to a jury. Explain it to me like I&#x27;m 15, with everyday analogies (cooking, coffee, filters, sponges), short paragraphs, and no formulas unless I ask. After each part, ask me one quick question to check I understood, and wait for my answer before going on.
+
+Here are all the facts. Use only these, and tell me if anything looks wrong.
+
+**1. What OCP makes**
+- OCP mines phosphate rock in Morocco (for example at Khouribga). The useful part of the rock is phosphorus, counted as &quot;P2O5&quot;. The rock is about 30 % P2O5.
+- Plants need phosphorus to grow, so it becomes fertilizer. First the rock is turned into phosphoric acid, a liquid. The acid is then sold or made into fertilizer.
+- Results are counted &quot;per tonne of P2O5&quot;: per tonne of the useful stuff produced.
+
+**2. The problem: dirt inside the rock**
+- The rock also contains small amounts of unwanted things:
+  - Cadmium (Cd): a toxic metal. If it goes into fertilizer it builds up in fields and food.
+  - Radium-226: natural radioactivity.
+- Khouribga rock has about 15.5 mg Cd per kg of rock and 1032 Bq/kg of radium (Bq = a unit of radioactivity).
+- Europe limits cadmium in fertilizer:
+  - The legal limit today is 60 mg Cd per kg of P2O5.
+  - Lower values (40, then 20) are discussed, and some buyers already ask for 20 or less.
+  - OCP sells a &quot;low-Cd&quot; grade.
+  - Europe is about a quarter of OCP&#x27;s revenue, so this matters for money.
+
+**3. Step 1 of the plant: the reactor (dissolving the rock)**
+- Ground rock is mixed with sulfuric acid in big tanks at about 80 °C.
+- Out come two things:
+  - phosphoric acid (the liquid we keep)
+  - gypsum (a solid, like wet white sand, also called phosphogypsum)
+- A big filter separates them, like coffee from the coffee grounds. This filter is &quot;where they separate&quot;.
+- For every tonne of P2O5, about 5 tonnes of gypsum are made. Most of it is piled on huge &quot;stacks&quot; (mountains of gypsum).
+- Cadmium splits at this step: about 88 % goes into the acid and about 12 % stays in the gypsum.
+- Radium mostly stays in the gypsum: the gypsum keeps about 85 % of the rock&#x27;s radium level, about 877 Bq/kg.
+
+**4. Step 2: making the acid stronger**
+- The acid from the filter is weak. It is heated to boil off water until it is about 52–54 % P2O5 (&quot;concentrated acid&quot;).
+- With Khouribga rock, this acid has about 50 mg Cd per kg of P2O5, so it is over a 20 target.
+
+**5. Step 3: cleaning the cadmium out of the acid (&quot;decadmiation&quot;)**
+- In the strong acid, the plant makes tiny calcium sulfate crystals grow.
+- While they grow, cadmium gets trapped inside them, like dust caught in a snowball rolling through snow.
+- A filter then removes the crystals, together with the cadmium they trapped. This removed solid is the &quot;cadmium sludge&quot;.
+- The acid that comes out is cleaner.
+- A Moroccan research team (UM6P, 2026) found a good recipe that removes about 65 % of the cadmium: 80 °C, 1.14 % crystals, 6 % free sulfate, acid at 53.3 % P2O5.
+
+**6. Step 4: where the cadmium sludge goes (a choice)**
+- Option A, &quot;onto the stack&quot;: mix the sludge into the gypsum pile. It is cheap, but the cadmium has only been moved from the acid to the gypsum, not removed. The gypsum then has much more cadmium.
+- Option B, &quot;kept separate&quot;: store the sludge on its own as hazardous waste. It costs money for disposal, but the gypsum stays clean.
+
+**7. Can the gypsum be reused instead of piled up?**
+- Farms can use gypsum to improve soil if it is clean enough:
+  - EU limit: 1.5 mg Cd per kg of gypsum
+  - US EPA limit: 370 Bq/kg of radium
+- Roads and buildings: radium about 370 Bq/kg (a guideline).
+- Otherwise it stays on the stack.
+- With Khouribga rock, cadmium in gypsum can be brought under 1.5, but radium cannot go below about 598 even at the best setting. So the gypsum can&#x27;t be farm-grade without a different rock or an extra radium removal step. That is a rock problem, not a settings problem.
+
+**8. The six knobs (settings) an operator can turn**
+
+| Knob | Range | What it does |
+|---|---|---|
+| Temperature | 60–95 °C | Temperature of the cleaning step. There is a best value (around 80 °C in the books). Too hot or too cold traps less cadmium, and heating costs money. |
+| Crystals grown | 0.3–7 % of the acid&#x27;s weight | How many trapping crystals you grow. More crystals trap more cadmium, but the crystals carry some acid away with them, so you lose product. This is the main knob. |
+| Free sulfate | 2–7 % | Extra sulfuric acid left in the acid. It feeds the crystals and helps them trap cadmium. |
+| Acid strength | 48–54 % P2O5 | How concentrated the acid is during cleaning. Stronger acid tends to trap cadmium better and makes less sludge. |
+| Silica added | 0–6 kg per tonne of P2O5 | Added in the first reactor, not the cleaning step. A little silica helps the rock dissolve and the gypsum filter, so more phosphorus is recovered. Best near 3.6 kg/t; too much hurts. The best amount changes with the rock&#x27;s own silica. |
+| Fly ash added | 0–150 kg per tonne of P2O5 | A cheap powder (ash from power stations) added in the reactor. It keeps some radium and some cadmium out of the gypsum, making the gypsum cleaner. The cadmium it keeps out goes into the acid instead, so the cleaning step has a bit more work. |
+
+The seventh choice is the sludge route: onto the stack or kept separate.
+
+**9. What the screen shows**
+- Cd entering the acid: cadmium before cleaning, in mg per kg of P2O5.
+- Acid target: the goal for the cleaned acid (20 = low-Cd grade, 60 = EU limit today).
+- Removal needed: the % of cadmium the cleaning step must remove to reach the target.
+- Cd left in the acid: after cleaning. It must be at or under the target.
+- Cd in the gypsum (mg/kg): compared with the farm limit 1.5.
+- Radium-226 in the gypsum (Bq/kg): compared with 370.
+- Cost of the setting ($ per tonne of P2O5). It only counts what the knobs change:
+  - phosphorus lost in the reactor
+  - phosphorus lost with the cadmium sludge
+  - heating
+  - silica and fly ash
+  - disposal of separate sludge
+
+**10. &quot;Textbook&quot; vs &quot;real plant&quot;**
+- The textbook formula comes from published research. A real plant behaves a bit differently: each plant and each rock is different.
+- So a setting chosen with the formula can miss the target on the real plant.
+- My software runs a few tests on the plant, learns how that plant really behaves, and finds the cheapest setting that truly meets the target.
+- In the demo app, the &quot;real plant&quot; is a simulated plant whose behaviour is hidden from the AI.
+
+**What I want from you**
+1. Explain the whole journey: rock → reactor → filter → strong acid → cleaning → clean acid, plus the side streams (gypsum, sludge). Make me a simple text diagram of it.
+2. Explain each of the six knobs, one by one: what it physically is, what happens when you turn it up or down, and what it costs.
+3. Explain &quot;the cadmium was moved, not removed&quot;.
+4. Explain why the gypsum&#x27;s radium can&#x27;t be fixed by settings.
+5. Give me a 60-second explanation I can say to a jury, in very simple English.
+6. Then quiz me with 8 questions, one at a time.</pre></div>
+</div></section>
+</main>
+<script>
+document.getElementById('copy').addEventListener('click',async e=>{
+ const t=document.getElementById('ptext').textContent;
+ try{await navigator.clipboard.writeText(t);e.target.textContent='Copied';}
+ catch(_){const r=document.createRange();r.selectNodeContents(document.getElementById('ptext'));const s=getSelection();s.removeAllRanges();s.addRange(r);e.target.textContent='Selected: press Cmd+C';}
+ setTimeout(()=>e.target.textContent='Copy the prompt',2500);
+});
+</script>
+</body>
+</html>
