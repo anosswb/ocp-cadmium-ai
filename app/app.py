@@ -290,10 +290,12 @@ def gypsum_floor(rock, p):
     return float(o_["cd_pg"][0]), float(o_["ra_pg"][0])
 
 
-@st.cache_data(show_spinner=False)
-def formula_setting(rock_key, econ_key, route, target, seed=0):
-    """Cheapest setting that meets the target according to the textbook formula: what you get by hand."""
-    rk, p = Rock(*rock_key), replace(DEFAULT, **dict(econ_key))
+def _cheapest(rk, p, route, target, cd_lim=None, ra_lim=None, seed=0):
+    """Cheapest six knobs that meet the acid target (and, if given, the gypsum Cd / Ra-226 limits).
+
+    Random search + local refinement on the textbook model. Limits are soft penalties, so when a limit
+    cannot be met the answer is the setting that comes closest to it.
+    """
     lo = np.array([BOUNDS[k][0] for k in VARS]); hi = np.array([BOUNDS[k][1] for k in VARS])
     rng = np.random.default_rng(seed)
 
@@ -301,7 +303,12 @@ def formula_setting(rock_key, econ_key, route, target, seed=0):
         R = cd_removal(X[:, 0], X[:, 1], X[:, 2], X[:, 3], p)
         y = np.array([chemical_yield(a, rk.sio2_reactive, p) for a in X[:, 4]])
         o_ = line_balance(rk, X, R, y, route, p)
-        return o_["cost_usd"] + 1e3 * np.maximum(0.0, o_["cd_acid"] - target)
+        pen = 1e3 * np.maximum(0.0, o_["cd_acid"] - target)
+        if cd_lim is not None:
+            pen = pen + 1e4 * np.maximum(0.0, o_["cd_pg"] - cd_lim)
+        if ra_lim is not None:
+            pen = pen + 1e2 * np.maximum(0.0, o_["ra_pg"] - ra_lim)
+        return o_["cost_usd"] + pen
 
     X = lo + rng.random((20000, len(VARS))) * (hi - lo)
     best = X[np.argmin(score(X))]
@@ -311,6 +318,34 @@ def formula_setting(rock_key, econ_key, route, target, seed=0):
     return best
 
 
+@st.cache_data(show_spinner=False)
+def formula_setting(rock_key, econ_key, route, target, seed=0):
+    """Cheapest setting that meets the target according to the textbook formula: what you get by hand."""
+    return _cheapest(Rock(*rock_key), replace(DEFAULT, **dict(econ_key)), route, target, seed=seed)
+
+
+@st.cache_data(show_spinner=False)
+def clean_setting(rock_key, econ_key, target, cd_lim, ra_lim):
+    """Cheapest setting that meets the acid target AND the gypsum limits (sludge kept separate)."""
+    return _cheapest(Rock(*rock_key), replace(DEFAULT, **dict(econ_key)), "segregate", target, cd_lim, ra_lim)
+
+
+def apply_clean(rock_key, econ_key, target, cd_lim, ra_lim, label, where="top"):
+    """Button callback: put the clean setting in the Plant twin and leave a one-line report for the next run."""
+    x = clean_setting(rock_key, econ_key, target, cd_lim, ra_lim)
+    set_twin(x, "segregate")
+    o_ = simulate(Rock(*rock_key), Controls(**dict(zip(VARS, map(float, x))), route="segregate"),
+                  replace(DEFAULT, **dict(econ_key)))
+    miss = []
+    if o_["cd_acid"] > target + 0.05:
+        miss.append(f"acid Cd {o_['cd_acid']:.1f} (target {target:.0f})")
+    if cd_lim is not None and o_["cd_pg"] > cd_lim + 0.005:
+        miss.append(f"gypsum Cd {o_['cd_pg']:.2f} mg/kg (limit {cd_lim})")
+    if ra_lim is not None and o_["ra_pg"] > ra_lim + 0.5:
+        miss.append(f"Ra-226 {o_['ra_pg']:.0f} Bq/kg (limit {ra_lim:.0f})")
+    st.session_state["fix_msg"] = (not miss, label, o_["cost_usd"], miss, where)
+
+
 def gypsum_note(cd_pg, ra_pg):
     over = [f"Cd {cd_pg:.2f} mg/kg (limit {EU_SOIL_IMPROVER_CD})"] if cd_pg > EU_SOIL_IMPROVER_CD else []
     over += [f"Ra-226 {ra_pg:.0f} Bq/kg (limit {EPA_AG_RA226:.0f})"] if ra_pg > EPA_AG_RA226 else []
@@ -318,6 +353,22 @@ def gypsum_note(cd_pg, ra_pg):
         return f" <b>Gypsum:</b> Cd {cd_pg:.2f} mg/kg and Ra-226 {ra_pg:.0f} Bq/kg, both under the farm limits."
     return (f" <b>Gypsum:</b> over the farm limit on {' and '.join(over)}. The AI optimises the acid and its cost; "
             f"press “Open this setting in the Plant twin” to see whether any setting can fix the gypsum.")
+
+
+def fix_report(where):
+    """Show the result of a Fix / Everything-passes click once, next to the button that was clicked."""
+    msg = st.session_state.get("fix_msg")
+    if not msg or msg[4] != where:
+        return
+    del st.session_state["fix_msg"]
+    ok_all, label, cost_, miss, _ = msg
+    if ok_all:
+        st.success(f"Done. Acid on target and gypsum within {label}, for {cost_:.1f} $ per t P2O5.",
+                   icon=":material/check_circle:")
+    else:
+        st.warning(f"Closest possible setting set ({cost_:.1f} $ per t P2O5). Still over: {'; '.join(miss)}. "
+                   "No setting can fix that with this rock: it needs a different rock blend or a radium removal step.",
+                   icon=":material/info:")
 
 
 def set_twin(x, route=None):
@@ -396,6 +447,15 @@ with tab_twin:
                   help="Sets the six knobs with the textbook formula, the way it is done by hand today.")
         st.markdown('<p class="note" style="margin:6px 0 0">Set with the textbook formula. The AI optimiser tab shows what '
                     'the real plant gives with it.</p>', unsafe_allow_html=True)
+        lims = [v for v in DESTINATIONS.values() if v.get("cd_pg") is not None or v.get("ra_pg") is not None]
+        CD_ALL = min(v["cd_pg"] for v in lims if v.get("cd_pg") is not None)
+        RA_ALL = min(v["ra_pg"] for v in lims if v.get("ra_pg") is not None)
+        st.button("Best setting: everything passes", icon=":material/verified:", width="stretch", type="primary",
+                  on_click=apply_clean, args=(ROCK_KEY, ECON_KEY, target, CD_ALL, RA_ALL, "every limit"),
+                  help=f"Cheapest setting that meets the acid target AND keeps the gypsum under Cd {CD_ALL} mg/kg and "
+                       f"Ra-226 {RA_ALL:.0f} Bq/kg (farm and building use). Keeps the sludge separate. If the rock makes "
+                       "a limit impossible, it sets the closest you can get and says which limit is blocked.")
+        fix_report("top")
     o = simulate(rock, Controls(**ctl, route=route), BOOK)
     o_alt = simulate(rock, Controls(**ctl, route="segregate" if route == "mix" else "mix"), BOOK)
     ok_acid, ok_pg, ok_ra = o["cd_acid"] <= target, o["cd_pg"] <= EU_SOIL_IMPROVER_CD, o["ra_pg"] <= EPA_AG_RA226
@@ -452,7 +512,7 @@ with tab_twin:
         with c1, st.container(key="card_dest"):
             head("Can this gypsum be reused?", "Now, and with the best setting that exists (sludge kept separate, "
                                                "maximum fly ash).")
-            rows, any_fix = "", False
+            rows, any_fix, to_fix = "", False, []
             for name, lim in DESTINATIONS.items():
                 why, fix, fixable = [], [], True
                 if lim.get("cd_pg") is not None and o["cd_pg"] > lim["cd_pg"]:
@@ -476,10 +536,19 @@ with tab_twin:
                 elif fixable:
                     chip, txt = '<span class="chip info">→ Fixable</span>', " · ".join(why) + "<br>" + "<br>".join(fix)
                     any_fix = True
+                    to_fix.append((name, lim))
                 else:
                     chip, txt = '<span class="chip bad">✕ Not possible</span>', " · ".join(why) + "<br>" + "<br>".join(fix)
                 rows += f'<div class="dest"><div class="d">{name}</div>{chip}<div class="r">{txt}</div></div>'
             st.markdown(rows, unsafe_allow_html=True)
+            fix_report("dest")
+            for name, lim in to_fix:
+                short = name.split(" (")[0].split(" /")[0].lower()
+                st.button(f"Fix it: make the gypsum {short}-grade", icon=":material/build:", width="stretch",
+                          key=f"fix_{short}", on_click=apply_clean,
+                          args=(ROCK_KEY, ECON_KEY, target, lim.get("cd_pg"), lim.get("ra_pg"), f"the {short} limits", "dest"),
+                          help="Sets the six knobs to the cheapest setting that keeps the acid on target and this "
+                               "destination's gypsum limits met (sludge kept separate, fly ash as needed).")
         with c2:
             if route == "mix" and not ok_pg:
                 callout("bad", f"<b>The cadmium was moved, not removed.</b> The acid is cleaner, but the gypsum now holds "
