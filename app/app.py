@@ -324,18 +324,23 @@ def formula_setting(rock_key, econ_key, route, target, seed=0):
     return _cheapest(Rock(*rock_key), replace(DEFAULT, **dict(econ_key)), route, target, seed=seed)
 
 
+def twin_plant(econ_key, real):
+    """The plant the twin shows: the textbook formula, or the (noise-free) real plant the AI tests on."""
+    return replace(REAL_PLANT, **dict(econ_key), noise=0.0) if real else replace(DEFAULT, **dict(econ_key))
+
+
 @st.cache_data(show_spinner=False)
-def clean_setting(rock_key, econ_key, target, cd_lim, ra_lim):
+def clean_setting(rock_key, econ_key, target, cd_lim, ra_lim, real=False):
     """Cheapest setting that meets the acid target AND the gypsum limits (sludge kept separate)."""
-    return _cheapest(Rock(*rock_key), replace(DEFAULT, **dict(econ_key)), "segregate", target, cd_lim, ra_lim)
+    return _cheapest(Rock(*rock_key), twin_plant(econ_key, real), "segregate", target, cd_lim, ra_lim)
 
 
-def apply_clean(rock_key, econ_key, target, cd_lim, ra_lim, label, where="top"):
+def apply_clean(rock_key, econ_key, target, cd_lim, ra_lim, label, where="top", real=False):
     """Button callback: put the clean setting in the Plant twin and leave a one-line report for the next run."""
-    x = clean_setting(rock_key, econ_key, target, cd_lim, ra_lim)
+    x = clean_setting(rock_key, econ_key, target, cd_lim, ra_lim, real)
     set_twin(x, "segregate")
     o_ = simulate(Rock(*rock_key), Controls(**dict(zip(VARS, map(float, x))), route="segregate"),
-                  replace(DEFAULT, **dict(econ_key)))
+                  twin_plant(econ_key, real))
     miss = []
     if o_["cd_acid"] > target + 0.05:
         miss.append(f"acid Cd {o_['cd_acid']:.1f} (target {target:.0f})")
@@ -371,11 +376,13 @@ def fix_report(where):
                    icon=":material/info:")
 
 
-def set_twin(x, route=None):
+def set_twin(x, route=None, model=None):
     for k, v in zip(VARS, x):
         st.session_state[f"tw_{k}"] = float(np.clip(v, *BOUNDS[k]))
     if route:
         st.session_state["tw_route"] = route
+    if model:
+        st.session_state["tw_model"] = model
 
 
 # ================================================================== top bar + scenario
@@ -442,6 +449,14 @@ with tab_twin:
                             step=round((BOUNDS[k][1] - BOUNDS[k][0]) / 100, 3), format=FMT[k], key=f"tw_{k}") for k in VARS}
         route = st.segmented_control("Where the Cd sludge goes", ["mix", "segregate"], default="mix", key="tw_route",
                                      format_func=lambda r: "Onto the stack" if r == "mix" else "Kept separate") or "mix"
+        model = st.segmented_control("Show the result on", ["book", "real"], default="book", key="tw_model",
+                                     format_func=lambda m: "Textbook formula" if m == "book" else "Real plant",
+                                     help="Textbook formula: what the published equations predict, the way it is done "
+                                          "by hand. Real plant: the plant the AI runs its tests on (hidden from the AI; "
+                                          "in a real project, the plant itself). The same setting gives different "
+                                          "numbers on the two: that gap is why the AI is needed.") or "book"
+        REAL = model == "real"
+        P_TW = twin_plant(ECON_KEY, REAL)
         st.button(f"Cheapest setting for {target:.0f} mg/kg", icon=":material/calculate:", width="stretch",
                   on_click=set_twin, args=(formula_setting(ROCK_KEY, ECON_KEY, route, target),),
                   help="Sets the six knobs with the textbook formula, the way it is done by hand today.")
@@ -450,14 +465,16 @@ with tab_twin:
         lims = [v for v in DESTINATIONS.values() if v.get("cd_pg") is not None or v.get("ra_pg") is not None]
         CD_ALL = min(v["cd_pg"] for v in lims if v.get("cd_pg") is not None)
         RA_ALL = min(v["ra_pg"] for v in lims if v.get("ra_pg") is not None)
-        st.button("Best setting: everything passes", icon=":material/verified:", width="stretch", type="primary",
-                  on_click=apply_clean, args=(ROCK_KEY, ECON_KEY, target, CD_ALL, RA_ALL, "every limit"),
-                  help=f"Cheapest setting that meets the acid target AND keeps the gypsum under Cd {CD_ALL} mg/kg and "
-                       f"Ra-226 {RA_ALL:.0f} Bq/kg (farm and building use). Keeps the sludge separate. If the rock makes "
-                       "a limit impossible, it sets the closest you can get and says which limit is blocked.")
+        st.button("Best setting", icon=":material/verified:", width="stretch", type="primary",
+                  on_click=apply_clean, args=(ROCK_KEY, ECON_KEY, target, CD_ALL, RA_ALL, "every limit", "top", REAL),
+                  help=f"Cheapest setting that meets the acid target and keeps the gypsum under Cd {CD_ALL} mg/kg and "
+                       f"Ra-226 {RA_ALL:.0f} Bq/kg (farm and building use), on the plant chosen above. Keeps the sludge "
+                       "separate. If the rock makes a limit impossible, it sets the closest you can get and says which "
+                       "limit is still over.")
         fix_report("top")
-    o = simulate(rock, Controls(**ctl, route=route), BOOK)
-    o_alt = simulate(rock, Controls(**ctl, route="segregate" if route == "mix" else "mix"), BOOK)
+    o = simulate(rock, Controls(**ctl, route=route), P_TW)
+    o_alt = simulate(rock, Controls(**ctl, route="segregate" if route == "mix" else "mix"), P_TW)
+    o_book = simulate(rock, Controls(**ctl, route=route), BOOK)
     ok_acid, ok_pg, ok_ra = o["cd_acid"] <= target, o["cd_pg"] <= EU_SOIL_IMPROVER_CD, o["ra_pg"] <= EPA_AG_RA226
     with right:
         strip = st.container(key="strip_twin")
@@ -474,6 +491,17 @@ with tab_twin:
              meter=(o["ra_pg"], EPA_AG_RA226, 1000.0, "limit 370"))
         tile(k4, "Cost of this setting", f"{o['cost_usd']:.1f}", "$ per t P2O5",
              f"Other sludge route: {o_alt['cost_usd']:.1f} $", "info", f"{o_alt['cost_usd'] - o['cost_usd']:+.1f} $ to switch")
+        if REAL:
+            gap = (f"The textbook formula predicts <b>{o_book['cd_acid']:.1f}</b> mg/kg acid Cd for this same setting; "
+                   f"the real plant gives <b>{o['cd_acid']:.1f}</b>.")
+            strip.markdown(f'<p class="note" style="margin:8px 2px 0"><b>Showing: real plant</b> (the plant the AI tests on). '
+                           f'{gap} A value measured in one AI test can differ by about 3 % (test noise).</p>',
+                           unsafe_allow_html=True)
+        else:
+            o_r = simulate(rock, Controls(**ctl, route=route), twin_plant(ECON_KEY, True))
+            strip.markdown(f'<p class="note" style="margin:8px 2px 0"><b>Showing: textbook formula.</b> On the real plant '
+                           f'the same setting gives <b>{o_r["cd_acid"]:.1f}</b> mg/kg acid Cd. Switch '
+                           f'“Show the result on” to Real plant to see it.</p>', unsafe_allow_html=True)
         st.write("")
         c1, c2 = st.columns([1.1, 1], gap="small")
         with c1, st.container(key="card_sankey"):
@@ -496,7 +524,7 @@ with tab_twin:
                           hovertemplate="%{customdata}<extra></extra>")))
             show(style(fig, 290, legend=False))
         with c2, st.container(key="card_cost"):
-            parts = cost_parts(o, ctl, BOOK)
+            parts = cost_parts(o, ctl, P_TW)
             head(f"Cost breakdown · {o['cost_usd']:.1f} $ per t P2O5", "What each part of this setting costs.")
             names, vals = list(parts), list(parts.values())
             fig = go.Figure(go.Bar(y=names, x=vals, orientation="h", marker_color="#5A564D", width=0.55,
@@ -508,7 +536,7 @@ with tab_twin:
             show(style(fig, 290, legend=False, cat_y=True))
         st.write("")
         c1, c2 = st.columns([1.1, 1], gap="small")
-        cd_floor, ra_floor = gypsum_floor(rock, BOOK)
+        cd_floor, ra_floor = gypsum_floor(rock, P_TW)
         with c1, st.container(key="card_dest"):
             head("Can this gypsum be reused?", "Now, and with the best setting that exists (sludge kept separate, "
                                                "maximum fly ash).")
@@ -546,7 +574,8 @@ with tab_twin:
                 short = name.split(" (")[0].split(" /")[0].lower()
                 st.button(f"Fix it: make the gypsum {short}-grade", icon=":material/build:", width="stretch",
                           key=f"fix_{short}", on_click=apply_clean,
-                          args=(ROCK_KEY, ECON_KEY, target, lim.get("cd_pg"), lim.get("ra_pg"), f"the {short} limits", "dest"),
+                          args=(ROCK_KEY, ECON_KEY, target, lim.get("cd_pg"), lim.get("ra_pg"), f"the {short} limits", "dest",
+                                REAL),
                           help="Sets the six knobs to the cheapest setting that keeps the acid on target and this "
                                "destination's gypsum limits met (sludge kept separate, fly ash as needed).")
         with c2:
@@ -753,7 +782,7 @@ a phase change, a removal ceiling) and 3 % measurement noise. The AI only sees t
                                    file_name=f"setpoints_{target:.0f}mgkg.csv", mime="text/csv",
                                    icon=":material/download:", width="stretch")
                 st.button("Open this setting in the Plant twin", icon=":material/input:", width="stretch",
-                          on_click=set_twin, args=(rec, route_ai),
+                          on_click=set_twin, args=(rec, route_ai, "real"),
                           help="Loads the AI's setpoints into the Plant twin tab, to see where the Cd goes and the gypsum verdict.")
             else:
                 st.markdown('<div class="empty"><h3>No setting meets the target yet</h3><p>Press <b>AI: run 5 more</b>. '
