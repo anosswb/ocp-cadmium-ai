@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The cadmium lesson</title>
+<meta name="description" content="Learn how an OCP phosphoric acid plant works and what every setting means, one part at a time, with a question after each part.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE a patient teacher: one idea, one example, one question; plain words
+   IDEA a lesson you unlock part by part, by answering
+   PICTURE each part has one drawing: the plant route, a 100 g cadmium count, a dial
+   COLOUR chalk, ink, cadmium orange for cadmium; green/red only for right/wrong
+   TYPE IBM Plex Sans for words, Plex Mono for numbers
+   LAYOUT progress rail on top, one part card, question at the bottom of the card */
+:root{color-scheme:light dark;
+--bg:light-dark(#F1EFE9,#151412);--surf:light-dark(#FBFAF7,#1D1C19);--ink:light-dark(#1A1A17,#ECEAE4);
+--ink2:light-dark(#55524A,#B9B5AB);--ink3:light-dark(#6B675D,#9D998F);--line:light-dark(#D9D5CB,#35332E);
+--acc:light-dark(#D9480F,#F0703C);--accbg:light-dark(#FBE9DF,#3A2418);--blue:light-dark(#1F6FB2,#6AA8DE);
+--ok:light-dark(#1E6B2E,#7CC38A);--okbg:light-dark(#E4F0E6,#1C2E20);--bad:light-dark(#A3221A,#F08A80);--badbg:light-dark(#F7E1DE,#3A1E1B)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17.5px/1.65 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.top{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(4vw,14px)}
+.top .in{max-width:860px;margin:0 auto;display:flex;align-items:center;gap:16px}
+.top b{flex:none;font-size:16px}
+.rail{display:flex;gap:6px;flex:1;overflow-x:auto;scrollbar-width:none;padding:4px 2px}
+.dot{flex:none;min-width:44px;height:44px;border-radius:6px;border:1.5px solid var(--line);background:var(--surf);color:var(--ink3);font:600 15px "IBM Plex Mono",monospace;cursor:pointer;transition:background .2s,border-color .2s}
+.dot[disabled]{cursor:not-allowed;opacity:.55}
+.dot.done{border-color:var(--ok);color:var(--ok)}
+.dot.cur{background:var(--ink);border-color:var(--ink);color:var(--bg);opacity:1}
+button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{max-width:860px;margin:0 auto;padding:28px max(4vw,14px) 80px}
+.kick{font:600 14px "IBM Plex Mono",monospace;color:var(--acc);margin-bottom:4px}
+h1{font-size:clamp(30px,4.4vw,44px);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+h2{font-size:22px;line-height:1.25;margin:30px 0 8px}
+p{margin:0 0 14px}
+.lead{font-size:19px;color:var(--ink2)}
+.m{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cd{color:var(--acc);font-weight:600}
+ul{margin:0 0 14px;padding-left:22px}li{margin-bottom:6px}
+.like{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start;background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin:16px 0}
+.like .ic{width:40px;height:40px;border-radius:8px;background:var(--accbg);display:grid;place-items:center;font-size:22px}
+.like p{margin:0}.like b{display:block;font-size:14px;color:var(--ink2);margin-bottom:2px}
+.pic{background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:18px;margin:18px 0}
+.pic .cap{font-size:14.5px;color:var(--ink2);margin:12px 0 0}
+/* route */
+.route{display:grid;gap:10px}
+.box{border:1.5px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--bg)}
+.box b{display:block}.box span{font-size:14.5px;color:var(--ink2)}
+.box.hot{border-color:var(--acc);background:var(--accbg)}
+.arrow{font:600 14px "IBM Plex Mono",monospace;color:var(--ink3);padding-left:14px;border-left:2px solid var(--ink);margin-left:16px;line-height:1.3;padding-top:2px;padding-bottom:2px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.box.waste{border-style:dashed;border-color:var(--ink3)}
+/* bars */
+.bar{display:flex;height:38px;border-radius:5px;overflow:hidden;gap:2px;margin:8px 0 4px}
+.bar i{display:flex;align-items:center;justify-content:center;font:600 13.5px "IBM Plex Mono",monospace;color:#fff;font-style:normal;white-space:nowrap;overflow:hidden}
+.a{background:var(--blue)}.g{background:#8F8A7E}.s{background:var(--acc)}
+.keys{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--ink2)}
+.keys span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.blabel{font-size:15px;font-weight:600;margin-top:12px}
+/* knob card */
+.knob{border:1px solid var(--line);border-radius:8px;background:var(--surf);padding:16px 18px;margin:14px 0}
+.knob h3{margin:0 0 4px;font-size:19px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.knob h3 .m{font-size:14px;color:var(--ink3);font-weight:500}
+.knob .where{font-size:13.5px;font-weight:600;color:var(--acc);margin-bottom:6px}
+.ud{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:8px}
+.ud div{border-top:1px solid var(--line);padding-top:8px;font-size:15.5px;color:var(--ink2)}
+.ud b{display:block;color:var(--ink);font-size:14px}
+.curve{width:100%;height:auto;display:block}
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13.5px;color:var(--ink2)}
+td.m{text-align:right}
+.chip{display:inline-block;font-size:13.5px;font-weight:600;padding:1px 8px;border-radius:4px;white-space:nowrap}
+.chip.ok{background:var(--okbg);color:var(--ok)}.chip.bad{background:var(--badbg);color:var(--bad)}
+.remember{border-left:3px solid var(--ink);padding:4px 0 4px 18px;margin:26px 0}
+.remember h2{margin-top:0}
+.remember ol{margin:0;padding-left:20px}
+/* question */
+.quiz{margin-top:30px;border:1.5px solid var(--ink);border-radius:10px;padding:20px;background:var(--surf)}
+.quiz .qn{font:600 14px "IBM Plex Mono",monospace;color:var(--ink3)}
+.quiz h2{margin:4px 0 14px}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;min-height:52px;padding:12px 16px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:500 16.5px/1.45 "IBM Plex Sans",sans-serif;cursor:pointer;transition:border-color .15s,background .15s,transform .1s}
+.opt:hover:not([disabled]){border-color:var(--ink)}
+.opt:active:not([disabled]){transform:translateY(1px)}
+.opt[disabled]{cursor:default}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.fb{margin-top:14px;padding:14px 16px;border-radius:8px;display:none}
+.fb.show{display:block}
+.fb.ok{background:var(--okbg)}.fb.no{background:var(--badbg)}
+.fb b{display:block;margin-bottom:2px}
+.fb p{margin:0}
+.nav{display:flex;justify-content:space-between;gap:12px;margin-top:22px;flex-wrap:wrap}
+.btn{min-height:48px;padding:0 20px;border-radius:8px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);font:600 16px "IBM Plex Sans",sans-serif;cursor:pointer;transition:transform .1s,opacity .2s}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn[disabled]{opacity:.35;cursor:not-allowed}
+.hint{font-size:14.5px;color:var(--ink3);align-self:center}
+.pitch{font-size:19px;line-height:1.7;background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:20px 22px}
+.score{font:600 40px "IBM Plex Mono",monospace;letter-spacing:-.02em}
+@media (max-width:640px){.split,.ud{grid-template-columns:minmax(0,1fr)}.top b{display:none}body{font-size:17px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in"><b>The cadmium lesson</b><nav class="rail" id="rail" aria-label="Lesson parts"></nav></div></header>
+<main id="main" aria-live="polite"></main>
+<script>
+const PARTS = [
+{kick:"Part 1 of 8", title:"The journey: from rock to clean acid",
+body:`<p class="lead">Think of OCP’s plant as making a drink from a very dirty ingredient. You start with a rock, you want one useful thing inside it, and everything else is waste or something to control.</p>
+<p>The useful thing is <b>phosphorus</b>. The industry counts it as <b>P2O5</b>, the way you’d count the sugar in a drink. Moroccan rock is about <span class="m">30 %</span> P2O5. The rest is other minerals, plus small amounts of two unwanted things: <span class="cd">cadmium</span> (a toxic metal) and <b>radium</b> (natural radioactivity).</p>
+<h2>Step 1 · The reactor: break down the rock</h2>
+<p>The rock is ground into powder and mixed with sulfuric acid in big tanks at about <span class="m">80 °C</span>. The acid eats the rock and releases the phosphorus into a liquid.</p>
+<div class="like"><div class="ic">☕</div><div><b>Like making tea</b><p>Hot water pulls the flavour out of the leaves. Here, sulfuric acid pulls the phosphorus out of the rock.</p></div></div>
+<h2>Step 2 · The first filter: liquid from solid</h2>
+<p>Out of the reactor comes a thick mix. A big filter splits it into <b>phosphoric acid</b> (the liquid, the valuable product) and <b>gypsum</b> (a wet, sand-like solid, the waste). For every tonne of P2O5, about <span class="m">5 tonnes</span> of gypsum are made. It is piled on giant heaps called <b>stacks</b>. Almost all the radium ends up in the gypsum.</p>
+<div class="like"><div class="ic">🫖</div><div><b>Like a coffee filter</b><p>The coffee passes through. The grounds stay behind. Acid = the coffee. Gypsum = the grounds.</p></div></div>
+<h2>Step 3 · Make the acid stronger</h2>
+<p>The acid from the filter is weak, it has a lot of water. The plant boils off water until it reaches about <span class="m">52–54 %</span> P2O5. Only water leaves here.</p>
+<div class="like"><div class="ic">🍊</div><div><b>Like orange juice concentrate</b><p>Remove water, and what’s left is stronger.</p></div></div>
+<h2>Step 4 · Clean out the cadmium (“decadmiation”)</h2>
+<p>In the strong acid, the plant grows tiny <b>calcium sulfate crystals</b>. While they grow, they trap cadmium inside them. A second filter then removes the crystals, and the cadmium goes with them. Out come <b>cleaner acid</b> (the product) and <b>cadmium sludge</b> (the crystals with the trapped cadmium).</p>
+<div class="like"><div class="ic">⛄</div><div><b>Like a snowball rolling through dirty snow</b><p>As it grows, it picks up dirt. Lift the snowball out, and the snow left behind is cleaner.</p></div></div>`,
+pic:`<div class="route" role="img" aria-label="Rock, reactor, first filter splitting into weak acid and gypsum, concentration, cadmium cleaning, then clean acid and cadmium sludge">
+<div class="box"><b>Phosphate rock</b><span>About 30 % P2O5, plus cadmium and radium</span></div>
+<div class="arrow">grind + sulfuric acid + heat</div>
+<div class="box"><b>1 · Reactor</b><span>Rock dissolves → acid + gypsum mixed together</span></div>
+<div class="arrow">first filter</div>
+<div class="split"><div class="box"><b>Weak acid</b><span>The liquid. Goes on.</span></div><div class="box waste"><b>Gypsum</b><span>The solid. To the stack. Holds the radium.</span></div></div>
+<div class="arrow">boil off water</div>
+<div class="box"><b>3 · Strong acid</b><span>52–54 % P2O5. Still has the cadmium.</span></div>
+<div class="arrow">grow crystals + second filter</div>
+<div class="box hot"><b>4 · Cadmium cleaning</b><span>Crystals trap cadmium</span></div>
+<div class="split"><div class="box"><b>Clean acid</b><span>The product. Sold or made into fertilizer.</span></div><div class="box waste"><b>Cadmium sludge</b><span>Crystals + cadmium. Needs a decision.</span></div></div>
+</div><p class="cap">The whole plant on one page. The app’s knobs act on step 1 and step 4.</p>`,
+remember:["The reactor turns rock into phosphoric acid + gypsum.","The first filter separates them: the acid is the liquid, the gypsum is the solid.","The cleaning step traps cadmium in crystals, and a second filter takes them out."],
+q:{text:"You stand next to the first filter, right after the reactor. Which stream carries the phosphorus OCP wants to sell?",
+opts:[["The liquid",true,"Yes. The phosphoric acid is the liquid that passes through the filter. The gypsum left behind is the waste."],
+["The solid",false,"Not quite. The solid is the gypsum, the waste that goes to the stack. The phosphorus leaves with the liquid acid, like coffee through a filter."],
+["Both equally",false,"No. Almost all the phosphorus goes with the liquid acid. The solid gypsum is the waste. (A little phosphorus is lost in the gypsum, and the plant tries to keep that small.)"]]}},
+
+{kick:"Part 2 of 8", title:"Follow the cadmium",
+body:`<p class="lead">Part 1 followed the good stuff. Now follow the bad stuff, because that is what your project is about.</p>
+<h2>In the reactor, cadmium goes with the liquid</h2>
+<div class="like"><div class="ic">🍝</div><div><b>Like salty pasta water</b><p>When you drain pasta, most of the salt leaves with the water, not with the pasta.</p></div></div>
+<p>When the rock dissolves, the cadmium dissolves too. At the first filter, about <span class="m">88 %</span> goes <b>with the acid</b> and about <span class="m">12 %</span> stays <b>in the gypsum</b>. Bad news: most of the cadmium travels with the product.</p>
+<h2>Boiling doesn’t help</h2>
+<p>When water is boiled off, the cadmium stays. With Khouribga rock, the strong acid holds about <span class="m">50 mg</span> of cadmium per kg of P2O5. Read that as “50 grains of dirt per kilo of useful stuff”. The low-cadmium target is <span class="m">20</span>, so the cleaning step must take out about <span class="m">60 %</span>.</p>
+<h2>The big decision: where does the sludge go?</h2>
+<p>The cleaning step gives you a pile of cadmium sludge. You can:</p>
+<ul><li><b>Put it onto the stack:</b> mix it into the gypsum pile. Cheap. But the cadmium only moved from the acid into the gypsum.</li>
+<li><b>Keep it separate:</b> store it alone as hazardous waste. Costs money, but the gypsum stays clean.</li></ul>
+<div class="like"><div class="ic">🧹</div><div><b>Like cleaning your room</b><p>Onto the stack = sweeping the dust under the carpet. Kept separate = putting it in a bin you pay for.</p></div></div>`,
+pic:`<p style="margin:0 0 4px"><b>Say the rock brings in 100 g of cadmium.</b> 12 g stay in the gypsum, 88 g go with the acid, and the cleaning step removes 53 g of those 88.</p>
+<div class="blabel">Sludge onto the stack</div>
+<div class="bar"><i class="a" style="flex:35">35 acid</i><i class="g" style="flex:65">65 g in the gypsum</i></div>
+<div class="blabel">Sludge kept separate</div>
+<div class="bar"><i class="a" style="flex:35">35 acid</i><i class="g" style="flex:12">12</i><i class="s" style="flex:53">53 g sludge</i></div>
+<div class="keys" style="margin-top:8px"><span style="--c:var(--blue)">In the clean acid</span><span style="--c:#8F8A7E">In the gypsum</span><span style="--c:var(--acc)">In the separate sludge</span></div>
+<p class="cap">Same clean acid both times (35 g). Only the gypsum changes: 65 g of cadmium versus 12 g. This is the “Where the cadmium goes” chart in the app.</p>`,
+remember:["About 88 % of the cadmium leaves the reactor with the acid, the product.","The cleaning step traps it in crystals, which become the sludge.","Sludge onto the stack moves the cadmium into the gypsum. Kept separate removes it, for a cost."],
+q:{text:"A manager says: “We cleaned 60 % of the cadmium out of the acid and mixed the sludge into the gypsum pile. Problem solved.” Is he right?",
+opts:[["Yes, the acid meets the target, so it’s solved",false,"Half right. The acid is clean, but the cadmium went straight into the gypsum. The gypsum now holds about 5 times the farm limit, so it can never be reused."],
+["No, the cadmium was moved into the gypsum, not removed",true,"Exactly. The acid is fixed, but the gypsum got dirty. That’s the line for the jury: “the cadmium was moved, not removed.” Keeping the sludge separate fixes it, at a cost."],
+["No, because boiling the acid puts the cadmium back",false,"No. Boiling only removes water and happens before the cleaning step. The real issue is where the sludge went: into the gypsum."]]}},
+
+{kick:"Part 3 of 8", title:"The cleaning knobs (1): crystals and temperature",
+body:`<p class="lead">The cleaning step has four knobs. This part covers the two most important ones. Every knob trades cadmium against money.</p>
+<div class="knob"><h3>Crystals grown <span class="m">0.3 – 7 % of the acid’s weight</span></h3><div class="where">Cleaning step · the main knob</div>
+<p>How many trapping crystals you grow. More crystals = more snowballs = more cadmium caught.</p>
+<p>But there’s a catch. When you filter the crystals out, they hold some acid, like a wet sponge holds water. That acid is product you lose. And more crystals means more sludge to handle.</p>
+<div class="ud"><div><b>Turn up</b>More cadmium removed. More product lost and more sludge.</div><div><b>Turn down</b>Less product lost, but less cadmium removed.</div></div></div>
+<p><b>Each extra crystal catches less than the one before.</b> The first crystals catch a lot of cadmium. After that, each extra one catches less. So doubling the crystals does <i>not</i> double the cleaning.</p>
+<div class="knob"><h3>Temperature <span class="m">60 – 95 °C</span></h3><div class="where">Cleaning step</div>
+<p>How hot the acid is while the crystals grow. There is a <b>sweet spot</b> where trapping works best. In the books it is around <span class="m">80 °C</span>. Too far above or below, the crystals trap less.</p>
+<div class="ud"><div><b>Hotter</b>Heating costs money. Past the sweet spot, trapping gets worse.</div><div><b>Colder</b>Cheaper, but below the sweet spot trapping also gets worse.</div></div></div>
+<div class="like"><div class="ic">🍳</div><div><b>Like cooking an egg</b><p>Too cold, it doesn’t set. Too hot, it burns. There’s a right temperature. On a real plant the sweet spot can sit a bit away from the textbook’s 80 °C, and finding it takes tests.</p></div></div>`,
+pic:`<svg class="curve" viewBox="0 0 640 230" role="img" aria-label="Cadmium removed rises fast with the first crystals, then flattens">
+<line x1="60" y1="190" x2="620" y2="190" stroke="currentColor" stroke-opacity=".35"/><line x1="60" y1="20" x2="60" y2="190" stroke="currentColor" stroke-opacity=".35"/>
+<path d="M60 190 C 110 110, 170 70, 260 55 S 480 38, 620 33" fill="none" stroke="var(--acc)" stroke-width="3"/>
+<circle cx="140" cy="100" r="6" fill="var(--acc)"/><text x="152" y="96" font-size="14" fill="currentColor">first crystals: big jump</text>
+<circle cx="520" cy="37" r="6" fill="var(--acc)"/><text x="360" y="72" font-size="14" fill="currentColor">extra crystals: small gain</text>
+<text x="340" y="220" font-size="14" fill="currentColor" text-anchor="middle">crystals grown →</text>
+<text x="20" y="110" font-size="14" fill="currentColor" transform="rotate(-90 20 110)" text-anchor="middle">cadmium removed →</text></svg>
+<p class="cap">The shape of the crystals knob: big gains at first, then smaller and smaller. That’s why “just add more crystals” gets expensive fast.</p>`,
+remember:["Crystals grown is the main knob: more crystals, more cadmium removed, but more product lost.","Each extra crystal catches less than the one before.","Temperature has a sweet spot; heating costs money."],
+q:{text:"Your acid is slightly over the target. Someone says: “Just triple the crystals, it’ll be three times cleaner.” What’s wrong?",
+opts:[["Nothing, more crystals always means proportionally more cleaning",false,"No. The first crystals catch a lot; extra ones catch less and less. Tripling them won’t triple the cleaning, but it will roughly triple the product you lose with them."],
+["Extra crystals catch less each time, and you lose product with every crystal",true,"Right. You pay for every crystal (acid lost with it, more sludge), but the cadmium gain shrinks. Often a small change to another knob is cheaper."],
+["Crystals don’t affect cadmium, only temperature does",false,"No. Crystals are the main knob: they are what traps the cadmium. Temperature only changes how well they trap."]]}},
+
+{kick:"Part 4 of 8", title:"The cleaning knobs (2): free sulfate and acid strength",
+body:`<p class="lead">Two more knobs in the cleaning step. They don’t trap cadmium themselves; they make the crystals better at it.</p>
+<div class="knob"><h3>Free sulfate <span class="m">2 – 7 %</span></h3><div class="where">Cleaning step</div>
+<p>How much extra sulfuric acid is left in the acid. The crystals are made of calcium <b>sulfate</b>, so sulfate is their food. More food, the crystals form more easily and trap more cadmium.</p>
+<div class="ud"><div><b>Turn up</b>Better trapping.</div><div><b>Turn down</b>Weaker trapping.</div></div>
+<p style="font-size:15px;color:var(--ink2);margin:10px 0 0">In this app, sulfate has no cost line of its own. On a real plant, too much sulfate in the acid can hurt its quality, so it is kept within a range.</p></div>
+<div class="knob"><h3>Acid strength <span class="m">48 – 54 % P2O5</span></h3><div class="where">How far you boil before cleaning</div>
+<p>How concentrated the acid is when it is cleaned. In stronger acid, the crystals form in a shape that traps cadmium better. Also, stronger acid means less liquid per tonne of product, so less liquid is lost with the sludge.</p>
+<div class="ud"><div><b>Stronger</b>Better trapping, less acid lost with the sludge.</div><div><b>Weaker</b>Less boiling, but weaker trapping.</div></div>
+<p style="font-size:15px;color:var(--ink2);margin:10px 0 0">Boiling costs energy on a real plant. The app only counts the costs listed in Part 7.</p></div>
+<div class="like"><div class="ic">🌱</div><div><b>Like growing plants</b><p>Crystals grown = how many seeds you plant. Free sulfate = the fertilizer you give them. Acid strength and temperature = the soil and the weather. All four together decide the harvest (cadmium caught).</p></div></div>`,
+pic:`<table><thead><tr><th>Cleaning knob</th><th>What it is</th><th>Turn it up</th></tr></thead><tbody>
+<tr><td><b>Crystals grown</b></td><td>How many snowballs</td><td>More Cd caught, more product lost</td></tr>
+<tr><td><b>Temperature</b></td><td>The weather</td><td>Better up to a sweet spot; heating costs</td></tr>
+<tr><td><b>Free sulfate</b></td><td>Food for the crystals</td><td>Better trapping</td></tr>
+<tr><td><b>Acid strength</b></td><td>How concentrated</td><td>Better trapping, less acid lost</td></tr></tbody></table>
+<p class="cap">The four knobs of the cleaning step, side by side.</p>`,
+remember:["Free sulfate feeds the crystals: more sulfate, better trapping.","Stronger acid traps better and loses less acid with the sludge.","The four cleaning knobs work together, so changing one changes what the others should be."],
+q:{text:"The crystals aren’t trapping enough cadmium, and you don’t want to grow more crystals (too much product lost). Which knob could help?",
+opts:[["Raise the free sulfate",true,"Yes. More sulfate feeds the crystals so the same amount traps more cadmium. Making the acid a bit stronger, or moving the temperature toward its sweet spot, could also help."],
+["Add fly ash",false,"Not for this. Fly ash is added in the reactor, step 1, and mainly cleans the gypsum. It doesn’t help the crystals in the cleaning step. (Part 5 explains it.)"],
+["Make the acid weaker",false,"The opposite. Weaker acid traps worse. Stronger acid helps."]]}},
+
+{kick:"Part 5 of 8", title:"The reactor knobs: silica and fly ash",
+body:`<p class="lead">Two knobs act much earlier, in the reactor (step 1), when the rock is dissolved. They are not about cleaning the acid.</p>
+<div class="knob"><h3>Silica added <span class="m">0 – 6 kg per tonne of P2O5</span></h3><div class="where">Reactor · about yield</div>
+<p>A little sand-like silica helps the rock react and the gypsum filter well. Then more phosphorus ends up in the acid instead of being lost in the gypsum. The share you recover is called the <b>yield</b>.</p>
+<div class="ud"><div><b>Turn up</b>Yield rises up to a best dose (about <span class="m">3.6 kg/t</span> for Khouribga), then falls if you overdo it.</div><div><b>Turn down</b>Cheaper, but you lose phosphorus.</div></div>
+<p style="font-size:15px;color:var(--ink2);margin:10px 0 0">The best dose <b>moves when the rock changes</b>. A rock with less natural silica needs more added. This is the biggest money item in the app: every 1 % of yield lost is about <span class="m">10 $</span> per tonne of P2O5.</p></div>
+<div class="knob"><h3>Fly ash added <span class="m">0 – 150 kg per tonne of P2O5</span></h3><div class="where">Reactor · about the gypsum</div>
+<p>A cheap grey powder (ash from power stations). It keeps some <b>radium</b> and some <b>cadmium</b> out of the gypsum, so the gypsum is cleaner.</p>
+<div class="ud"><div><b>Turn up</b>Gypsum radium drops from about 877 to about 598 at the max dose. Gypsum cadmium drops too.</div><div><b>Turn down</b>Saves a little money (about 3 $/t at the max dose).</div></div>
+<p style="font-size:15px;color:var(--ink2);margin:10px 0 0">Catch: the cadmium kept out of the gypsum goes into the acid instead, so the cleaning step has a bit more work.</p></div>
+<div class="like"><div class="ic">🧂</div><div><b>Like seasoning</b><p>Silica is salt in a recipe: a pinch makes it better, too much ruins it, and a different ingredient needs a different pinch.</p></div></div>`,
+pic:`<svg class="curve" viewBox="0 0 640 220" role="img" aria-label="Yield rises with silica to a peak near 3.6 kilograms per tonne and then falls">
+<line x1="60" y1="180" x2="620" y2="180" stroke="currentColor" stroke-opacity=".35"/><line x1="60" y1="20" x2="60" y2="180" stroke="currentColor" stroke-opacity=".35"/>
+<path d="M60 150 C 220 150, 290 40, 390 40 S 520 120, 620 160" fill="none" stroke="var(--blue)" stroke-width="3"/>
+<line x1="390" y1="40" x2="390" y2="180" stroke="currentColor" stroke-dasharray="4 4" stroke-opacity=".5"/>
+<text x="398" y="34" font-size="14" fill="currentColor">best dose ≈ 3.6 kg/t</text>
+<text x="70" y="140" font-size="14" fill="currentColor">too little</text><text x="540" y="140" font-size="14" fill="currentColor">too much</text>
+<text x="340" y="208" font-size="14" fill="currentColor" text-anchor="middle">silica added →</text>
+<text x="20" y="100" font-size="14" fill="currentColor" transform="rotate(-90 20 100)" text-anchor="middle">yield →</text></svg>
+<p class="cap">Silica has a best dose. For a new rock with less natural silica, the peak moves to the right.</p>`,
+remember:["Silica is about yield (phosphorus recovered). It has a best dose that moves with the rock.","Fly ash is about the gypsum: less radium and cadmium in it.","These two act in the reactor, not in the cleaning step."],
+q:{text:"OCP switches to a new rock with less natural silica. What should happen to the silica knob?",
+opts:[["Keep it the same, silica doesn’t depend on the rock",false,"No. The best dose depends on how much silica the rock already has. Keeping the old dose loses yield, which is the biggest cost item."],
+["Add more silica, because the best dose moves up",true,"Right. Less natural silica means you need to add more to reach the peak. That’s one reason a new rock needs new settings."],
+["Remove all silica, it only adds cost",false,"No. Without silica, yield drops and you lose phosphorus worth far more than the silica costs."]]}},
+
+{kick:"Part 6 of 8", title:"Can the gypsum be reused?",
+body:`<p class="lead">Morocco piles up millions of tonnes of gypsum. Reusing it would save land and money, but only if it is clean enough.</p>
+<h2>The rules</h2>
+<ul><li><b>Farms</b> (to improve soil): cadmium under <span class="m">1.5 mg/kg</span> (EU) <i>and</i> radium under <span class="m">370 Bq/kg</span> (US EPA). Bq/kg measures how radioactive one kilo is.</li>
+<li><b>Roads and buildings:</b> radium under about <span class="m">370 Bq/kg</span>.</li>
+<li><b>Stack:</b> no rule. It just stays on the pile.</li></ul>
+<h2>Cadmium in the gypsum: settings can fix it</h2>
+<p>Keep the sludge separate (Part 2) and add some fly ash (Part 5). With Khouribga rock, gypsum cadmium gets under <span class="m">1.5</span>.</p>
+<h2>Radium in the gypsum: settings can’t fix it</h2>
+<p>Radium comes from the rock and stays in the gypsum at step 1. The cleaning step only touches the acid, so it never sees the radium. Only fly ash lowers it, and even the maximum dose stops at about <span class="m">598</span>, still over <span class="m">370</span>.</p>
+<div class="like"><div class="ic">🍞</div><div><b>Like burnt toast</b><p>If the bread was bad from the start, no amount of butter fixes it. You need different bread: here, a lower-radium rock blend, or an extra radium-removal step.</p></div></div>
+<p>The app tells you this <b>before</b> anyone spends money: it’s a <b>rock</b> decision, not a <b>settings</b> decision. The <b>Best setting</b> button sets the best possible and says plainly which limit stays over.</p>`,
+pic:`<table><thead><tr><th>Use</th><th>Khouribga rock, best possible setting</th></tr></thead><tbody>
+<tr><td><b>Farms</b></td><td>Cadmium <span class="chip ok">can pass</span> · Radium <span class="chip bad">can’t (598 vs 370)</span></td></tr>
+<tr><td><b>Roads, buildings</b></td><td>Radium <span class="chip bad">can’t (598 vs 370)</span></td></tr>
+<tr><td><b>Stack</b></td><td><span class="chip ok">always allowed</span></td></tr></tbody></table>
+<p class="cap">This is the “Can this gypsum be reused?” card in the Plant twin.</p>`,
+remember:["Farm gypsum needs low cadmium and low radium.","Cadmium in gypsum: fixable (sludge separate + fly ash).","Radium in gypsum: not fixable by settings with this rock. It needs a different rock or an extra step."],
+q:{text:"Why can’t the cleaning step fix the radium in the gypsum?",
+opts:[["Because the cleaning step is too weak",false,"Not the reason. Even a perfect cleaning step wouldn’t help: it acts on the acid, and the radium isn’t in the acid."],
+["Because radium goes into the gypsum at step 1, and the cleaning step only treats the acid",true,"Exactly. By the time the acid is cleaned, the radium is already in the gypsum on the stack. Only fly ash, or a different rock, changes it."],
+["Because radium goes into the sludge",false,"No. Radium mostly stays in the gypsum from the first filter. The sludge carries cadmium."]]}},
+
+{kick:"Part 7 of 8", title:"Reading the screen and the cost",
+body:`<p class="lead">Now you know the plant, every number on the Plant twin makes sense.</p>
+<h2>The top bar</h2>
+<ul><li><b>Cd entering the acid</b>: cadmium in the strong acid <i>before</i> cleaning. Depends only on the rock. Khouribga: about <span class="m">50</span>.</li>
+<li><b>Acid target</b>: the goal after cleaning. <span class="m">60</span> = EU legal limit today. <span class="m">20</span> = OCP low-cadmium grade for strict buyers.</li>
+<li><b>Removal needed</b>: the % the cleaning step must take out. From 50 to 20 = 60 %.</li></ul>
+<h2>The four tiles</h2>
+<ul><li><b>Cd left in the acid</b>: after cleaning. Green if at or under the target.</li>
+<li><b>Cd in the gypsum</b>: compared with the farm limit 1.5.</li>
+<li><b>Radium-226 in the gypsum</b>: compared with 370.</li>
+<li><b>Cost of this setting</b>: in $ per tonne of P2O5.</li></ul>
+<h2>What the cost counts</h2>
+<p>Only what the knobs change, not the whole plant:</p>`,
+pic:`<table><thead><tr><th>Cost part</th><th>Comes from</th><th>Typical</th></tr></thead><tbody>
+<tr><td>P2O5 lost in the reactor</td><td>Yield (silica knob, rock)</td><td class="m">70–90 $</td></tr>
+<tr><td>P2O5 lost with the Cd sludge</td><td>Crystals grown, acid strength</td><td class="m">5–15 $</td></tr>
+<tr><td>Heating</td><td>Temperature above 60 °C</td><td class="m">5–20 $</td></tr>
+<tr><td>Silica + fly ash</td><td>The two reactor knobs</td><td class="m">1–4 $</td></tr>
+<tr><td>Separate sludge disposal</td><td>Only if kept separate</td><td class="m">5–15 $</td></tr></tbody></table>
+<p class="cap">Prices are example values (P2O5 at 1,000 $/t, sludge disposal 250 $/t…). Change them under “Prices” in the app.</p>`,
+remember:["Top bar: how much cadmium comes in, the goal, and how much must be removed.","Tiles: acid cadmium, gypsum cadmium, gypsum radium, cost.","The cost counts only what the knobs change. The biggest part is phosphorus lost in the reactor."],
+q:{text:"The top bar says “Cd entering the acid: 50” and the target is 20. What does “Removal needed: 60 %” mean?",
+opts:[["The cleaning step must remove 60 % of the cadmium in the acid",true,"Right. 60 % of 50 is 30, which leaves 20: exactly the target."],
+["60 % of the acid must be thrown away",false,"No. No acid is thrown away. It’s the share of the cadmium that must be removed."],
+["The gypsum must hold 60 % of the cadmium",false,"No. It’s about the acid: how much of its cadmium the cleaning step has to take out."]]}},
+
+{kick:"Part 8 of 8", title:"Textbook vs real plant, and why the AI",
+body:`<p class="lead">Last idea, and it’s the reason your project exists.</p>
+<p>The <b>textbook</b> is the formula from published research. It says: “with these knob settings, you will get this much cadmium.”</p>
+<p>A <b>real plant</b> never behaves exactly like the textbook. Each plant, each rock and each season is a bit different. So a setting chosen with the formula can <b>miss the target</b>: in the app, the formula’s setting for 20 gives about <span class="m">26–30</span> on the real plant.</p>
+<div class="like"><div class="ic">📖</div><div><b>Like a recipe in a cookbook</b><p>The book says “bake 20 minutes at 180 °C”. But your oven runs hot, so you test, taste, and adjust. The AI does the tasting for the plant.</p></div></div>
+<h2>What the AI does, in plain words</h2>
+<ul><li>It tries a setting on the plant, measures the result (a <b>plant test</b>), and learns.</li>
+<li>It picks the next test where it learns the most or saves the most.</li>
+<li>After about <span class="m">14–20</span> tests, it finds the cheapest setting that <b>truly</b> meets the target. A classic test plan needs about 30–36.</li></ul>
+<p>In the demo, the “real plant” is a simulated plant whose behaviour is hidden from the AI. The Plant twin can show the same setting on the <b>Textbook formula</b> or the <b>Real plant</b>. Small differences between tabs, like 19.3 vs 19.0, are test noise (about 3 %), as in a real lab.</p>`,
+pic:`<table><thead><tr><th>Khouribga, target 20</th><th>Acid Cd on the real plant</th><th>Cost</th></tr></thead><tbody>
+<tr><td>Set by the textbook formula</td><td class="m">≈ 28 <span class="chip bad">misses</span></td><td class="m">≈ 121 $/t</td></tr>
+<tr><td>Set by the AI after ~20 tests</td><td class="m">≈ 20 <span class="chip ok">meets</span></td><td class="m">≈ 102 $/t</td></tr></tbody></table>
+<p class="cap">About 19 $ saved per tonne of P2O5 while actually meeting the target. On one line of 396,000 t a year, that is about 7.6 M$ a year (simulated).</p>`,
+remember:["The textbook formula is a good start, but the real plant behaves differently.","The AI runs a few real tests and learns what this plant really does.","Result: the target is truly met, at lower cost, with fewer tests."],
+q:{text:"Why can’t OCP just use the textbook formula to set the plant?",
+opts:[["Because the real plant behaves differently from the formula, so the setting can miss the target",true,"Yes. The formula is a starting point. Each plant and rock is different, so tests on the real plant are needed. The AI makes those tests few and smart."],
+["Because the formula is secret",false,"No. The formula is published. The problem is that real plants don’t follow it exactly."],
+["Because the formula ignores the price of fly ash",false,"Not the main reason. Even with the right prices, the formula’s cadmium prediction can be off for a real plant."]]}}
+];
+
+const END = `<div class="kick">Done</div><h1>You finished the lesson</h1>
+<p class="lead">Your score: <span class="score" id="sc"></span></p>
+<h2>Your 60-second pitch for the jury</h2>
+<div class="pitch">OCP turns phosphate rock into phosphoric acid. The rock carries cadmium, a toxic metal, and Europe wants less of it in fertilizer. Plants already clean the acid by growing crystals that trap the cadmium. But two problems remain. First, if the cadmium sludge is dumped on the gypsum pile, the cadmium is moved, not removed. Second, the settings come from a textbook formula, and real plants don’t follow it: the acid can miss the target. Cadmium-Fate AI follows the cadmium through the whole plant, runs a few smart tests on the real plant, and finds the cheapest setting that truly meets the target, about 19 dollars cheaper per tonne in our simulation. It also tells OCP, before any investment, whether the gypsum can ever be reused, or whether the rock itself is the problem.</div>
+<h2>Words to know</h2>
+<table><tbody>
+<tr><td><b>P2O5</b></td><td>How phosphorus is counted. Results are “per tonne of P2O5”.</td></tr>
+<tr><td><b>Phosphoric acid</b></td><td>The liquid product.</td></tr>
+<tr><td><b>Gypsum, stack</b></td><td>The solid waste from the first filter, and the giant pile it goes on.</td></tr>
+<tr><td><b>Decadmiation</b></td><td>Cleaning cadmium out of the acid with crystals.</td></tr>
+<tr><td><b>Cd sludge</b></td><td>The crystals filtered out, carrying the cadmium.</td></tr>
+<tr><td><b>Yield</b></td><td>Share of the rock’s phosphorus that ends up in the acid.</td></tr>
+<tr><td><b>Bq/kg</b></td><td>How radioactive one kilo is.</td></tr>
+<tr><td><b>Target</b></td><td>Max cadmium allowed in the clean acid: 60 today, 20 for low-Cd.</td></tr>
+</tbody></table>
+<div class="nav"><button class="btn ghost" id="restart" type="button">Start again</button></div>`;
+
+const KEY = "cd-lesson-v1";
+let st = JSON.parse(localStorage.getItem(KEY) || "null") || {cur:0, ans:{}};
+const save = () => localStorage.setItem(KEY, JSON.stringify(st));
+const N = PARTS.length;
+const unlocked = i => i === 0 || st.ans[i-1] !== undefined;
+
+function rail(){
+  const r = document.getElementById("rail"); r.innerHTML = "";
+  for (let i = 0; i <= N; i++){
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "dot";
+    b.textContent = i < N ? String(i+1) : "✓";
+    b.setAttribute("aria-label", i < N ? `Part ${i+1}` : "Finish");
+    const ok = i < N ? unlocked(i) : st.ans[N-1] !== undefined;
+    if (!ok) b.disabled = true;
+    if (i < N && st.ans[i] !== undefined) b.classList.add("done");
+    if (i === st.cur) { b.classList.add("cur"); b.setAttribute("aria-current","step"); }
+    b.onclick = () => { st.cur = i; save(); render(); };
+    r.appendChild(b);
+  }
+}
+
+function render(){
+  rail();
+  const m = document.getElementById("main");
+  if (st.cur >= N){
+    m.innerHTML = END;
+    const right = PARTS.filter((p,i) => st.ans[i] !== undefined && p.q.opts[st.ans[i]][1]).length;
+    document.getElementById("sc").textContent = `${right} / ${N}`;
+    document.getElementById("restart").onclick = () => { st = {cur:0, ans:{}}; save(); render(); scrollTo(0,0); };
+    return;
+  }
+  const i = st.cur, p = PARTS[i], a = st.ans[i];
+  m.innerHTML = `<div class="kick">${p.kick}</div><h1>${p.title}</h1>${p.body}
+  <div class="pic">${p.pic}</div>
+  <div class="remember"><h2>The three things to remember</h2><ol>${p.remember.map(x=>`<li>${x}</li>`).join("")}</ol></div>
+  <div class="quiz"><div class="qn">Quick check · question ${i+1} of ${N}</div><h2>${p.q.text}</h2>
+  <div class="opts">${p.q.opts.map((o,k)=>`<button type="button" class="opt" data-k="${k}">${o[0]}</button>`).join("")}</div>
+  <div class="fb" id="fb" role="status"></div></div>
+  <div class="nav"><button class="btn ghost" id="prev" type="button" ${i===0?"disabled":""}>← Back</button>
+  <span class="hint" id="hint">${a===undefined?"Answer the question to unlock the next part.":""}</span>
+  <button class="btn" id="next" type="button" ${a===undefined?"disabled":""}>${i===N-1?"Finish":"Next part →"}</button></div>`;
+  m.querySelectorAll(".opt").forEach(b => b.onclick = () => pick(+b.dataset.k));
+  if (a !== undefined) show(a);
+  document.getElementById("prev").onclick = () => { st.cur = i-1; save(); render(); scrollTo(0,0); };
+  document.getElementById("next").onclick = () => { st.cur = i+1; save(); render(); scrollTo(0,0); };
+}
+
+function show(k){
+  const p = PARTS[st.cur], fb = document.getElementById("fb");
+  const okK = p.q.opts.findIndex(o => o[1]);
+  document.querySelectorAll(".opt").forEach((b,j) => {
+    b.disabled = true;
+    if (j === okK) b.classList.add("right");
+    else if (j === k) b.classList.add("wrong");
+  });
+  const o = p.q.opts[k];
+  fb.className = "fb show " + (o[1] ? "ok" : "no");
+  fb.innerHTML = `<b>${o[1] ? "Correct" : "Wrong answer"}</b><p>${o[2]}</p>` +
+    (o[1] ? "" : `<p style="margin-top:8px"><b style="display:inline">Right answer:</b> ${p.q.opts[okK][0]}. ${p.q.opts[okK][2].replace(/^(Yes|Right|Exactly)[.,]\s*/, "")}</p>`);
+}
+
+function pick(k){
+  if (st.ans[st.cur] !== undefined) return;   // first answer counts
+  st.ans[st.cur] = k; save();
+  show(k);
+  document.getElementById("next").disabled = false;
+  document.getElementById("hint").textContent = "";
+  rail();
+}
+render();
+</script>
+</body>
+</html>
