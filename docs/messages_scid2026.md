@@ -20,10 +20,7 @@ J'ai développé un projet d'IA orienté OCP : Cadmium-Fate AI. C'est un outil q
 
 L'annonce s'adresse aux étudiants de Master et aux doctorants. Est-ce qu'un étudiant de 3e année peut tout de même participer ? Si oui, pourriez-vous me le confirmer ?
 
-Concernant le dépôt de dossier, pourriez-vous m'indiquer :
-- comment le déposer (par e-mail, sur une plateforme, ou en main propre) ;
-- ce que le dossier doit contenir (résumé, présentation, démonstration…) et s'il y a un format à respecter ;
-- la date limite exacte (le 14 décembre ?).
+Concernant le dépôt de dossier, pourriez-vous m'indiquer où le déposer (adresse e-mail, plateforme en ligne ou bureau) et ce qu'il doit contenir ?
 
 Je reste disponible pour vous présenter le projet si vous le souhaitez.
 
@@ -36,7 +33,7 @@ Anass Kraifa
 
 ## 2. Short WhatsApp version (if you have her number)
 
-Bonjour Madame Sahel, je suis Anass Kraifa, étudiant en 3e année de licence. J'ai un projet d'IA orienté OCP (acide phosphorique bas-cadmium au moindre coût + valorisation du phosphogypse), avec un prototype qui marche. Je voudrais participer au concours « Projets étudiants & IA » de ScID 2026. Est-ce possible en 3e année ? Si oui, pouvez-vous me confirmer et me dire comment et quand déposer le dossier, et ce qu'il doit contenir ? Merci beaucoup 🙏
+Bonjour Madame Sahel, je suis Anass Kraifa, étudiant en 3e année de licence. J'ai un projet d'IA orienté OCP (acide phosphorique bas-cadmium au moindre coût + valorisation du phosphogypse), avec un prototype qui marche. Je voudrais participer au concours « Projets étudiants & IA » de ScID 2026. Est-ce possible en 3e année ? Si oui, pouvez-vous me confirmer et me dire où déposer le dossier et ce qu'il doit contenir ? Merci beaucoup 🙏
 
 ---
 
