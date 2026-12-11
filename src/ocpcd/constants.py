@@ -4,11 +4,6 @@
 EU_CD_LIMIT_FERT = 60.0        # mg Cd / kg P2O5, Reg. (EU) 2019/1009 PFC 1(C)(I)
 EU_CD_TARGET_LOW = 20.0        # mg Cd / kg P2O5, proposed long-term EU path, OCP low-Cd grade
 
-# France (JO 2 Oct 2026; arrêtés du 18 septembre 2026; service-public.gouv.fr A19091, 14 Oct 2026):
-# max Cd in phosphate fertilisers, mg Cd / kg P2O5, by date of application
-FR_CD_SCHEDULE = [("2027-01-01", 60.0), ("2028-01-01", 40.0), ("2030-01-01", 20.0)]
-FR_CD_HA_CAP = 3.0             # g Cd / ha / yr from mineral fertilisers, France from 2027 (same texts)
-ANSES_CD_HA = 2.0              # g Cd / ha / yr, ANSES recommendation (quoted by service-public.gouv.fr)
 OCP_LOW_CD_SINCE = "2025-01-01"   # OCP Nutricrops: fertilisers for Europe < 20 mg Cd/kg P2O5 (LesEco 26 Jun 2025)
 
 # Jorf Lasfar phosphogypsum (MCG24, 9 Jun 2026, OCP-IFC loan): ~32 Mt PG / yr, ~5 t PG per t acid,

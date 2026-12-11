@@ -11,11 +11,11 @@ Built for the OCP AI-applications event (23 December 2026).
 3. **Decadmiation by co-crystallisation pushes Cd into gypsum.** UM6P's December 2026 study (Mahloub et al., *Hydrometallurgy* 246) optimises removal against sludge with response-surface methodology. It does not track REE, Ra or U, and it does not ask what the Cd-enriched gypsum can still be used for.
 4. **Mixing that sludge back into the gypsum gives about 7.5 mg Cd/kg, 5× the soil-improver limit.** The cadmium is moved, not removed. Segregating the sludge instead costs about 10 $/t P2O5 more at UM6P's optimum.
 
-**Context update (December 2026, see `SOURCES.md`).** France lowers its limit to 60 mg Cd/kg P2O5 in 2027, 40 in 2028 and 20 in 2030, with at most 3 g Cd/ha/yr. OCP Nutricrops already sells fertilisers under 20 mg since 2025. Jorf Lasfar (~32 Mt phosphogypsum a year) is moving from sea discharge to land storage and reuse. So the question is the cost per tonne, robustness when the rock or limit changes, and where the removed Cd goes.
+**Context update (December 2026, see `SOURCES.md`).** The EU limit is 60 mg Cd/kg P2O5. OCP Nutricrops already sells fertilisers under 20 mg since 2025. Jorf Lasfar (~32 Mt phosphogypsum a year) is moving from sea discharge to land storage and reuse. So the question is the cost per tonne, robustness when the rock or limit changes, and where the removed Cd goes.
 
 ## Presentation
 
-- French deck: source in `slides/project_fr/` (20 slides with speaker notes), talk script `report/talk_script_fr.md`, Q&A `report/qa_prep_fr.md`. French charts: `python scripts/figures_fr.py` → `report/figures/fr/`.
+- French deck: source in `slides/project_fr/` (19 slides with speaker notes), talk script `report/talk_script_fr.md`, Q&A `report/qa_prep_fr.md`. French charts: `python scripts/figures_fr.py` → `report/figures/fr/`.
 - English deck: `slides/project/`, `report/talk_script.md`, `report/qa_prep.md`.
 
 ## What the AI does
@@ -25,7 +25,7 @@ Built for the OCP AI-applications event (23 December 2026).
 | Digital twin (`src/ocpcd/simulator.py`) | Mass balance of Cd, Ra-226, U, REE and P2O5 from rock to acid, gypsum and sludge. Calibrated on Moroccan data. |
 | Hybrid surrogate (`src/ocpcd/models.py`) | Physics equation (Henderson–Kracek co-crystallisation) with refitted constants, plus a Gaussian process on the residual. Gives calibrated uncertainty. |
 | Composite Bayesian optimisation (`src/ocpcd/bo.py`) | Monte Carlo through the known mass balance. Picks the next plant experiment to cut cost while meeting the Cd target. |
-| Demo (`app/app.py`) | Streamlit dashboard in French by default, with an FR / EN switch in the toolbar. Six tabs: plant twin (Cd Sankey, cost breakdown, gypsum reuse verdict), live AI optimiser (the AI picks each experiment, explains why, and hands over a setpoint sheet; can reuse old-rock tests for a new ore), targets & deadlines (cost at each French limit 60 / 40 / 20 mg, and Cd per hectare from fertiliser and gypsum against the 3 g/ha cap), value (what OCP saves per tonne and per year, with a downloadable estimate), model lab (train all 6 models live), evidence. Rock, acid target and prices are set in the toolbar under the header. Click-by-click guide: `docs/demo_guide.md`. IBM Plex fonts are bundled (works offline); if XGBoost cannot load on a Mac, the app falls back to scikit-learn gradient-boosted trees. |
+| Demo (`app/app.py`) | Streamlit dashboard in French by default, with an FR / EN switch in the toolbar. Six tabs: plant twin (Cd Sankey, cost breakdown, gypsum reuse verdict), live AI optimiser (the AI picks each experiment, explains why, and hands over a setpoint sheet; can reuse old-rock tests for a new ore), targets (cost at each acid Cd level, 60 / 40 / 20 mg), value (what OCP saves per tonne and per year, with a downloadable estimate), model lab (train all 6 models live), evidence. Rock, acid target and prices are set in the toolbar under the header. Click-by-click guide: `docs/demo_guide.md`. IBM Plex fonts are bundled (works offline); if XGBoost cannot load on a Mac, the app falls back to scikit-learn gradient-boosted trees. |
 | Client pages (`docs/pages/`) | `business_case.html`: value calculator and business case for OCP (sourced facts, scenarios, pilot plan, risks). `guide_en_ar.html`: every tool explained in English and Arabic, chapter 1 easy, chapter 2 technical. Open in any browser, no server needed. |
 
 ## Results

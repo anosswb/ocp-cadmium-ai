@@ -36,8 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from ocpcd.simulator import (Rock, Controls, simulate, line_balance, cd_removal, chemical_yield,
                              BOUNDS, VARS, DEFAULT, REAL_PLANT)
-from ocpcd.constants import (DESTINATIONS, EU_SOIL_IMPROVER_CD, EPA_AG_RA226, FR_CD_SCHEDULE, FR_CD_HA_CAP,
-                             ANSES_CD_HA, JORF_PG_MT)
+from ocpcd.constants import DESTINATIONS, EU_SOIL_IMPROVER_CD, EPA_AG_RA226, JORF_PG_MT
 from ocpcd.bo import Campaign, hybrid_proposal, unscale, DIM, true_optimum, run_strategy, true_outcome
 from ocpcd.models import R_MODELS, R_BOUNDS, logit_interval
 
@@ -427,7 +426,7 @@ def set_twin(x, route=None, model=None):
 
 # ================================================================== top bar + scenario
 TOP = st.empty()
-TARGET_NAME = {20: "20 · FR 2030", 30: "30", 40: "40 · FR 2028", 60: L("60 · EU", "60 · UE")}
+TARGET_NAME = {20: "20", 30: "30", 40: "40", 60: L("60 · EU", "60 · UE")}
 PRESETS = {"khouribga": L("Khouribga (published data)", "Khouribga (données publiées)"),
            "new": L("New ore: high Cd, low silica", "Nouveau minerai : Cd élevé, peu de silice"),
            "custom": L("Custom rock", "Roche personnalisée")}
@@ -439,11 +438,9 @@ with st.container(key="bar_scenario"):
     preset = PRESETS[preset_k]
     target = c2.segmented_control(L("Acid Cd target, mg Cd per kg P2O5", "Cible Cd de l’acide, mg Cd par kg P2O5"),
                                   [20, 30, 40, 60], default=20, key="target", format_func=lambda v: TARGET_NAME[v],
-                                  help=L("EU limit today: 60. France: 60 from 2027, 40 from 2028, 20 from 2030 "
-                                         "(decrees of Sept 2026). OCP’s fertilisers for Europe are under 20 since 2025.",
-                                         "Limite UE aujourd’hui : 60. France : 60 en 2027, 40 en 2028, 20 en 2030 "
-                                         "(textes de sept. 2026). Les engrais d’OCP pour l’Europe sont sous 20 depuis "
-                                         "2025.")) or 20
+                                  help=L("EU limit today: 60. OCP’s low-cadmium fertilisers for Europe are under 20 since 2025.",
+                                         "Limite UE aujourd’hui : 60. Les engrais bas cadmium d’OCP pour l’Europe sont "
+                                         "sous 20 depuis 2025.")) or 20
     target = float(target)
     rock = Rock() if preset_k == "khouribga" else Rock(cd=28.0, sio2_reactive=0.95)
     with c3.popover(L("Rock", "Roche"), icon=":material/tune:", width="stretch", disabled=preset_k != "custom",
@@ -498,7 +495,7 @@ TOP.markdown(f"""<div class="topbar"><div class="brand">{MARK}<b>Cadmium-Fate AI
 
 tab_twin, tab_ai, tab_map, tab_val, tab_lab, tab_proof = st.tabs(
     [L("Plant twin", "Jumeau de l’usine"), L("AI optimiser", "Optimiseur IA"),
-     L("Targets & deadlines", "Cibles et échéances"), L("Value", "Valeur"), L("Model lab", "Labo des modèles"),
+     L("Targets", "Cibles"), L("Value", "Valeur"), L("Model lab", "Labo des modèles"),
      L("Evidence", "Preuves")])
 
 
@@ -1065,7 +1062,7 @@ des essais qu’elle choisit.</p>
                                         c_ok: st.column_config.CheckboxColumn()})
 
 
-# ================================================================== 3 · targets and deadlines
+# ================================================================== 3 · targets
 @st.cache_data(show_spinner=False)
 def cloud(rock_key, econ_key, n=12000, seed=0):
     rk, p = Rock(*rock_key), replace(DEFAULT, **dict(econ_key))
@@ -1089,13 +1086,6 @@ def pareto(df):
     return d[np.array(keep)]
 
 
-MONTHS = {"en": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
-          "fr": ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]}
-
-
-def nice_date(iso):
-    y, m, d = map(int, iso.split("-"))
-    return f"{d} {MONTHS[LANG][m - 1]} {y}"
 
 
 with tab_map:
@@ -1117,15 +1107,13 @@ with tab_map:
              L("Gypsum over the EU limit", "Gypse au-dessus de la limite UE") if m_.cd_pg > EU_SOIL_IMPROVER_CD
              else L("Gypsum under the EU limit", "Gypse sous la limite UE"))
         st.write("")
-    d1, d2 = st.columns([1.15, 1], gap="small")
-    with d1, st.container(key="card_deadlines"):
-        head(L("The deadlines: what each step costs", "Les échéances : ce que coûte chaque étape"),
-             L("France lowers the Cd limit in phosphate fertilisers by decree (texts of 18 Sept 2026). Cheapest setting at "
-               "each limit, sludge kept separate, textbook model.",
-               "La France abaisse la limite de Cd des engrais phosphatés (textes du 18 sept. 2026). Réglage le moins cher à "
-               "chaque limite, boues séparées, modèle théorique."))
+    with st.container(key="card_deadlines"):
+        head(L("Each Cd level: what it costs", "Chaque niveau de Cd : ce qu’il coûte"),
+             L("Cheapest setting at each level of Cd in the acid, sludge kept separate, textbook model.",
+               "Réglage le moins cher pour chaque niveau de Cd dans l’acide, boues séparées, modèle théorique."))
         rows = ""
-        for iso, lim in FR_CD_SCHEDULE:
+        for lim, lab in ((60.0, L("EU limit today", "limite UE actuelle")), (40.0, L("intermediate level", "niveau intermédiaire")),
+                         (20.0, L("low-cadmium grade", "qualité bas cadmium"))):
             p_ = at_lim(ps, lim)
             if p_ is None:
                 cost_txt = L("no setting reaches it with this rock", "aucun réglage ne l’atteint avec cette roche")
@@ -1136,8 +1124,7 @@ with tab_map:
                              f"{p_.cost:.1f} $ par t P2O5 ({extra:+.1f} $ par rapport à 60) · Cd du gypse {p_.cd_pg:.2f} mg/kg")
                 chip = (f'<span class="chip ok">✓ {L("Reachable", "Atteignable")}</span>' if p_.cd_pg <= EU_SOIL_IMPROVER_CD
                         else f'<span class="chip info">→ {L("Reachable", "Atteignable")}</span>')
-            rows += (f'<div class="dest"><div class="d"><span class="mono">{nice_date(iso)}</span> · '
-                     f'{L("France", "France")} <b class="mono">{lim:.0f}</b> mg/kg P2O5</div>{chip}'
+            rows += (f'<div class="dest"><div class="d"><b class="mono">{lim:.0f}</b> mg/kg P2O5 · {lab}</div>{chip}'
                      f'<div class="r">{cost_txt}</div></div>')
         rows += (f'<div class="dest"><div class="d">{L("OCP Nutricrops, fertilisers for Europe", "OCP Nutricrops, engrais pour l’Europe")}'
                  f'</div><span class="chip info">→ {L("since 2025", "depuis 2025")}</span><div class="r">'
@@ -1147,50 +1134,12 @@ with tab_map:
                      "« est-ce possible », mais « à quel coût par tonne », et « où va le cadmium retiré ».")
                  + '</div></div>')
         st.markdown(rows, unsafe_allow_html=True)
-    with d2, st.container(key="card_field"):
-        head(L("In the field: cadmium brought per hectare", "Au champ : cadmium apporté par hectare"),
-             L(f"France caps the Cd brought by mineral fertilisers at {FR_CD_HA_CAP:g} g per hectare per year from 2027; "
-               f"ANSES recommends {ANSES_CD_HA:g} g.",
-               f"La France plafonne le Cd apporté par les engrais minéraux à {FR_CD_HA_CAP:g} g par hectare et par an dès 2027 ; "
-               f"l’Anses recommande {ANSES_CD_HA:g} g."))
-        f1, f2 = st.columns(2)
-        dose_p = f1.number_input(L("Fertiliser dose (kg P2O5 per ha per year)", "Dose d’engrais (kg P2O5 par ha et par an)"),
-                                 10, 300, 60, 10, key="dose_p", help=L("Your input: depends on the crop and the soil.",
-                                                                       "Votre donnée : dépend de la culture et du sol."))
-        dose_g = f2.number_input(L("Gypsum dose (t per ha per year)", "Dose de gypse (t par ha et par an)"),
-                                 0.5, 20.0, 2.0, 0.5, key="dose_g", help=L("Your input: gypsum is spread by the tonne, "
-                                                                           "for example to treat saline soils.",
-                                                                           "Votre donnée : le gypse s’épand à la tonne, par "
-                                                                           "exemple pour traiter les sols salins."))
-        g_fert = target * dose_p / 1000.0
-        g_pg = o["cd_pg"] * dose_g
-        max_pg = FR_CD_HA_CAP / max(o["cd_pg"], 1e-9)
-        ff1, ff2 = st.columns(2, gap=None)
-        tile(ff1, L(f"From the fertiliser at {target:.0f} mg/kg", f"Par l’engrais à {target:.0f} mg/kg"), f"{g_fert:.2f}",
-             L("g Cd per ha per year", "g Cd par ha et par an"),
-             L(f"{dose_p} kg P2O5/ha", f"{dose_p} kg P2O5/ha"), "ok" if g_fert <= FR_CD_HA_CAP else "bad",
-             L("Under the cap", "Sous le plafond") if g_fert <= FR_CD_HA_CAP else L("Over the cap", "Au-dessus du plafond"),
-             meter=(g_fert, FR_CD_HA_CAP, 4.0, L(f"cap {FR_CD_HA_CAP:g} g", f"plafond {FR_CD_HA_CAP:g} g")))
-        tile(ff2, L("From the gypsum (Plant twin setting)", "Par le gypse (réglage du jumeau)"), f"{g_pg:.2f}",
-             L("g Cd per ha per year", "g Cd par ha et par an"),
-             L(f"{dose_g:g} t/ha at {o['cd_pg']:.2f} mg/kg · max {max_pg:.1f} t/ha",
-               f"{dose_g:g} t/ha à {o['cd_pg']:.2f} mg/kg · max {max_pg:.1f} t/ha"),
-             "ok" if g_pg <= FR_CD_HA_CAP else "bad",
-             L("Under the cap", "Sous le plafond") if g_pg <= FR_CD_HA_CAP else L("Over the cap", "Au-dessus du plafond"),
-             meter=(g_pg, FR_CD_HA_CAP, 4.0, L(f"cap {FR_CD_HA_CAP:g} g", f"plafond {FR_CD_HA_CAP:g} g")))
-        st.markdown('<p class="note" style="margin-top:10px">' + L(
-            "The gypsum is spread by the tonne, the fertiliser by the kilogram: a gypsum under the 1.5 mg/kg limit can still "
-            "bring more cadmium per hectare than the fertiliser. The cap is written for mineral fertilisers; it is used here "
-            "as a yardstick for the gypsum.",
-            "Le gypse s’épand à la tonne, l’engrais au kilo : un gypse sous la limite de 1,5 mg/kg peut quand même apporter "
-            "plus de cadmium par hectare que l’engrais. Le plafond vise les engrais minéraux ; il sert ici de repère pour "
-            "le gypse.") + '</p>', unsafe_allow_html=True)
     st.write("")
     if s_ is not None and at60 is not None:
-        callout("info", L(f"<b>What this tab answers:</b> what does a cleaner acid cost, and when is it due? Going from today’s "
+        callout("info", L(f"<b>What this tab answers:</b> what does a cleaner acid cost? Going from today’s "
                           f"EU limit (60) to {target:.0f} mg/kg costs <b>{s_.cost - at60.cost:+.1f} $ per t P2O5</b> with "
                           f"clean gypsum. Use it to choose the target and the sludge route before running any plant test.",
-                          f"<b>Ce que dit cet onglet :</b> combien coûte un acide plus propre, et pour quand ? Passer de la "
+                          f"<b>Ce que dit cet onglet :</b> combien coûte un acide plus propre ? Passer de la "
                           f"limite UE actuelle (60) à {target:.0f} mg/kg coûte <b>{s_.cost - at60.cost:+.1f} $ par t P2O5</b> "
                           f"avec un gypse propre. Servez-vous-en pour choisir la cible et la voie des boues avant tout essai "
                           f"en usine."))
@@ -1199,10 +1148,10 @@ with tab_map:
         head(L("What each acid target costs", "Ce que coûte chaque cible de l’acide"),
              L("Each line is the cheapest setting for every level of Cd in the acid (textbook model, 12,000 settings). Read "
                "right to left: cleaner acid costs more. The gap between the lines is the price of keeping cadmium out of the "
-               "gypsum. Dotted lines: the French deadlines.",
+               "gypsum. Dotted line: the EU limit today.",
                "Chaque courbe donne le réglage le moins cher pour chaque niveau de Cd dans l’acide (modèle théorique, 12 000 "
                "réglages). Lire de droite à gauche : un acide plus propre coûte plus cher. L’écart entre les courbes est le prix "
-               "pour garder le cadmium hors du gypse. Pointillés : les échéances françaises."))
+               "pour garder le cadmium hors du gypse. Pointillés : la limite UE actuelle."))
         fig = go.Figure()
         for route in ("mix", "segregate"):
             name, color = ROUTE[route]
@@ -1216,10 +1165,9 @@ with tab_map:
                             hovertemplate=L("acid Cd %{x:.1f} mg/kg P2O5<br>cost %{y:.1f} $/t<br>gypsum Cd %{customdata:.2f} mg/kg",
                                             "Cd de l’acide %{x:.1f} mg/kg P2O5<br>coût %{y:.1f} $/t<br>Cd du gypse "
                                             "%{customdata:.2f} mg/kg") + "<extra></extra>")
-        for iso, lim in FR_CD_SCHEDULE:
-            fig.add_vline(x=lim, line=dict(color=AXIS, width=1, dash="dot"))
-            fig.add_annotation(x=lim, y=0, yref="paper", text=f"FR {iso[:4]}", showarrow=False, xanchor="left",
-                               yanchor="bottom", xshift=4, font=dict(family=MONO, size=11, color=INK2))
+        fig.add_vline(x=60, line=dict(color=AXIS, width=1, dash="dot"))
+        fig.add_annotation(x=60, y=0, yref="paper", text=L("EU 60", "UE 60"), showarrow=False, xanchor="left",
+                           yanchor="bottom", xshift=4, font=dict(family=MONO, size=11, color=INK2))
         fig.add_vline(x=target, line=dict(color=INK, width=1.5))
         fig.add_annotation(x=target, y=1, yref="paper", text=L(f"target {target:.0f}", f"cible {target:.0f}"), showarrow=False,
                            xanchor="left", yanchor="top", xshift=6, font=dict(size=11.5, color=INK))
@@ -1352,15 +1300,13 @@ with tab_val:
         st.markdown('<div class="why">' + L(
             """<b>Facts</b> · OCP 2024 revenue 9.76 bn $; Europe 24 % of it; fertilizers 69 % (OCP results, 20 Mar 2025, and
 investor page). EU limit 60 mg Cd/kg P2O5 since 2022 (Reg. 2019/1009). OCP Nutricrops: fertilizers for Europe under 20
-since 2025 (EU “low cadmium” label, June 2025). France: 60 from 2027, 40 from 2028, 20 from 2030, and 3 g Cd per ha per
-year (decree and orders of 18 Sept 2026). Jorf Lasfar: about 32 Mt of phosphogypsum a year (OCP–IFC, June 2026).<br><br>
+since 2025 (EU “low cadmium” label, June 2025). Jorf Lasfar: about 32 Mt of phosphogypsum a year (OCP–IFC, June 2026).<br><br>
 <b>Model</b> · chemistry costs come from the plant twin with the prices in the Prices menu. Test counts come from 30 simulated
 campaigns (results/bo_summary.md).<br><br><b>Your inputs</b> · line size, days, test cost and re-tunings are assumptions.
 Change them above.""",
             """<b>Faits</b> · Chiffre d’affaires OCP 2024 : 9,76 Md$ ; Europe 24 % ; engrais 69 % (résultats OCP, 20 mars 2025,
 et page investisseurs). Limite UE 60 mg Cd/kg P2O5 depuis 2022 (Règl. 2019/1009). OCP Nutricrops : engrais pour l’Europe
-sous 20 depuis 2025 (label UE « faible teneur en cadmium », juin 2025). France : 60 en 2027, 40 en 2028, 20 en 2030, et
-3 g de Cd par ha et par an (décret et arrêtés du 18 sept. 2026). Jorf Lasfar : environ 32 Mt de phosphogypse par an
+sous 20 depuis 2025 (label UE « faible teneur en cadmium », juin 2025). Jorf Lasfar : environ 32 Mt de phosphogypse par an
 (OCP–IFC, juin 2026).<br><br><b>Modèle</b> · les coûts de la chimie viennent du jumeau avec les prix du menu Prix. Les
 nombres d’essais viennent de 30 campagnes simulées (results/bo_summary.md).<br><br><b>Vos données</b> · taille de ligne,
 jours, coût d’un essai et réglages par an sont des hypothèses. Modifiez-les ci-dessus.""") + '</div>',

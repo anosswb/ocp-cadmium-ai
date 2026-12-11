@@ -3,7 +3,7 @@
 Réponses courtes, à dire en 20 à 40 secondes.
 
 **1. OCP produit déjà des engrais sous 20 mg de Cd. À quoi sert votre IA ?**
-À le faire au meilleur coût par tonne, à garder ce réglage quand le minerai ou la limite change (2027, 2028, 2030), et à suivre où va le cadmium retiré. Le Cd retiré de l’acide finit dans le gypse ou dans une boue : c’est là que se joue la suite.
+À le faire au meilleur coût par tonne, à garder ce réglage quand le minerai ou la cible change, et à suivre où va le cadmium retiré. Le Cd retiré de l’acide finit dans le gypse ou dans une boue : c’est là que se joue la suite.
 
 **2. Vous n’avez pas de données d’usine OCP. Pourquoi vous croire ?**
 Nous avons testé sur une usine cachée construite pour nous contredire (autres constantes, chimie absente de notre formule, 3 % de bruit, 30 répétitions), puis sur quatre études publiées réelles. Ce que nous demandons, justement, ce sont des essais pilotes pour valider sur une vraie ligne.
@@ -20,8 +20,8 @@ De la simulation : environ 20 $ économisés par tonne de P2O5 sur une ligne de 
 **6. La formule seule extrapole mieux que l’hybride (3,8 contre 4,1). Pourquoi l’hybride alors ?**
 Parce que dans la zone où l’usine travaille, l’hybride est huit fois plus précis (2,5 contre 19,4), et qu’il donne une barre d’erreur fiable. Hors zone, il reste proche de la physique : c’est pour cela que la physique est au cœur du modèle.
 
-**7. Le gypse à 1,32 mg/kg est conforme. Où est le problème ?**
-Au kilo, oui. Mais le gypse s’épand à la tonne : à 2 t/ha il apporte 2,6 g de Cd par hectare, plus que l’engrais. Pour rester sous 3 g/ha, il faut au plus 2,3 t/ha. Précision : ce plafond vise les engrais minéraux, je l’utilise comme repère.
+**7. Le gypse à 1,32 mg/kg est sous la limite UE de 1,5. Où est le problème ?**
+Il l’est seulement si la boue riche en Cd est traitée à part. Mélangée au gypse, elle le fait monter vers 7,5 mg/kg, cinq fois la limite. À Jorf Lasfar, c’est la différence entre environ 42 et 240 t de Cd par an dans le gypse.
 
 **8. Et le radium ?**
 C’est une limite physique que je ne cache pas : même au meilleur réglage, le gypse de Khouribga reste vers 598 Bq/kg de Ra-226, au-dessus des 370 de l’EPA. Aucun réglage chimique ne règle ça ; l’IA l’affiche pour chaque réglage.

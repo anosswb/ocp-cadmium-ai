@@ -55,12 +55,10 @@ Every number used by the simulator, the dataset or the slides comes from a line 
 | REE (total) | 55–66 % | Mining, Metallurgy & Exploration 39:161 (2022) abstract; Arhouni 2026 TF values agree | verified |
 | Cd | up to 50 %; low single digits to 20 % typical in dihydrate | Khalil et al. 2025, Sustainability 17:8828 (quoted); calibrated here on Arhouni PG Cd | verified (range) |
 
-## Context update, December 2026 (regulation, OCP, related methods)
+## Context update, December 2026 (OCP, Jorf Lasfar, related methods)
 
 | Fact | Value | Source | Status |
 |---|---|---|---|
-| France: Cd limit in phosphate fertilisers | 60 mg Cd/kg P2O5 from 1 Jan 2027 (was 90), 40 from 1 Jan 2028, 20 from 1 Jan 2030 | Décret n° 2026-919 and two arrêtés of 18 Sept 2026 (JO 2 Oct 2026), summarised by service-public.gouv.fr, actualité A19091, 14 Oct 2026 | verified (official summary) |
-| France: Cd brought by mineral fertilisers | max 3 g Cd per ha per year from 2027; ANSES recommends 2 g and 20 mg/kg P2O5 | same texts, service-public.gouv.fr A19091 | verified (official summary) |
 | OCP Nutricrops low-Cd label | fertilisers for Europe < 20 mg Cd/kg P2O5 since 1 Jan 2025 (EU "low cadmium" label); goal: all products worldwide by end 2025 | LesEco.ma, 26 Jun 2025; La Vérité, 27 Jun 2025 | verified (press) |
 | Jorf Lasfar phosphogypsum | about 32 Mt PG per year, about 5 t PG per t acid; 190 M€ land storage of 22 Mt on 115 ha replacing sea discharge, IFC loan about 95 M€, works to end April 2027; reuse pilots in agriculture, roads, desertification | MCG24, 9 Jun 2026 | verified (press) |
 | Cd sent to the gypsum at Jorf Lasfar | 32 Mt × gypsum Cd (mg/kg) = tonnes of Cd a year, e.g. 32 × 1.32 ≈ 42 t | computed in the app (Value tab) from the two lines above and Arhouni 2026 | derived |

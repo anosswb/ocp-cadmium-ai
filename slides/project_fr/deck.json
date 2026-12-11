@@ -1,9 +1,9 @@
 {"v":5,"createdOnFiles":{"v":1,"at":"2026-12-11T00:05:00Z"},"lists":"css","format":{"v":1,"shared":["project/deck.css"]},
 "title":"Cadmium-Fate AI — présentation OCP (FR)",
-"order":["cover","pourquoi","probleme","hectare","aujourdhui","boucle","hybride","choisir","test","precision","honnetete","essais","minerai","reel","valeur","jorf","position","deploiement","limites","fin"],
+"order":["cover","pourquoi","probleme","aujourdhui","boucle","hybride","choisir","test","precision","honnetete","essais","minerai","reel","valeur","jorf","position","deploiement","limites","fin"],
 "cover":"cover",
 "sections":{
- "s1":{"description":"Le contexte : les limites de cadmium se resserrent, OCP produit déjà sous 20 mg, et la question devient le coût et le devenir du Cd dans le gypse","start":"cover"},
+ "s1":{"description":"Le contexte : OCP produit déjà sous 20 mg, et la question devient le coût et le devenir du Cd dans le gypse","start":"cover"},
  "s2":{"description":"Notre IA : une formule physique plus un apprentissage, et un décideur qui choisit l’essai suivant","start":"boucle"},
  "s3":{"description":"Les preuves : précision, barres d’erreur honnêtes, moins d’essais, changement de minerai, données publiées réelles","start":"test"},
  "s4":{"description":"Ce que cela apporte à OCP, la place dans la recherche 2026, le déploiement, les limites et la demande","start":"valeur"}},
