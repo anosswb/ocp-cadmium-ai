@@ -1,0 +1,15 @@
+<section id="precision" class="foot" lang="fr">
+<p class="eyebrow">Résultat 1 · précision</p>
+<h2>3 fois plus précis après 10 essais</h2>
+<p class="body">Erreur moyenne sur le % de Cd retiré (points), dans la zone explorée. Plus bas, c’est mieux.</p>
+<div class="bars">
+<div class="bar rise"><span class="name">Formule des manuels</span><div class="track"><div class="fill" style="width:97%"></div></div><span class="val">19,4</span></div>
+<div class="bar rise d1"><span class="name">XGBoost (arbres)</span><div class="track"><div class="fill" style="width:68.5%"></div></div><span class="val">13,7</span></div>
+<div class="bar rise d2"><span class="name">Processus gaussien seul</span><div class="track"><div class="fill" style="width:42.5%"></div></div><span class="val">8,5</span></div>
+<div class="bar rise d3"><span class="name">Réseau de neurones</span><div class="track"><div class="fill" style="width:41.5%"></div></div><span class="val">8,3</span></div>
+<div class="bar us rise d4"><span class="name">Hybride (nous)</span><div class="track"><div class="fill" style="width:12.5%"></div></div><span class="val">2,5 meilleur</span></div>
+</div>
+<p class="body">Sur des conditions jamais essayées : hybride 4,1, réseau 11,0, XGBoost 30,6. La formule seule fait 3,8 : la physique extrapole bien, c’est pourquoi on la garde.</p>
+<p class="source">Usine test cachée, 30 graines, 1 000 points de test chacune. Erreur absolue moyenne.</p>
+<aside>Premier résultat : la précision. Après 10 essais, voici l’erreur moyenne pour prédire le pourcentage de cadmium retiré. La formule seule : 19 points. XGBoost, la méthode à arbres des articles récents : 13,7. Le processus gaussien seul : 8,5. Un réseau de neurones : 8,3. Notre hybride : 2,5. Trois fois plus précis. Sur des conditions jamais essayées, l’hybride fait 4,1, le réseau 11, XGBoost plus de 30. La formule seule fait 3,8 : je le dis franchement, la physique extrapole bien. C’est exactement pour ça qu’on la garde au cœur du modèle.</aside>
+</section>

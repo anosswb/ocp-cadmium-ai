@@ -1,0 +1,12 @@
+<section id="choisir" lang="fr">
+<p class="eyebrow">Décider · optimisation bayésienne</p>
+<h2>Quel essai vaut une journée de réacteur ?</h2>
+<div class="steps">
+<div class="step rise"><p class="num">4 000</p><h3>réglages candidats</h3><p class="body">Température, dose de cristaux, sulfate, force de l’acide, silice, cendres volantes.</p></div>
+<div class="step rise d1"><p class="num">× 64</p><h3>usines imaginées</h3><p class="body">Chacune colle aux données déjà mesurées, tirée dans les barres d’erreur.</p></div>
+<div class="step rise d2"><p class="num">→ $</p><h3>gain attendu</h3><p class="body">Chaque usine passe dans le bilan matière. Seuls les réglages sous la limite de Cd comptent.</p></div>
+<div class="step hot rise d3"><p class="num">1</p><h3>prochain essai</h3><p class="body">Le réglage au meilleur gain attendu part au réacteur.</p></div>
+</div>
+<p class="lede">Un réglage peut-être excellent mais incertain mérite d’être testé. Un réglage sûrement mauvais est ignoré. C’est ainsi qu’on trouve le meilleur avec peu d’essais.</p>
+<aside>Comment l’IA décide-t-elle ? Elle regarde 4 000 réglages possibles : température, dose de cristaux, sulfate, force de l’acide, silice, cendres volantes. Pour chacun, elle imagine 64 versions de l’usine, toutes compatibles avec ce qu’on a déjà mesuré. Chaque version passe dans le calculateur d’usine, qui donne le coût par tonne, et on ne garde que les réglages qui respectent la limite de cadmium. Le réglage avec le meilleur gain attendu part au réacteur. L’idée clé : un réglage incertain mais prometteur vaut la peine d’être essayé ; un réglage sûrement mauvais, non.</aside>
+</section>
