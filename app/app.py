@@ -277,6 +277,14 @@ def callout(kind, html):
     st.markdown(f'<div class="callout {kind}">{html}</div>', unsafe_allow_html=True)
 
 
+def guide(intro, items, open_=False):
+    """A plain-language 'how to read this tab' box: one line per element on the page."""
+    with st.expander(L("How to read this tab", "Comment lire cet onglet"), icon=":material/help:", expanded=open_):
+        rows = "".join(f'<div class="dest"><div class="d"><b>{name}</b></div><div class="r">{text}</div></div>'
+                       for name, text in items)
+        st.markdown(f'<p class="note" style="margin:0 0 8px">{intro}</p>{rows}', unsafe_allow_html=True)
+
+
 def style(fig, h=360, legend=True, cat_y=False, **kw):
     fig.update_layout(height=h, font=dict(family=FONT, size=12.5, color=INK2), paper_bgcolor=SURF, plot_bgcolor=SURF,
                       margin=dict(l=4, r=8, t=8, b=4), showlegend=legend, barcornerradius=2,
@@ -493,14 +501,125 @@ TOP.markdown(f"""<div class="topbar"><div class="brand">{MARK}<b>Cadmium-Fate AI
 <div class="ro"><span>{L("Engine", "Moteur")}</span><b style="font-family:inherit;font-size:.95rem"><i class="live"></i>{L("Hybrid model · offline CPU", "Modèle hybride · CPU hors ligne")}</b></div>
 </div></div>""", unsafe_allow_html=True)
 
-tab_twin, tab_ai, tab_map, tab_val, tab_lab, tab_proof = st.tabs(
-    [L("Plant twin", "Jumeau de l’usine"), L("AI optimiser", "Optimiseur IA"),
+tab_guide, tab_twin, tab_ai, tab_map, tab_val, tab_lab, tab_proof = st.tabs(
+    [L("Start here", "Commencer ici"), L("Plant twin", "Jumeau de l’usine"), L("AI optimiser", "Optimiseur IA"),
      L("Targets", "Cibles"), L("Value", "Valeur"), L("Model lab", "Labo des modèles"),
      L("Evidence", "Preuves")])
 
 
+# ================================================================== 0 · start here
+with tab_guide:
+    st.markdown('<div class="callout info">' + L(
+        "<b>The project in one sentence.</b> When OCP removes cadmium (Cd) from phosphoric acid, the cadmium does not "
+        "disappear: it moves into the phosphogypsum or into a sludge. This application is an AI that finds the cheapest "
+        "way to clean the acid with as few plant tests as possible, and shows where the cadmium goes.",
+        "<b>Le projet en une phrase.</b> Quand OCP retire le cadmium (Cd) de l’acide phosphorique, le cadmium ne disparaît "
+        "pas : il passe dans le phosphogypse ou dans une boue. Cette application est une IA qui trouve la façon la moins "
+        "chère de nettoyer l’acide, avec le moins d’essais possible en usine, et qui montre où va le cadmium.") + '</div>',
+        unsafe_allow_html=True)
+    st.write("")
+    g1, g2 = st.columns(2, gap="small")
+    with g1, st.container(key="card_guide_steps"):
+        head(L("Try it in 3 steps", "L’essayer en 3 étapes"))
+        st.markdown("".join(f'<div class="dest"><div class="d"><b>{a}</b></div><div class="r">{b}</div></div>' for a, b in [
+            (L("1 · Choose the scenario", "1 · Choisir le scénario"),
+             L("In the bar at the top: the phosphate rock, the Cd target for the acid (mg of Cd per kg of P2O5), the prices "
+               "and the language. Every tab uses these choices.",
+               "Dans la barre du haut : la roche phosphatée, la cible de Cd pour l’acide (mg de Cd par kg de P2O5), les prix "
+               "et la langue. Tous les onglets utilisent ces choix.")),
+            (L("2 · Run the AI", "2 · Lancer l’IA"),
+             L("Open “AI optimiser”, click “New campaign”, then “AI: run 5 more” a few times. Each click is one plant test "
+               "chosen by the AI. Watch the cost fall.",
+               "Ouvrez « Optimiseur IA », cliquez sur « Nouvelle campagne », puis plusieurs fois sur « IA : 5 essais de plus ». "
+               "Chaque clic est un essai en usine choisi par l’IA. Regardez le coût baisser.")),
+            (L("3 · Read the result", "3 · Lire le résultat"),
+             L("Click “Open this setting in the Plant twin” to see where the cadmium goes and whether the gypsum can be "
+               "reused. “Value” turns the result into dollars per year.",
+               "Cliquez sur « Ouvrir ce réglage dans le jumeau » pour voir où va le cadmium et si le gypse est réutilisable. "
+               "« Valeur » traduit le résultat en dollars par an.")),
+        ]), unsafe_allow_html=True)
+    with g2, st.container(key="card_guide_tabs"):
+        head(L("What each tab shows", "Ce que montre chaque onglet"))
+        st.markdown("".join(f'<div class="dest"><div class="d"><b>{a}</b></div><div class="r">{b}</div></div>' for a, b in [
+            (L("Plant twin", "Jumeau de l’usine"),
+             L("A virtual copy of the plant. Move the settings and see the Cd left in the acid, the Cd and radium in the "
+               "gypsum, and the cost.",
+               "Une copie virtuelle de l’usine. On bouge les réglages et on voit le Cd restant dans l’acide, le Cd et le "
+               "radium dans le gypse, et le coût.")),
+            (L("AI optimiser", "Optimiseur IA"),
+             L("The AI at work: it picks each test, learns from the result and proposes the best setting.",
+               "L’IA au travail : elle choisit chaque essai, apprend du résultat et propose le meilleur réglage.")),
+            (L("Targets", "Cibles"),
+             L("What a cleaner acid costs: 60, 40 or 20 mg of Cd per kg of P2O5.",
+               "Ce que coûte un acide plus propre : 60, 40 ou 20 mg de Cd par kg de P2O5.")),
+            (L("Value", "Valeur"),
+             L("What OCP could save per tonne and per year, and the tonnes of Cd sent to the gypsum at Jorf Lasfar scale.",
+               "Ce qu’OCP pourrait économiser par tonne et par an, et les tonnes de Cd envoyées au gypse à l’échelle de Jorf "
+               "Lasfar.")),
+            (L("Model lab", "Labo des modèles"),
+             L("Six AI models trained live on the same few tests, so you can compare their errors.",
+               "Six modèles d’IA entraînés en direct sur les mêmes quelques essais, pour comparer leurs erreurs.")),
+            (L("Evidence", "Preuves"),
+             L("The test results (30 repetitions) and the checks against real published studies, with every source.",
+               "Les résultats des tests (30 répétitions) et les vérifications sur des études publiées réelles, avec toutes "
+               "les sources.")),
+        ]), unsafe_allow_html=True)
+    st.write("")
+    with st.container(key="card_guide_words"):
+        head(L("Words used in the app", "Les mots de l’application"))
+        st.markdown("".join(f'<div class="dest"><div class="d"><b>{a}</b></div><div class="r">{b}</div></div>' for a, b in [
+            ("P2O5", L("The useful part of the acid. Costs and Cd are counted per tonne or per kg of P2O5.",
+                       "La partie utile de l’acide. Les coûts et le Cd sont comptés par tonne ou par kg de P2O5.")),
+            (L("Phosphogypsum (gypsum)", "Phosphogypse (gypse)"),
+             L("The solid by-product of the acid, about 5 t per t of acid. It can be reused in farming or roads if it is "
+               "clean enough.",
+               "Le sous-produit solide de l’acide, environ 5 t par t d’acide. On peut le réutiliser en agriculture ou sur "
+               "les routes s’il est assez propre.")),
+            (L("Sludge", "Boues"),
+             L("Where the removed cadmium ends up. Mixed into the gypsum (cheap, but the gypsum gets dirty) or kept separate.",
+               "Là où finit le cadmium retiré. Mélangées au gypse (moins cher, mais le gypse devient sale) ou gardées à part.")),
+            (L("Plant test", "Essai en usine"),
+             L("One run of the reactor with one setting, about a day. The AI tries to need as few as possible.",
+               "Un passage du réacteur avec un réglage, environ une journée. L’IA cherche à en demander le moins possible.")),
+            (L("Error bar", "Barre d’erreur"),
+             L("How sure the AI is. Narrow near tests already made, wide where it has not looked yet.",
+               "À quel point l’IA est sûre d’elle. Étroite près des essais déjà faits, large là où elle n’a pas encore regardé.")),
+            (L("Simulation", "Simulation"),
+             L("All results come from a simulated plant built from published data. No OCP plant data is used.",
+               "Tous les résultats viennent d’une usine simulée construite à partir de données publiées. Aucune donnée "
+               "d’usine OCP n’est utilisée.")),
+        ]), unsafe_allow_html=True)
+
+
 # ================================================================== 1 · plant twin
 with tab_twin:
+    guide(L("A virtual copy of the plant. Change a setting on the left and every number updates.",
+            "Une copie virtuelle de l’usine. Changez un réglage à gauche et tous les chiffres se mettent à jour."), [
+        (L("Operating point", "Point de fonctionnement"),
+         L("The settings of the cleaning step: temperature, amount of crystals, sulfate, acid strength, silica, fly ash. "
+           "The two buttons set it for you: the cheapest setting for your target, or the best setting overall.",
+           "Les réglages de l’étape de nettoyage : température, quantité de cristaux, sulfate, force de l’acide, silice, "
+           "cendres volantes. Les deux boutons règlent tout pour vous : le réglage le moins cher pour votre cible, ou le "
+           "meilleur réglage.")),
+        (L("The four numbers", "Les quatre chiffres"),
+         L("Cd left in the acid (must be under the target), Cd and radium in the gypsum (decide if it can be reused), and "
+           "the cost of this setting in $ per tonne of P2O5. Green is good, red is a problem. “Show the result on” switches between the textbook formula and the hidden simulated "
+           "plant.",
+           "Cd restant dans l’acide (doit être sous la cible), Cd et radium dans le gypse (décident s’il est réutilisable), "
+           "et le coût de ce réglage en $ par tonne de P2O5. Vert : bon, rouge : problème. « Afficher le résultat sur » passe de la formule théorique à l’usine simulée "
+           "cachée.")),
+        (L("Where the cadmium goes", "Où va le cadmium"),
+         L("A flow diagram: of all the cadmium in the rock, how much ends in the acid, the gypsum and the sludge.",
+           "Un schéma de flux : de tout le cadmium de la roche, combien finit dans l’acide, le gypse et les boues.")),
+        (L("Cost breakdown", "Détail du coût"),
+         L("What the setting costs, part by part: heating, crystals, lost P2O5, sludge disposal.",
+           "Ce que coûte le réglage, poste par poste : chauffage, cristaux, P2O5 perdu, dépôt des boues.")),
+        (L("Can this gypsum be reused?", "Ce gypse peut-il être réutilisé ?"),
+         L("Each use (farming, roads, building…) with its limit and a verdict. A “Fix it” button finds the closest setting "
+           "that makes the gypsum fit that use, when one exists.",
+           "Chaque usage (agriculture, routes, bâtiment…) avec sa limite et un verdict. Un bouton « Corriger » cherche le "
+           "réglage le plus proche qui rend le gypse acceptable pour cet usage, quand il existe.")),
+    ])
     left, right = st.columns([1, 2.6], gap="small")
     with left, st.container(key="card_controls"):
         head(L("Operating point", "Point de fonctionnement"),
@@ -782,6 +901,33 @@ def ai_step(n=1):
 
 
 with tab_ai:
+    guide(L("Here the AI runs a series of plant tests on a hidden simulated plant, choosing each test itself.",
+            "Ici, l’IA mène une série d’essais sur une usine simulée cachée, en choisissant elle-même chaque essai."), [
+        (L("Settings bar", "Barre de réglages"),
+         L("Where the sludge goes, whether the AI may reuse tests from the old rock, and the buttons: “New campaign” "
+           "restarts, “AI: next experiment” runs one test, “AI: run 5 more” runs five.",
+           "Où vont les boues, si l’IA peut réutiliser les essais de l’ancienne roche, et les boutons : « Nouvelle "
+           "campagne » recommence, « IA : essai suivant » fait un essai, « IA : 5 essais de plus » en fait cinq.")),
+        (L("The four numbers", "Les quatre chiffres"),
+         L("The Cd and cost of the best setting found so far, how many tests were used, and what the textbook formula "
+           "alone would have chosen, for comparison.",
+           "Le Cd et le coût du meilleur réglage trouvé jusqu’ici, le nombre d’essais utilisés, et ce qu’aurait choisi la "
+           "formule seule, pour comparer.")),
+        (L("Progress", "Progression"),
+         L("The cost of the best setting after each test. The line should fall quickly, then flatten near the best.",
+           "Le coût du meilleur réglage après chaque essai. La courbe doit baisser vite, puis se stabiliser près du "
+           "meilleur.")),
+        (L("What the AI has learned", "Ce que l’IA a appris"),
+         L("The AI’s prediction with its error bar, next to the true answer of the hidden plant. The bar narrows where the "
+           "AI has tested.",
+           "La prédiction de l’IA avec sa barre d’erreur, à côté de la vraie réponse de l’usine cachée. La barre se "
+           "resserre là où l’IA a fait des essais.")),
+        (L("Experiment log", "Journal des essais"),
+         L("Every test: its settings and what the lab measured. “Start design” rows are the first tests, “AI” rows were chosen "
+           "by the AI.",
+           "Chaque essai : ses réglages et ce que le labo a mesuré. Les lignes « Plan de départ » sont les premiers essais, les "
+           "lignes « IA » ont été choisies par l’IA.")),
+    ])
     with st.container(key="bar_ai"):
         new_rock = preset_k != "khouribga"
         a1, a0, a2, a3, a4, a5 = st.columns([1.3, 1.3, 0.5, 0.95, 0.95, 0.95], vertical_alignment="bottom")
@@ -1089,6 +1235,22 @@ def pareto(df):
 
 
 with tab_map:
+    guide(L("What it costs to make the acid cleaner, for the rock chosen at the top.",
+            "Ce que coûte un acide plus propre, pour la roche choisie en haut."), [
+        (L("The three numbers", "Les trois chiffres"),
+         L("Cost at the EU limit (60), cost at your target, and how much is saved by dumping the Cd into the gypsum, with "
+           "what that does to the gypsum.",
+           "Le coût à la limite UE (60), le coût à votre cible, et ce qu’on économise en envoyant le Cd dans le gypse, avec "
+           "ce que cela fait au gypse.")),
+        (L("Each Cd level", "Chaque niveau de Cd"),
+         L("For 60, 40 and 20 mg: the cheapest setting, its extra cost compared with 60, and the Cd left in the gypsum.",
+           "Pour 60, 40 et 20 mg : le réglage le moins cher, son surcoût par rapport à 60, et le Cd restant dans le gypse.")),
+        (L("The chart", "Le graphique"),
+         L("Each dot is one possible setting. The two lines are the cheapest settings, with the sludge mixed or kept "
+           "separate. Read from right to left: cleaner acid costs more.",
+           "Chaque point est un réglage possible. Les deux courbes sont les réglages les moins chers, boues mélangées ou "
+           "séparées. Lire de droite à gauche : un acide plus propre coûte plus cher.")),
+    ])
     df = cloud(ROCK_KEY, ECON_KEY)
     pm, ps = pareto(df[df.route == "mix"]), pareto(df[df.route == "segregate"])
     at_lim = lambda p_, lim: p_[p_.cd_acid <= lim].sort_values("cost").iloc[0] if (p_.cd_acid <= lim).any() else None
@@ -1182,6 +1344,29 @@ AI_GAP = 3.8        # median $/t above the hidden best after 20 tests, 30-campai
 TESTS_DOE, TESTS_AI = 36, 14   # median plant tests to get within 5 $/t of the best: classic DoE vs the hybrid AI
 
 with tab_val:
+    guide(L("What the AI could be worth for OCP. Every input in the bar can be changed; all figures come from the simulation.",
+            "Ce que l’IA pourrait valoir pour OCP. Chaque donnée de la barre se modifie ; tous les chiffres viennent de la "
+            "simulation."), [
+        (L("Input bar", "Barre de données"),
+         L("Number of acid lines, tonnes per day, days per year, cost of one plant test, and how many times a year the "
+           "process is re-tuned.",
+           "Nombre de lignes d’acide, tonnes par jour, jours par an, coût d’un essai en usine, et nombre de réglages "
+           "complets par an.")),
+        (L("The four numbers", "Les quatre chiffres"),
+         L("Money saved per tonne, per year on chemicals, plant tests avoided per year, and the total value per year.",
+           "L’argent économisé par tonne, par an sur la chimie, les essais évités par an, et la valeur totale par an.")),
+        (L("Cost to meet the target", "Coût pour atteindre la cible"),
+         L("The cost per tonne with the classic method compared with the AI’s setting.",
+           "Le coût par tonne avec la méthode classique, comparé au réglage de l’IA.")),
+        (L("Jorf Lasfar scale", "Échelle de Jorf Lasfar"),
+         L("With about 32 million tonnes of gypsum a year: tonnes of cadmium sent to the gypsum if the sludge is mixed in, "
+           "or kept separate.",
+           "Avec environ 32 millions de tonnes de gypse par an : les tonnes de cadmium envoyées au gypse si les boues y sont "
+           "mélangées, ou gardées à part.")),
+        (L("What the numbers rest on", "Sur quoi reposent les chiffres"),
+         L("The facts, the model and your inputs behind each figure. The estimate can be downloaded.",
+           "Les faits, le modèle et vos données derrière chaque chiffre. L’estimation se télécharge.")),
+    ])
     with st.container(key="bar_val"):
         v1, v2, v3, v4, v5 = st.columns(5, vertical_alignment="bottom")
         n_lines = int(v1.number_input(L("Acid lines on low-Cd duty", "Lignes d’acide en bas-Cd"), 1, 30, 1, key="v_lines",
@@ -1361,6 +1546,25 @@ def lab(n, seed, kind):
 
 
 with tab_lab:
+    guide(L("Six AI models get the same few plant tests, then predict 600 points they have never seen. Lower error is better.",
+            "Six modèles d’IA reçoivent les mêmes quelques essais, puis prédisent 600 points jamais vus. Une erreur plus "
+            "faible est meilleure."), [
+        (L("Settings bar", "Barre de réglages"),
+         L("How many tests each model learns from, the seed (a number that fixes the random draw, so a result can be "
+           "repeated), and whether to test in the explored range or on conditions never tried.",
+           "Le nombre d’essais dont chaque modèle apprend, la graine (un nombre qui fixe le tirage au hasard, pour qu’un "
+           "résultat puisse être refait), et si l’on teste dans la zone explorée ou sur des conditions jamais essayées.")),
+        (L("Prediction error", "Erreur de prédiction"),
+         L("The average error of each model, in points of % Cd removed. Our hybrid model is the one to watch.",
+           "L’erreur moyenne de chaque modèle, en points de % de Cd retiré. Notre modèle hybride est celui à suivre.")),
+        (L("Can you trust the error bars?", "Peut-on se fier aux barres d’erreur ?"),
+         L("How often each model’s 90 % error bar contains the truth. Close to 90 % means the model is honest.",
+           "Combien de fois la barre d’erreur à 90 % de chaque modèle contient la vraie valeur. Près de 90 % : le modèle est "
+           "honnête.")),
+        (L("What each model believes", "Ce que croit chaque modèle"),
+         L("Each model’s curve compared with the true curve of the hidden plant.",
+           "La courbe de chaque modèle comparée à la vraie courbe de l’usine cachée.")),
+    ])
     with st.container(key="bar_lab"):
         l1, l2, l3 = st.columns([1.7, 0.6, 1.6], vertical_alignment="bottom")
         n_tr = l1.segmented_control(L("Training experiments given to every model", "Essais d’entraînement donnés à chaque modèle"),
@@ -1430,6 +1634,23 @@ with tab_lab:
 
 # ================================================================== 6 · evidence
 with tab_proof:
+    guide(L("The results behind the claims, from 30 repetitions of every test, plus checks on real published data.",
+            "Les résultats derrière les affirmations, sur 30 répétitions de chaque test, plus des vérifications sur des "
+            "données publiées réelles."), [
+        (L("Prediction error vs amount of data", "Erreur selon la quantité de données"),
+         L("How the error of each model falls as it gets more tests. The hybrid is lowest from the start.",
+           "Comment l’erreur de chaque modèle baisse quand il reçoit plus d’essais. L’hybride est le plus bas dès le début.")),
+        (L("How fast each method finds the best setting", "Vitesse pour trouver le meilleur réglage"),
+         L("Extra cost of the best setting found, test after test. Our AI gets within 5 $ per tonne of the best in about 14 "
+           "tests; the classic method needs about 36.",
+           "Le surcoût du meilleur réglage trouvé, essai après essai. Notre IA arrive à moins de 5 $ par tonne du meilleur "
+           "en environ 14 essais ; la méthode classique en demande environ 36.")),
+        (L("Checks against real published data", "Vérifications sur des données réelles"),
+         L("Tests on four published studies: hide one result and predict it.",
+           "Tests sur quatre études publiées : on cache un résultat et on le prédit.")),
+        (L("Sources", "Sources"),
+         L("Every number in the app, with its reference.", "Chaque chiffre de l’application, avec sa référence.")),
+    ])
     e1, e2 = st.columns(2, gap="small")
     acc = ROOT / "results" / "accuracy_summary.csv"
     if acc.exists():
