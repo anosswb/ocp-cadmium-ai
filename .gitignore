@@ -4,3 +4,4 @@ __pycache__/
 .DS_Store
 results/cache/
 *.log
+data/real_campaign/

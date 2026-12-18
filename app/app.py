@@ -34,7 +34,7 @@ from scipy.stats import qmc
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from ocpcd.simulator import (Rock, Controls, simulate, line_balance, cd_removal, chemical_yield,
+from ocpcd.simulator import (Rock, Controls, simulate, line_balance, cd_removal, chemical_yield, measure,
                              BOUNDS, VARS, DEFAULT, REAL_PLANT)
 from ocpcd.constants import DESTINATIONS, EU_SOIL_IMPROVER_CD, EPA_AG_RA226, JORF_PG_MT
 from ocpcd.bo import Campaign, hybrid_proposal, unscale, DIM, true_optimum, run_strategy, true_outcome
@@ -900,312 +900,551 @@ def ai_step(n=1):
     s["next"] = hybrid_proposal(s["camp"], np.random.default_rng(len(s["camp"].X)))
 
 
-with tab_ai:
-    guide(L("Here the AI runs a series of plant tests on a hidden simulated plant, choosing each test itself.",
-            "Ici, l’IA mène une série d’essais sur une usine simulée cachée, en choisissant elle-même chaque essai."), [
-        (L("Settings bar", "Barre de réglages"),
-         L("Where the sludge goes, whether the AI may reuse tests from the old rock, and the buttons: “New campaign” "
-           "restarts, “AI: next experiment” runs one test, “AI: run 5 more” runs five.",
-           "Où vont les boues, si l’IA peut réutiliser les essais de l’ancienne roche, et les boutons : « Nouvelle "
-           "campagne » recommence, « IA : essai suivant » fait un essai, « IA : 5 essais de plus » en fait cinq.")),
-        (L("The four numbers", "Les quatre chiffres"),
-         L("The Cd and cost of the best setting found so far, how many tests were used, and what the textbook formula "
-           "alone would have chosen, for comparison.",
-           "Le Cd et le coût du meilleur réglage trouvé jusqu’ici, le nombre d’essais utilisés, et ce qu’aurait choisi la "
-           "formule seule, pour comparer.")),
-        (L("Progress", "Progression"),
-         L("The cost of the best setting after each test. The line should fall quickly, then flatten near the best.",
-           "Le coût du meilleur réglage après chaque essai. La courbe doit baisser vite, puis se stabiliser près du "
-           "meilleur.")),
-        (L("What the AI has learned", "Ce que l’IA a appris"),
-         L("The AI’s prediction with its error bar, next to the true answer of the hidden plant. The bar narrows where the "
-           "AI has tested.",
-           "La prédiction de l’IA avec sa barre d’erreur, à côté de la vraie réponse de l’usine cachée. La barre se "
-           "resserre là où l’IA a fait des essais.")),
-        (L("Experiment log", "Journal des essais"),
-         L("Every test: its settings and what the lab measured. “Start design” rows are the first tests, “AI” rows were chosen "
-           "by the AI.",
-           "Chaque essai : ses réglages et ce que le labo a mesuré. Les lignes « Plan de départ » sont les premiers essais, les "
-           "lignes « IA » ont été choisies par l’IA.")),
+# ------------------------------------------------------------------ real-plant mode
+REAL_COLS = VARS + ["removal_pct", "yield_pct", "source"]
+REAL_N_START = 6
+ON_CLOUD = str(ROOT).startswith("/mount/src")            # Streamlit Community Cloud mounts the repo here
+REAL_FILE = ROOT / "data" / "real_campaign" / "journal_essais.csv"
+
+
+def _real_empty():
+    return pd.DataFrame({c: pd.Series(dtype=float if c != "source" else object) for c in REAL_COLS})
+
+
+def _real_save(df):
+    if not ON_CLOUD:
+        REAL_FILE.parent.mkdir(parents=True, exist_ok=True)
+        df.to_csv(REAL_FILE, index=False)
+
+
+def _real_state():
+    if "real" not in st.session_state:
+        df = _real_empty()
+        if not ON_CLOUD and REAL_FILE.exists():
+            try:
+                df = pd.read_csv(REAL_FILE)[REAL_COLS]
+            except Exception:
+                df = _real_empty()
+        st.session_state.real = dict(df=df, prop=None, prop_key=None, upload_id=None)
+    return st.session_state.real
+
+
+def _real_campaign(df, route):
+    camp = Campaign(rock, BOOK, route, target, book=BOOK)
+    camp.X = df[VARS].to_numpy(float).reshape(-1, DIM)
+    camp.R = np.clip(df["removal_pct"].to_numpy(float) / 100, 1e-3, 0.999)
+    camp.Y = df["yield_pct"].to_numpy(float)
+    return camp
+
+
+def _real_proposal(r, route):
+    """Next test: a spread-out start design for the first tests, then the AI (same engine as the demo)."""
+    df = r["df"]
+    key = (len(df), float(df[VARS + ["removal_pct", "yield_pct"]].to_numpy(float).sum()) if len(df) else 0.0,
+           route, target, ROCK_KEY, ECON_KEY)
+    if r["prop_key"] == key and r["prop"] is not None:
+        return r["prop"]
+    n = len(df)
+    if n < REAL_N_START:
+        x = unscale(qmc.Sobol(DIM, scramble=True, seed=0).random(8))[n]
+        prop = dict(x=x, kind="start")
+    else:
+        p = hybrid_proposal(_real_campaign(df, route), np.random.default_rng(n))
+        prop = dict(x=p["x"][0], kind="ai", saving=p["expected_saving"], pf=p["p_feasible"],
+                    cost=p["cost_mu"], cd=p["cd_mu"], n_cand=p["n_candidates"])
+    r["prop"], r["prop_key"] = prop, key
+    return prop
+
+
+def _real_add(r, x, removal, yld, source):
+    row = {**{k: float(v) for k, v in zip(VARS, x)}, "removal_pct": float(removal), "yield_pct": float(yld),
+           "source": source}
+    r["df"] = pd.concat([r["df"], pd.DataFrame([row])], ignore_index=True)
+    r["prop"] = None
+    _real_save(r["df"])
+
+
+def real_mode():
+    r = _real_state()
+    guide(L("This mode is how the plant would use the AI: you run the tests, the AI chooses them and learns from them.",
+            "Ce mode montre comment l’usine utiliserait l’IA : vous faites les essais, l’IA les choisit et apprend."), [
+        (L("Next test to run", "Prochain essai à faire"),
+         L("The 6 settings to use for the next plant test, and why they were chosen.",
+           "Les 6 réglages à utiliser pour le prochain essai en usine, et pourquoi ils ont été choisis.")),
+        (L("Result of the test", "Résultat de l’essai"),
+         L("Type in what the lab measured: the % of Cd removed and the chemical yield. “Save and learn” stores the test; the "
+           "AI retrains on all tests and proposes the next one.",
+           "Tapez ce que le labo a mesuré : le % de Cd éliminé et le rendement chimique. « Enregistrer et apprendre » garde "
+           "l’essai ; l’IA réapprend sur tous les essais et propose le suivant.")),
+        (L("No lab today?", "Pas de labo ?"),
+         L("For a demo, the simulated plant can give the result in place of the lab.",
+           "Pour une démo, l’usine simulée peut donner le résultat à la place du labo.")),
+        (L("Best setting and log", "Meilleur réglage et journal"),
+         L("The cheapest saved test that meets the target, and every test saved so far.",
+           "L’essai enregistré le moins cher qui atteint la cible, et tous les essais enregistrés.")),
+        (L("Save and continue", "Sauvegarder et reprendre"),
+         L("Download the log as a CSV file and load it later: the AI keeps learning from all past tests.",
+           "Téléchargez le journal en CSV et rechargez-le plus tard : l’IA continue d’apprendre de tous les essais passés.")),
     ])
-    with st.container(key="bar_ai"):
-        new_rock = preset_k != "khouribga"
-        a1, a0, a2, a3, a4, a5 = st.columns([1.3, 1.3, 0.5, 0.95, 0.95, 0.95], vertical_alignment="bottom")
-        route_ai = a1.segmented_control(L("Sludge route", "Voie des boues"), ["segregate", "mix"], default="segregate",
-                                        key="route_ai",
-                                        format_func=lambda r: L("Kept separate", "Séparées") if r == "segregate"
-                                        else L("Onto the stack", "Mélangées au gypse")) or "segregate"
-        reuse = a0.segmented_control(L("Memory of the old rock", "Mémoire de l’ancienne roche"), ["cold", "reuse"],
-                                     default="cold", key=f"mem_{new_rock}", disabled=not new_rock,
-                                     format_func=lambda m: L("From zero", "De zéro") if m == "cold"
-                                     else L("Reuse old rock", "Réutiliser l’ancienne"),
-                                     help=L("For a new rock, the AI can also learn from 20 tests already run on Khouribga rock, "
-                                            "and start with 2 tests instead of 6. In our runs this helps most in the first 10 "
-                                            "tests (new ore, target 30: 4.3 $/t from the best after 10 tests instead of 7.9), "
-                                            "not always later. Pick a new rock to use it.",
-                                            "Pour une nouvelle roche, l’IA peut aussi apprendre de 20 essais déjà faits sur la "
-                                            "roche de Khouribga, et démarrer avec 2 essais au lieu de 6. Dans nos essais, cela "
-                                            "aide surtout pendant les 10 premiers tests (nouveau minerai, cible 30 : à 4,3 $/t "
-                                            "du meilleur après 10 tests au lieu de 7,9), pas toujours ensuite. Choisissez un "
-                                            "nouveau minerai pour l’utiliser."))
-        reuse = new_rock and reuse == "reuse"
-        seed = int(a2.number_input(L("Seed", "Graine"), 0, 999, 7, key="ai_seed",
-                                   help=L("The number that fixes the random choices (start tests, test noise). Same seed, "
-                                          "same campaign: anyone can replay it.",
-                                          "Le nombre qui fixe les tirages au hasard (essais de départ, bruit de mesure). Même "
-                                          "graine, même campagne : tout le monde peut la rejouer.")))
-        start = a3.button(L("New campaign", "Nouvelle campagne"), type="primary", icon=":material/restart_alt:", width="stretch")
-        has = start or ("ai" in st.session_state
-                        and st.session_state.ai["key"] == (ROCK_KEY, ECON_KEY, target, route_ai, seed, reuse))
-        step1 = a4.button(L("AI: next experiment", "IA : essai suivant"), icon=":material/skip_next:", disabled=not has,
-                          width="stretch")
-        step5 = a5.button(L("AI: run 5 more", "IA : 5 essais de plus"), icon=":material/fast_forward:", disabled=not has,
-                          width="stretch")
-    if start:
-        with st.spinner(L("Running the starting experiments", "Essais de départ en cours")
-                        + (L(" and loading the Khouribga tests…", " et chargement des essais de Khouribga…") if reuse else "…")):
-            new_campaign(route_ai, seed, reuse)
-            ai_step(0)
-    if step1:
-        with st.spinner(L("Learning from the results and choosing the next test…",
-                          "L’IA apprend des résultats et choisit le prochain essai…")):
-            ai_step(1)
-    if step5:
-        with st.spinner(L("Learning and choosing, 5 times…", "Apprentissage et choix, 5 fois…")):
-            ai_step(5)
+    route_r = st.segmented_control(L("Sludge route", "Voie des boues"), ["segregate", "mix"], default="segregate",
+                                   key="route_real",
+                                   format_func=lambda v: L("Kept separate", "Séparées") if v == "segregate"
+                                   else L("Onto the stack", "Mélangées au gypse")) or "segregate"
+    callout("info", L(
+        "<b>Real plant mode: how OCP would use it.</b> Here the AI sees no simulated plant. You run the test it proposes in "
+        "the plant or the lab, type in what the lab measured, and press <b>Save and learn</b>. The AI retrains on every "
+        "saved test and proposes the next one. The first 6 tests are a spread-out starting plan; from the 7th, the AI "
+        "chooses.",
+        "<b>Mode usine réelle : comment OCP l’utiliserait.</b> Ici, l’IA ne voit aucune usine simulée. Vous faites l’essai "
+        "qu’elle propose, à l’usine ou au labo, vous tapez ce que le labo a mesuré, puis <b>Enregistrer et apprendre</b>. "
+        "L’IA réapprend sur tous les essais enregistrés et propose le suivant. Les 6 premiers essais sont un plan de départ "
+        "bien réparti ; à partir du 7e, c’est l’IA qui choisit."))
     st.write("")
-    xf = formula_setting(ROCK_KEY, ECON_KEY, route_ai, target)
-    tb = true_outcome(rock, xf, PLANT, route_ai)
-    tb_cd, tb_cost = float(tb["cd_acid"][0]), float(tb["cost_usd"][0])
-    if tb_cd > target:
-        callout("bad", L(f"<b>Why an AI: the real plant does not follow the textbook.</b> Set by hand with the formula for "
-                         f"{target:.0f} mg/kg, the real plant gives <b>{tb_cd:.1f} mg/kg</b>, over the target, for {tb_cost:.1f} $/t. "
-                         f"The AI runs a few real tests, learns how this plant really behaves, and finds the cheapest setting "
-                         f"that truly meets the target.",
-                         f"<b>Pourquoi une IA : l’usine réelle ne suit pas la théorie.</b> Réglée à la main avec la formule pour "
-                         f"{target:.0f} mg/kg, l’usine réelle donne <b>{tb_cd:.1f} mg/kg</b>, au-dessus de la cible, pour "
-                         f"{tb_cost:.1f} $/t. L’IA fait quelques vrais essais, apprend comment cette usine se comporte "
-                         f"vraiment, et trouve le réglage le moins cher qui atteint réellement la cible."))
-    else:
-        callout("info", L(f"<b>Why an AI:</b> set by hand with the formula, the real plant gives {tb_cd:.1f} mg/kg for "
-                          f"{tb_cost:.1f} $/t. The AI learns the real plant from a few tests and looks for a cheaper setting "
-                          f"that still meets the target.",
-                          f"<b>Pourquoi une IA :</b> réglée à la main avec la formule, l’usine réelle donne {tb_cd:.1f} mg/kg "
-                          f"pour {tb_cost:.1f} $/t. L’IA apprend l’usine réelle avec quelques essais et cherche un réglage "
-                          f"moins cher qui atteint toujours la cible."))
-    st.write("")
-    if not has:
-        st.markdown(L("""<div class="empty"><h3>Let the AI run the plant experiments</h3>
-<p>Behind this tab is a hidden “real plant”: different constants, chemistry the AI’s formula doesn’t contain (reaction speed,
-a phase change, a removal ceiling) and 3 % measurement noise. The AI only sees the results of the experiments it chooses.</p>
-<div class="steps"><div><b><em>01</em>Start</b>Press New campaign. Six spread-out starting experiments are run.</div>
-<div><b><em>02</em>Let it choose</b>The AI learns from every result, picks the next test itself, and says why.</div>
-<div><b><em>03</em>Check it</b>Compare with the hidden true best, and with classic RSM after 30 runs.</div></div></div>""",
-                      """<div class="empty"><h3>Laissez l’IA conduire les essais en usine</h3>
-<p>Derrière cet onglet se cache une « usine réelle » : d’autres constantes, une chimie que la formule de l’IA ne contient pas
-(vitesse de réaction, changement de phase, plafond d’élimination) et 3 % de bruit de mesure. L’IA ne voit que les résultats
-des essais qu’elle choisit.</p>
-<div class="steps"><div><b><em>01</em>Démarrer</b>Cliquez sur Nouvelle campagne. Six essais de départ bien répartis sont faits.</div>
-<div><b><em>02</em>La laisser choisir</b>L’IA apprend de chaque résultat, choisit elle-même l’essai suivant et explique pourquoi.</div>
-<div><b><em>03</em>Vérifier</b>Comparez avec le vrai optimum caché, et avec la méthode classique RSM après 30 essais.</div></div></div>"""),
-                    unsafe_allow_html=True)
-    else:
-        s = st.session_state.ai
-        camp = s["camp"]
-        opt_x, opt_cost = cached_optimum(ROCK_KEY, ECON_KEY, route_ai, target)
-        cost_m, cd_m = camp.observed()
-        feas = cd_m <= target
-        rec = camp.recommend()
-        tv, ok = camp.true_value(rec)
-        nxt = s["next"]
-        gap = tv - opt_cost if ok else None
-        o_rec = true_outcome(rock, rec, PLANT, route_ai) if ok else None
-        rec_i = int(np.flatnonzero(np.all(camp.X == rec, 1))[0]) if ok else None
-        n_ai, n_start = s["log"].count("AI"), len(s["log"]) - s["log"].count("AI")
-        strip = st.container(key="strip_ai")
-        k1, k2, k3, k4 = strip.columns(4, gap=None)
-        if ok:
-            tile(k1, L("Acid Cd at the AI’s best setting", "Cd de l’acide au meilleur réglage de l’IA"), f"{cd_m[rec_i]:.1f}",
-                 L("mg per kg P2O5", "mg par kg P2O5"),
-                 L(f"Measured in test #{rec_i + 1}. Target {target:.0f}.", f"Mesuré à l’essai n° {rec_i + 1}. Cible {target:.0f}."),
-                 "ok", L("Meets target", "Cible atteinte"),
-                 meter=(cd_m[rec_i], target, CD_IN, L(f"target {target:.0f}", f"cible {target:.0f}")))
-            tile(k2, L("Cost of that setting", "Coût de ce réglage"), f"{tv:.1f}", PER_T,
-                 L(f"True best {opt_cost:.1f} (hidden from the AI)", f"Vrai optimum {opt_cost:.1f} (caché à l’IA)"),
-                 "ok" if gap <= 5 else "info",
-                 L("Within 5 $ of the best", "À moins de 5 $ du meilleur") if gap <= 5
-                 else L(f"{gap:.1f} $ above the best", f"{gap:.1f} $ au-dessus du meilleur"))
+    df = r["df"]
+    with st.spinner(L("The AI is learning from the saved tests…", "L’IA apprend des essais enregistrés…")):
+        prop = _real_proposal(r, route_r)
+    n = len(df)
+    c1, c2 = st.columns([1, 1.15], gap="medium")
+    with c1:
+        cells = "".join(f'<div><div class="k">{LABELS[k]}</div><div class="x">{v:.2f}<small>{UNITS[k]}</small></div></div>'
+                        for k, v in zip(VARS, prop["x"]))
+        if prop["kind"] == "start":
+            why = L(f"Starting plan, test {n + 1} of {REAL_N_START}: the first tests are spread over the whole range so the AI "
+                    f"sees the plant from every side. From test {REAL_N_START + 1}, the AI chooses.",
+                    f"Plan de départ, essai {n + 1} sur {REAL_N_START} : les premiers essais couvrent toute la plage pour que "
+                    f"l’IA voie l’usine sous tous les angles. À partir de l’essai {REAL_N_START + 1}, c’est l’IA qui choisit.")
         else:
-            tile(k1, L("Acid Cd at the AI’s best setting", "Cd de l’acide au meilleur réglage de l’IA"), "—",
-                 L("mg per kg P2O5", "mg par kg P2O5"), L("No test meets the target yet", "Aucun essai n’atteint encore la cible"),
-                 "bad", L("Not yet", "Pas encore"))
-            tile(k2, L("Cost of that setting", "Coût de ce réglage"), "—", PER_T,
-                 L(f"True best {opt_cost:.1f} (hidden from the AI)", f"Vrai optimum {opt_cost:.1f} (caché à l’IA)"))
-        tile(k3, L("Plant tests used", "Essais en usine utilisés"), f"{len(camp.X)}", L("tests", "essais"),
-             L(f"{n_ai} chosen by the AI, {n_start} to start", f"{n_ai} choisis par l’IA, {n_start} au départ")
-             + (L(f" · plus {s.get('prior_n', 0)} reused from Khouribga", f" · plus {s.get('prior_n', 0)} repris de Khouribga")
-                if s.get("prior_n") else ""),
-             meter=(len(camp.X), 30, 40, L("classic plan: 30", "plan classique : 30")))
-        tile(k4, L("Same target, set by the formula", "Même cible, réglée par la formule"), f"{tb_cd:.1f}",
-             L("mg per kg P2O5, on the real plant", "mg par kg P2O5, sur l’usine réelle"),
-             L(f"Cost {tb_cost:.1f} $/t", f"Coût {tb_cost:.1f} $/t"), "bad" if tb_cd > target else "ok",
-             L(f"{tb_cd - target:+.1f} over target", f"{tb_cd - target:+.1f} au-dessus de la cible") if tb_cd > target
-             else L("Meets target", "Cible atteinte"))
-        st.write("")
-        g1, g2 = st.columns([1.3, 1], gap="medium")
-        with g1, st.container(key="card_progress"):
-            head(L("Progress", "Progression"),
-                 L("True cost of the AI’s current best setting after each experiment.",
-                   "Coût réel du meilleur réglage actuel de l’IA après chaque essai."))
-            cmp_rsm = st.toggle(L("Compare with classic RSM (30 planned runs)", "Comparer avec la RSM classique (30 essais planifiés)"),
-                                value=False, key="cmp_rsm")
-            cv = pd.DataFrame(s["curve"], columns=["n", "cost"])
-            fig = go.Figure()
-            fig.add_hline(y=opt_cost, line=dict(color=INK, width=1, dash="dot"))
-            fig.add_annotation(x=1, xref="paper", y=opt_cost, text=L("true best (hidden)", "vrai optimum (caché)"),
-                               showarrow=False, xanchor="right", yanchor="top", font=dict(size=11.5, color=INK2))
-            fig.add_scatter(x=cv.n, y=cv.cost, mode="lines+markers", name=L("AI: best setting so far", "IA : meilleur réglage à ce stade"),
-                            line=dict(color=ACC, width=2.5, shape="hv"), marker=dict(size=8, line=dict(color=SURF, width=2)),
-                            hovertemplate=L("after %{x} tests: %{y:.1f} $/t", "après %{x} essais : %{y:.1f} $/t") + "<extra></extra>")
-            if cmp_rsm:
-                with st.spinner(L("Running a 30-experiment RSM campaign…", "Campagne RSM de 30 essais en cours…")):
-                    r = cached_rsm(ROCK_KEY, ECON_KEY, route_ai, target, seed)
-                if r is not None:
-                    fig.add_scatter(x=[30], y=[r], mode="markers+text", name=L("Classic RSM after 30 runs", "RSM classique après 30 essais"),
-                                    marker=dict(size=13, color=GRAY, symbol="diamond", line=dict(color=SURF, width=2)),
-                                    text=[f"RSM {r:.0f}"], textposition="top center", textfont=dict(color=INK))
-                else:
-                    st.caption(L("RSM found no setting that meets the target in 30 runs.",
-                                 "La RSM n’a trouvé aucun réglage qui atteint la cible en 30 essais."))
-            fig.update_xaxes(title=L("plant experiments", "essais en usine"), range=[0, max(31.5, len(camp.X) + 2)])
-            fig.update_yaxes(title=PER_T)
-            show(style(fig, 330))
-        with g2:
-            if ok:
-                cells = "".join(f'<div><div class="k">{LABELS[k]}</div><div class="x">{v:.2f}<small>{UNITS[k]}</small></div></div>'
-                                for k, v in zip(VARS, rec))
-                st.markdown(
-                    f'<div class="ticket"><div class="th"><span>{L("RECOMMENDED SETPOINTS", "CONSIGNES RECOMMANDÉES")}</span>'
-                    f'<span>{L(f"AFTER {len(camp.X)} TESTS", f"APRÈS {len(camp.X)} ESSAIS")}</span></div>'
-                    f'<div class="grid">{cells}</div>'
-                    f'<div class="tf"><div><span>{L("Acid Cd, measured", "Cd de l’acide, mesuré")}</span><b>{cd_m[rec_i]:.1f}</b></div>'
-                    f'<div><span>{L("Gypsum Cd", "Cd du gypse")}</span><b>{o_rec["cd_pg"][0]:.2f}</b></div>'
-                    f'<div><span>{L("Cost", "Coût")}</span><b>{tv:.1f} $/t</b></div></div></div>'
-                    f'<p class="why">'
-                    + L(f'<b>What to do with it:</b> this is the cheapest tested setting whose measured acid Cd meets '
-                        f'the target. It is the new operating point for the plant. Set by the formula instead, the plant would give '
-                        f'{tb_cd:.1f} mg/kg for {tb_cost:.1f} $/t.',
-                        f'<b>Quoi en faire :</b> c’est le réglage testé le moins cher dont le Cd mesuré dans l’acide atteint '
-                        f'la cible. C’est le nouveau point de fonctionnement de l’usine. Réglée par la formule, l’usine '
-                        f'donnerait {tb_cd:.1f} mg/kg pour {tb_cost:.1f} $/t.')
-                    + gypsum_note(float(o_rec["cd_pg"][0]), float(o_rec["ra_pg"][0])) + '</p>', unsafe_allow_html=True)
-                sheet_df = pd.DataFrame({
-                    L("setting", "réglage"): [LABELS[k] for k in VARS] + [L("Sludge route", "Voie des boues"),
-                                                                       L("Acid Cd measured", "Cd de l’acide mesuré"),
-                                                                       L("Gypsum Cd", "Cd du gypse"), L("Cost", "Coût")],
-                    L("value", "valeur"): [round(float(v), 3) for v in rec] + [ROUTE[route_ai][0], round(float(cd_m[rec_i]), 2),
-                                                                             round(float(o_rec["cd_pg"][0]), 3), round(tv, 2)],
-                    L("unit", "unité"): [UNITS[k] for k in VARS] + ["", "mg/kg P2O5", "mg/kg", PER_T]})
-                st.download_button(L("Download the setpoint sheet (CSV)", "Télécharger la fiche de consignes (CSV)"),
-                                   sheet_df.to_csv(index=False).encode(),
-                                   file_name=L(f"setpoints_{target:.0f}mgkg.csv", f"consignes_{target:.0f}mgkg.csv"),
-                                   mime="text/csv", icon=":material/download:", width="stretch")
-                st.button(L("Open this setting in the Plant twin", "Ouvrir ce réglage dans le jumeau"), icon=":material/input:",
-                          width="stretch", on_click=set_twin, args=(rec, route_ai, "real"),
-                          help=L("Loads the AI's setpoints into the Plant twin tab, to see where the Cd goes and the gypsum verdict.",
-                                 "Charge les consignes de l’IA dans l’onglet Jumeau de l’usine, pour voir où va le Cd et le "
-                                 "verdict sur le gypse."))
+            why = L(f"Chosen by the AI among {prop['n_cand']:,} settings after learning from {n} tests. Predicted: acid Cd "
+                    f"{prop['cd']:.1f} mg/kg, cost {prop['cost']:.1f} $/t, {100 * prop['pf']:.0f} % chance to meet the "
+                    f"target, expected gain {prop['saving']:.1f} $/t.",
+                    f"Choisi par l’IA parmi {prop['n_cand']:,} réglages, après avoir appris de {n} essais. Prévu : Cd de "
+                    f"l’acide {prop['cd']:.1f} mg/kg, coût {prop['cost']:.1f} $/t, {100 * prop['pf']:.0f} % de chances "
+                    f"d’atteindre la cible, gain attendu {prop['saving']:.1f} $/t.".replace(",", " "))
+        st.markdown(f'<div class="ticket"><div class="th"><span>{L("NEXT TEST TO RUN", "PROCHAIN ESSAI À FAIRE")}</span>'
+                    f'<span>{L("TEST", "ESSAI")} {n + 1}</span></div><div class="grid">{cells}</div></div>'
+                    f'<p class="why">{why}</p>', unsafe_allow_html=True)
+        st.button(L("No lab today? Measure it on the simulated plant", "Pas de labo ? Le mesurer sur l’usine simulée"),
+                  icon=":material/science:", width="stretch", key=f"realsim_{n}",
+                  on_click=lambda: _real_add(r, prop["x"], *[100 * v[0] if i == 0 else v[0] for i, v in enumerate(
+                      measure(rock, prop["x"][None], PLANT, route_r, np.random.default_rng(500 + n)))], "simulated"),
+                  help=L("For a demo without a lab: the hidden simulated plant gives the result, and it is saved as if the "
+                         "lab had measured it.",
+                         "Pour une démo sans labo : l’usine simulée cachée donne le résultat, enregistré comme si le labo "
+                         "l’avait mesuré."))
+    with c2:
+        with st.form(f"real_form_{n}", border=True):
+            head(L("Result of the test", "Résultat de l’essai"),
+                 L("Settings are filled with the proposed test. Change them if the plant ran something slightly different.",
+                   "Les réglages sont remplis avec l’essai proposé. Modifiez-les si l’usine a tourné un peu différemment."))
+            cols = st.columns(3)
+            xs = [cols[i % 3].number_input(f"{LABELS[k]} ({UNITS[k]})", float(BOUNDS[k][0]), float(BOUNDS[k][1]),
+                                           float(np.clip(v, *BOUNDS[k])), format="%.2f", key=f"rx_{k}_{n}")
+                  for i, (k, v) in enumerate(zip(VARS, prop["x"]))]
+            m1, m2 = st.columns(2)
+            rem = m1.number_input(L("Cd removed, measured (%)", "Cd éliminé, mesuré (%)"), 0.0, 99.9, None,
+                                  format="%.1f", key=f"rrem_{n}", placeholder="ex. 64.9",
+                                  help=L("(Cd before − Cd after) ÷ Cd before × 100, from the lab analysis of the acid.",
+                                         "(Cd avant − Cd après) ÷ Cd avant × 100, d’après l’analyse de l’acide au labo."))
+            yld = m2.number_input(L("Chemical yield, measured (%)", "Rendement chimique, mesuré (%)"), 50.0, 100.0, None,
+                                  format="%.1f", key=f"ryld_{n}", placeholder="ex. 95.4",
+                                  help=L("Share of the rock’s P2O5 recovered in the acid.",
+                                         "Part du P2O5 de la roche récupérée dans l’acide."))
+            sent = st.form_submit_button(L("Save and learn", "Enregistrer et apprendre"), type="primary",
+                                         icon=":material/save:", width="stretch")
+        if sent:
+            if rem is None or yld is None:
+                st.error(L("Enter both measured values first.", "Entrez d’abord les deux valeurs mesurées."))
             else:
-                st.markdown(L('<div class="empty"><h3>No setting meets the target yet</h3><p>Press <b>AI: run 5 more</b>. '
-                              'The AI keeps testing until one meets the target, then keeps cutting the cost.</p></div>',
-                              '<div class="empty"><h3>Aucun réglage n’atteint encore la cible</h3><p>Cliquez sur '
-                              '<b>IA : 5 essais de plus</b>. L’IA continue jusqu’à ce qu’un réglage atteigne la cible, puis '
-                              'continue de baisser le coût.</p></div>'), unsafe_allow_html=True)
+                _real_add(r, xs, rem, yld, "lab")
+                st.rerun()
+    st.write("")
+    df = r["df"]
+    if len(df):
+        camp = _real_campaign(df, route_r)
+        cost_m, cd_m = camp.observed()
+        rec = camp.recommend()
+        k1, k2, k3 = st.columns(3)
+        tile(k1, L("Tests saved", "Essais enregistrés"), f"{len(df)}", L("tests", "essais"),
+             L(f"{int((df['source'] == 'lab').sum())} from the lab, {int((df['source'] == 'simulated').sum())} simulated",
+               f"{int((df['source'] == 'lab').sum())} du labo, {int((df['source'] == 'simulated').sum())} simulés"))
+        if rec is not None:
+            i = int(np.flatnonzero(np.all(camp.X == rec, 1))[0])
+            tile(k2, L("Best setting so far: acid Cd", "Meilleur réglage : Cd de l’acide"), f"{cd_m[i]:.1f}",
+                 L("mg per kg P2O5", "mg par kg P2O5"), L(f"Test #{i + 1}. Target {target:.0f}.", f"Essai n° {i + 1}. Cible {target:.0f}."),
+                 status="ok", chip=L("Target met", "Cible atteinte"))
+            tile(k3, L("Its cost", "Son coût"), f"{cost_m[i]:.1f}", PER_T,
+                 L("Computed from the measured results and your prices.", "Calculé à partir des mesures et de vos prix."))
+        else:
+            tile(k2, L("Best setting so far", "Meilleur réglage"), "–", "",
+                 L("No saved test meets the target yet.", "Aucun essai enregistré n’atteint encore la cible."))
         st.write("")
-        n1, n2 = st.columns([1, 1.3], gap="medium")
-        with n1:
-            if nxt:
-                run_no = len(camp.X) + 1
-                n_cand = f"{nxt['n_candidates']:,}" if LANG == "en" else f"{nxt['n_candidates']:,}".replace(",", " ")
-                cells = "".join(f'<div><div class="k">{LABELS[k]}</div><div class="x">{v:.2f}<small>{UNITS[k]}</small></div></div>'
-                                for k, v in zip(VARS, nxt["x"][0]))
-                st.markdown(
-                    f'<div class="ticket"><div class="th"><span>{L("NEXT RUN", "ESSAI SUIVANT")} · #{run_no:02d}</span>'
-                    f'<span>{L("PROPOSED BY THE AI", "PROPOSÉ PAR L’IA")}</span></div>'
-                    f'<div class="grid">{cells}</div>'
-                    f'<div class="tf"><div><span>{L("Expected saving", "Gain attendu")}</span><b>{nxt["expected_saving"]:.1f} $/t</b></div>'
-                    f'<div><span>{L("Chance it meets the target", "Chance d’atteindre la cible")}</span><b>{100 * nxt["p_feasible"]:.0f} %</b></div>'
-                    f'<div><span>{L("Predicted acid Cd", "Cd de l’acide prédit")}</span><b>{nxt["cd_mu"]:.1f}</b></div></div></div>'
-                    f'<p class="why">'
-                    + L(f'<b>Why this one?</b> The AI scored {n_cand} possible settings. For each, it '
-                        f'imagined 64 versions of the plant that fit the {len(camp.X)} results so far and ran each through the mass '
-                        f'balance. This one has the best expected saving below the current best ({nxt["incumbent"]:.1f} $/t). '
-                        f'Predicted cost: {nxt["cost_mu"]:.1f} $/t.',
-                        f'<b>Pourquoi celui-ci ?</b> L’IA a noté {n_cand} réglages possibles. Pour chacun, elle a '
-                        f'imaginé 64 versions de l’usine compatibles avec les {len(camp.X)} résultats obtenus et les a passées '
-                        f'dans le bilan matière. Celui-ci a le meilleur gain attendu sous le meilleur coût actuel '
-                        f'({nxt["incumbent"]:.1f} $/t). Coût prédit : {nxt["cost_mu"]:.1f} $/t.')
-                    + '</p>', unsafe_allow_html=True)
-        with n2, st.container(key="card_slice"):
-            ref = rec if rec is not None else camp.X[np.argmin(cost_m)]
-            h1, h2 = st.columns([2.2, 1], vertical_alignment="center")
-            with h1:
-                head(L("What the AI has learned", "Ce que l’IA a appris"),
-                     L(f"Cd removed vs crystals grown, at {ref[0]:.0f} °C, {ref[2]:.1f} % sulfate, {ref[3]:.1f} % P2O5. "
-                       f"Black dots: tests near this slice.",
-                       f"Cd éliminé selon les cristaux formés, à {ref[0]:.0f} °C, {ref[2]:.1f} % de sulfate, {ref[3]:.1f} % "
-                       f"de P2O5. Points noirs : essais proches de cette coupe."))
-            show_truth = h2.toggle(L("Reveal the real plant", "Révéler l’usine réelle"), value=False, key="truth")
-            if nxt:
-                mR = nxt["models"][0]
-                sgrid = np.linspace(BOUNDS["solids_dec"][0], BOUNDS["solids_dec"][1], 120)
-                Q = np.c_[np.full(120, ref[0]), sgrid, np.full(120, ref[2]), np.full(120, ref[3])]
-                lo, hi = logit_interval(mR, Q)
-                fig = go.Figure()
-                fig.add_scatter(x=np.r_[sgrid, sgrid[::-1]], y=100 * np.r_[hi, lo[::-1]], fill="toself",
-                                fillcolor="rgba(217,72,15,.12)", line=dict(width=0),
-                                name=L("AI 90 % error band", "Bande d’erreur 90 % de l’IA"), hoverinfo="skip")
-                fig.add_scatter(x=sgrid, y=100 * cd_removal(Q[:, 0], sgrid, Q[:, 2], Q[:, 3], DEFAULT), mode="lines",
-                                line=dict(color=GRAY, dash="dash", width=1.5), name=L("Textbook formula", "Formule théorique"),
-                                hovertemplate=L("textbook: %{y:.0f} %", "formule : %{y:.0f} %") + "<extra></extra>")
-                fig.add_scatter(x=sgrid, y=100 * mR.predict(Q), mode="lines", line=dict(color=ACC, width=2.5),
-                                name=L("AI prediction", "Prédiction de l’IA"),
-                                hovertemplate=L("AI: %{y:.0f} %", "IA : %{y:.0f} %") + "<extra></extra>")
-                if show_truth:
-                    fig.add_scatter(x=sgrid, y=100 * cd_removal(Q[:, 0], sgrid, Q[:, 2], Q[:, 3], PLANT), mode="lines",
-                                    line=dict(color=INK, dash="dot", width=2), name=L("Hidden real plant", "Usine réelle cachée"),
-                                    hovertemplate=L("real plant: %{y:.0f} %", "usine réelle : %{y:.0f} %") + "<extra></extra>")
-                span = R_BOUNDS[[0, 2, 3], 1] - R_BOUNDS[[0, 2, 3], 0]
-                near = np.all(np.abs((camp.X[:, [0, 2, 3]] - ref[[0, 2, 3]]) / span) < 0.25, 1)
-                fig.add_scatter(x=camp.X[:, 1], y=100 * camp.R, mode="markers", name=L("Experiments", "Essais"),
-                                marker=dict(size=9, color=[INK if n else "#C9C4B8" for n in near], line=dict(color=SURF, width=2)),
-                                hovertemplate=L("test: %{x:.2f} % crystals → %{y:.0f} % removed",
-                                                "essai : %{x:.2f} % de cristaux → %{y:.0f} % éliminé") + "<extra></extra>")
-                need = 100 * (1 - target / max(CD_IN, 1e-9))
-                fig.add_hline(y=need, line=dict(color=INK, width=1))
-                fig.add_annotation(x=1, xref="paper", y=need,
-                                   text=L(f"removal needed for {target:.0f} mg/kg", f"élimination nécessaire pour {target:.0f} mg/kg"),
-                                   showarrow=False, xanchor="right", yanchor="bottom", font=dict(size=11.5, color=INK))
-                fig.update_xaxes(title=L("crystals grown (wt %)", "cristaux formés (% massique)"))
-                fig.update_yaxes(title=L("Cd removed (%)", "Cd éliminé (%)"), range=[0, 100])
-                show(style(fig, 380))
-        st.write("")
-        with st.expander(L(f"Experiment log · {len(camp.X)} runs, as the lab measured them",
-                           f"Journal des essais · {len(camp.X)} essais, tels que mesurés par le labo")):
-            who = {"AI": L("AI", "IA"), "start": L("Start design", "Plan de départ")}
-            c_rem, c_y, c_cd, c_cost, c_ok = (L("Cd removed %", "Cd éliminé %"), L("Yield %", "Rendement %"),
-                                              L("Acid Cd", "Cd de l’acide"), L("Cost $/t", "Coût $/t"),
-                                              L("Meets target", "Cible atteinte"))
-            log = pd.DataFrame({"#": np.arange(1, len(camp.X) + 1), L("Chosen by", "Choisi par"): [who.get(w, w) for w in s["log"]],
-                                **{SHORT[k]: camp.X[:, i] for i, k in enumerate(VARS)},
-                                c_rem: 100 * camp.R, c_y: camp.Y, c_cd: cd_m, c_cost: cost_m, c_ok: feas})
-            st.dataframe(log.iloc[::-1], hide_index=True, width="stretch",
-                         column_config={**{c: st.column_config.NumberColumn(format="%.2f") for c in SHORT.values()},
-                                        c_rem: st.column_config.NumberColumn(format="%.1f"),
-                                        c_y: st.column_config.NumberColumn(format="%.1f"),
-                                        c_cd: st.column_config.NumberColumn(format="%.1f"),
-                                        c_cost: st.column_config.NumberColumn(format="%.1f"),
-                                        c_ok: st.column_config.CheckboxColumn()})
+        with st.expander(L(f"Test log · {len(df)} tests", f"Journal des essais · {len(df)} essais"), expanded=True):
+            show = pd.DataFrame({"#": np.arange(1, len(df) + 1),
+                                 L("Source", "Source"): df["source"].map({"lab": L("lab", "labo"),
+                                                                          "simulated": L("simulated", "simulé")}),
+                                 **{SHORT[k]: df[k].to_numpy(float) for k in VARS},
+                                 L("Cd removed %", "Cd éliminé %"): df["removal_pct"].to_numpy(float),
+                                 L("Yield %", "Rendement %"): df["yield_pct"].to_numpy(float),
+                                 L("Acid Cd", "Cd de l’acide"): cd_m, L("Cost $/t", "Coût $/t"): cost_m,
+                                 L("Meets target", "Cible atteinte"): cd_m <= target})
+            st.dataframe(show.iloc[::-1], hide_index=True, width="stretch",
+                         column_config={c: st.column_config.NumberColumn(format="%.1f")
+                                        for c in show.columns if c not in ("#", L("Source", "Source"), L("Meets target", "Cible atteinte"))})
+    st.write("")
+    s1, s2, s3 = st.columns([1, 1.3, 0.8], vertical_alignment="bottom")
+    s1.download_button(L("Download the test log (CSV)", "Télécharger le journal (CSV)"), r["df"].to_csv(index=False).encode(),
+                       file_name="journal_essais.csv", mime="text/csv", icon=":material/download:", width="stretch",
+                       disabled=not len(r["df"]))
+    up = s2.file_uploader(L("Continue from a saved log", "Reprendre depuis un journal enregistré"), type="csv",
+                          key="real_upload")
+    if up is not None and r["upload_id"] != up.file_id:
+        try:
+            new = pd.read_csv(up)
+            missing = [c for c in REAL_COLS if c not in new.columns]
+            if missing:
+                st.error(L(f"This file is missing columns: {', '.join(missing)}.",
+                           f"Il manque des colonnes dans ce fichier : {', '.join(missing)}."))
+            else:
+                r["df"], r["prop"], r["upload_id"] = new[REAL_COLS].reset_index(drop=True), None, up.file_id
+                _real_save(r["df"])
+                st.rerun()
+        except Exception:
+            st.error(L("Could not read this CSV file.", "Impossible de lire ce fichier CSV."))
+    if s3.button(L("Clear all tests", "Effacer tous les essais"), icon=":material/delete:", width="stretch",
+                 disabled=not len(r["df"])):
+        r["df"], r["prop"] = _real_empty(), None
+        _real_save(r["df"])
+        st.rerun()
+    st.caption(L("Saved automatically on this computer (data/real_campaign/journal_essais.csv). The AI retrains on all of "
+                 "them every time, so it keeps learning as tests are added." if not ON_CLOUD else
+                 "Online, your tests are kept during your visit. Download the log to keep them, and load it next time: "
+                 "the AI retrains on all of them, so it keeps learning as tests are added.",
+                 "Enregistré automatiquement sur cet ordinateur (data/real_campaign/journal_essais.csv). L’IA réapprend sur "
+                 "tous les essais à chaque fois : elle continue d’apprendre à mesure qu’on en ajoute." if not ON_CLOUD else
+                 "En ligne, vos essais sont gardés pendant votre visite. Téléchargez le journal pour les garder, et rechargez-le "
+                 "la prochaine fois : l’IA réapprend sur tous les essais, elle continue donc d’apprendre."))
+
+
+
+with tab_ai:
+    ai_mode = st.segmented_control(L("Mode", "Mode"), ["demo", "real"], default="demo", key="ai_mode",
+                                   format_func=lambda m: L("Demo: simulated plant", "Démo : usine simulée") if m == "demo"
+                                   else L("Real plant: enter lab results", "Usine réelle : saisir les résultats du labo"),
+                                   help=L("Demo: the AI runs tests on a hidden simulated plant. Real plant: you run the "
+                                          "proposed test, type in the lab result, and the AI learns and proposes the next one.",
+                                          "Démo : l’IA fait ses essais sur une usine simulée cachée. Usine réelle : vous faites "
+                                          "l’essai proposé, vous tapez le résultat du labo, et l’IA apprend et propose le suivant.")) or "demo"
+if ai_mode == "real":
+    seed = int(st.session_state.get("ai_seed", 7))     # the Value tab compares with the last demo campaign
+    with tab_ai:
+        real_mode()
+else:
+  with tab_ai:
+      guide(L("Here the AI runs a series of plant tests on a hidden simulated plant, choosing each test itself.",
+              "Ici, l’IA mène une série d’essais sur une usine simulée cachée, en choisissant elle-même chaque essai."), [
+          (L("Settings bar", "Barre de réglages"),
+           L("Where the sludge goes, whether the AI may reuse tests from the old rock, and the buttons: “New campaign” "
+             "restarts, “AI: next experiment” runs one test, “AI: run 5 more” runs five.",
+             "Où vont les boues, si l’IA peut réutiliser les essais de l’ancienne roche, et les boutons : « Nouvelle "
+             "campagne » recommence, « IA : essai suivant » fait un essai, « IA : 5 essais de plus » en fait cinq.")),
+          (L("The four numbers", "Les quatre chiffres"),
+           L("The Cd and cost of the best setting found so far, how many tests were used, and what the textbook formula "
+             "alone would have chosen, for comparison.",
+             "Le Cd et le coût du meilleur réglage trouvé jusqu’ici, le nombre d’essais utilisés, et ce qu’aurait choisi la "
+             "formule seule, pour comparer.")),
+          (L("Progress", "Progression"),
+           L("The cost of the best setting after each test. The line should fall quickly, then flatten near the best.",
+             "Le coût du meilleur réglage après chaque essai. La courbe doit baisser vite, puis se stabiliser près du "
+             "meilleur.")),
+          (L("What the AI has learned", "Ce que l’IA a appris"),
+           L("The AI’s prediction with its error bar, next to the true answer of the hidden plant. The bar narrows where the "
+             "AI has tested.",
+             "La prédiction de l’IA avec sa barre d’erreur, à côté de la vraie réponse de l’usine cachée. La barre se "
+             "resserre là où l’IA a fait des essais.")),
+          (L("Experiment log", "Journal des essais"),
+           L("Every test: its settings and what the lab measured. “Start design” rows are the first tests, “AI” rows were chosen "
+             "by the AI.",
+             "Chaque essai : ses réglages et ce que le labo a mesuré. Les lignes « Plan de départ » sont les premiers essais, les "
+             "lignes « IA » ont été choisies par l’IA.")),
+      ])
+      with st.container(key="bar_ai"):
+          new_rock = preset_k != "khouribga"
+          a1, a0, a2, a3, a4, a5 = st.columns([1.3, 1.3, 0.5, 0.95, 0.95, 0.95], vertical_alignment="bottom")
+          route_ai = a1.segmented_control(L("Sludge route", "Voie des boues"), ["segregate", "mix"], default="segregate",
+                                          key="route_ai",
+                                          format_func=lambda r: L("Kept separate", "Séparées") if r == "segregate"
+                                          else L("Onto the stack", "Mélangées au gypse")) or "segregate"
+          reuse = a0.segmented_control(L("Memory of the old rock", "Mémoire de l’ancienne roche"), ["cold", "reuse"],
+                                       default="cold", key=f"mem_{new_rock}", disabled=not new_rock,
+                                       format_func=lambda m: L("From zero", "De zéro") if m == "cold"
+                                       else L("Reuse old rock", "Réutiliser l’ancienne"),
+                                       help=L("For a new rock, the AI can also learn from 20 tests already run on Khouribga rock, "
+                                              "and start with 2 tests instead of 6. In our runs this helps most in the first 10 "
+                                              "tests (new ore, target 30: 4.3 $/t from the best after 10 tests instead of 7.9), "
+                                              "not always later. Pick a new rock to use it.",
+                                              "Pour une nouvelle roche, l’IA peut aussi apprendre de 20 essais déjà faits sur la "
+                                              "roche de Khouribga, et démarrer avec 2 essais au lieu de 6. Dans nos essais, cela "
+                                              "aide surtout pendant les 10 premiers tests (nouveau minerai, cible 30 : à 4,3 $/t "
+                                              "du meilleur après 10 tests au lieu de 7,9), pas toujours ensuite. Choisissez un "
+                                              "nouveau minerai pour l’utiliser."))
+          reuse = new_rock and reuse == "reuse"
+          seed = int(a2.number_input(L("Seed", "Graine"), 0, 999, 7, key="ai_seed",
+                                     help=L("The number that fixes the random choices (start tests, test noise). Same seed, "
+                                            "same campaign: anyone can replay it.",
+                                            "Le nombre qui fixe les tirages au hasard (essais de départ, bruit de mesure). Même "
+                                            "graine, même campagne : tout le monde peut la rejouer.")))
+          start = a3.button(L("New campaign", "Nouvelle campagne"), type="primary", icon=":material/restart_alt:", width="stretch")
+          has = start or ("ai" in st.session_state
+                          and st.session_state.ai["key"] == (ROCK_KEY, ECON_KEY, target, route_ai, seed, reuse))
+          step1 = a4.button(L("AI: next experiment", "IA : essai suivant"), icon=":material/skip_next:", disabled=not has,
+                            width="stretch")
+          step5 = a5.button(L("AI: run 5 more", "IA : 5 essais de plus"), icon=":material/fast_forward:", disabled=not has,
+                            width="stretch")
+      if start:
+          with st.spinner(L("Running the starting experiments", "Essais de départ en cours")
+                          + (L(" and loading the Khouribga tests…", " et chargement des essais de Khouribga…") if reuse else "…")):
+              new_campaign(route_ai, seed, reuse)
+              ai_step(0)
+      if step1:
+          with st.spinner(L("Learning from the results and choosing the next test…",
+                            "L’IA apprend des résultats et choisit le prochain essai…")):
+              ai_step(1)
+      if step5:
+          with st.spinner(L("Learning and choosing, 5 times…", "Apprentissage et choix, 5 fois…")):
+              ai_step(5)
+      st.write("")
+      xf = formula_setting(ROCK_KEY, ECON_KEY, route_ai, target)
+      tb = true_outcome(rock, xf, PLANT, route_ai)
+      tb_cd, tb_cost = float(tb["cd_acid"][0]), float(tb["cost_usd"][0])
+      if tb_cd > target:
+          callout("bad", L(f"<b>Why an AI: the real plant does not follow the textbook.</b> Set by hand with the formula for "
+                           f"{target:.0f} mg/kg, the real plant gives <b>{tb_cd:.1f} mg/kg</b>, over the target, for {tb_cost:.1f} $/t. "
+                           f"The AI runs a few real tests, learns how this plant really behaves, and finds the cheapest setting "
+                           f"that truly meets the target.",
+                           f"<b>Pourquoi une IA : l’usine réelle ne suit pas la théorie.</b> Réglée à la main avec la formule pour "
+                           f"{target:.0f} mg/kg, l’usine réelle donne <b>{tb_cd:.1f} mg/kg</b>, au-dessus de la cible, pour "
+                           f"{tb_cost:.1f} $/t. L’IA fait quelques vrais essais, apprend comment cette usine se comporte "
+                           f"vraiment, et trouve le réglage le moins cher qui atteint réellement la cible."))
+      else:
+          callout("info", L(f"<b>Why an AI:</b> set by hand with the formula, the real plant gives {tb_cd:.1f} mg/kg for "
+                            f"{tb_cost:.1f} $/t. The AI learns the real plant from a few tests and looks for a cheaper setting "
+                            f"that still meets the target.",
+                            f"<b>Pourquoi une IA :</b> réglée à la main avec la formule, l’usine réelle donne {tb_cd:.1f} mg/kg "
+                            f"pour {tb_cost:.1f} $/t. L’IA apprend l’usine réelle avec quelques essais et cherche un réglage "
+                            f"moins cher qui atteint toujours la cible."))
+      st.write("")
+      if not has:
+          st.markdown(L("""<div class="empty"><h3>Let the AI run the plant experiments</h3>
+  <p>Behind this tab is a hidden “real plant”: different constants, chemistry the AI’s formula doesn’t contain (reaction speed,
+  a phase change, a removal ceiling) and 3 % measurement noise. The AI only sees the results of the experiments it chooses.</p>
+  <div class="steps"><div><b><em>01</em>Start</b>Press New campaign. Six spread-out starting experiments are run.</div>
+  <div><b><em>02</em>Let it choose</b>The AI learns from every result, picks the next test itself, and says why.</div>
+  <div><b><em>03</em>Check it</b>Compare with the hidden true best, and with classic RSM after 30 runs.</div></div></div>""",
+                        """<div class="empty"><h3>Laissez l’IA conduire les essais en usine</h3>
+  <p>Derrière cet onglet se cache une « usine réelle » : d’autres constantes, une chimie que la formule de l’IA ne contient pas
+  (vitesse de réaction, changement de phase, plafond d’élimination) et 3 % de bruit de mesure. L’IA ne voit que les résultats
+  des essais qu’elle choisit.</p>
+  <div class="steps"><div><b><em>01</em>Démarrer</b>Cliquez sur Nouvelle campagne. Six essais de départ bien répartis sont faits.</div>
+  <div><b><em>02</em>La laisser choisir</b>L’IA apprend de chaque résultat, choisit elle-même l’essai suivant et explique pourquoi.</div>
+  <div><b><em>03</em>Vérifier</b>Comparez avec le vrai optimum caché, et avec la méthode classique RSM après 30 essais.</div></div></div>"""),
+                      unsafe_allow_html=True)
+      else:
+          s = st.session_state.ai
+          camp = s["camp"]
+          opt_x, opt_cost = cached_optimum(ROCK_KEY, ECON_KEY, route_ai, target)
+          cost_m, cd_m = camp.observed()
+          feas = cd_m <= target
+          rec = camp.recommend()
+          tv, ok = camp.true_value(rec)
+          nxt = s["next"]
+          gap = tv - opt_cost if ok else None
+          o_rec = true_outcome(rock, rec, PLANT, route_ai) if ok else None
+          rec_i = int(np.flatnonzero(np.all(camp.X == rec, 1))[0]) if ok else None
+          n_ai, n_start = s["log"].count("AI"), len(s["log"]) - s["log"].count("AI")
+          strip = st.container(key="strip_ai")
+          k1, k2, k3, k4 = strip.columns(4, gap=None)
+          if ok:
+              tile(k1, L("Acid Cd at the AI’s best setting", "Cd de l’acide au meilleur réglage de l’IA"), f"{cd_m[rec_i]:.1f}",
+                   L("mg per kg P2O5", "mg par kg P2O5"),
+                   L(f"Measured in test #{rec_i + 1}. Target {target:.0f}.", f"Mesuré à l’essai n° {rec_i + 1}. Cible {target:.0f}."),
+                   "ok", L("Meets target", "Cible atteinte"),
+                   meter=(cd_m[rec_i], target, CD_IN, L(f"target {target:.0f}", f"cible {target:.0f}")))
+              tile(k2, L("Cost of that setting", "Coût de ce réglage"), f"{tv:.1f}", PER_T,
+                   L(f"True best {opt_cost:.1f} (hidden from the AI)", f"Vrai optimum {opt_cost:.1f} (caché à l’IA)"),
+                   "ok" if gap <= 5 else "info",
+                   L("Within 5 $ of the best", "À moins de 5 $ du meilleur") if gap <= 5
+                   else L(f"{gap:.1f} $ above the best", f"{gap:.1f} $ au-dessus du meilleur"))
+          else:
+              tile(k1, L("Acid Cd at the AI’s best setting", "Cd de l’acide au meilleur réglage de l’IA"), "—",
+                   L("mg per kg P2O5", "mg par kg P2O5"), L("No test meets the target yet", "Aucun essai n’atteint encore la cible"),
+                   "bad", L("Not yet", "Pas encore"))
+              tile(k2, L("Cost of that setting", "Coût de ce réglage"), "—", PER_T,
+                   L(f"True best {opt_cost:.1f} (hidden from the AI)", f"Vrai optimum {opt_cost:.1f} (caché à l’IA)"))
+          tile(k3, L("Plant tests used", "Essais en usine utilisés"), f"{len(camp.X)}", L("tests", "essais"),
+               L(f"{n_ai} chosen by the AI, {n_start} to start", f"{n_ai} choisis par l’IA, {n_start} au départ")
+               + (L(f" · plus {s.get('prior_n', 0)} reused from Khouribga", f" · plus {s.get('prior_n', 0)} repris de Khouribga")
+                  if s.get("prior_n") else ""),
+               meter=(len(camp.X), 30, 40, L("classic plan: 30", "plan classique : 30")))
+          tile(k4, L("Same target, set by the formula", "Même cible, réglée par la formule"), f"{tb_cd:.1f}",
+               L("mg per kg P2O5, on the real plant", "mg par kg P2O5, sur l’usine réelle"),
+               L(f"Cost {tb_cost:.1f} $/t", f"Coût {tb_cost:.1f} $/t"), "bad" if tb_cd > target else "ok",
+               L(f"{tb_cd - target:+.1f} over target", f"{tb_cd - target:+.1f} au-dessus de la cible") if tb_cd > target
+               else L("Meets target", "Cible atteinte"))
+          st.write("")
+          g1, g2 = st.columns([1.3, 1], gap="medium")
+          with g1, st.container(key="card_progress"):
+              head(L("Progress", "Progression"),
+                   L("True cost of the AI’s current best setting after each experiment.",
+                     "Coût réel du meilleur réglage actuel de l’IA après chaque essai."))
+              cmp_rsm = st.toggle(L("Compare with classic RSM (30 planned runs)", "Comparer avec la RSM classique (30 essais planifiés)"),
+                                  value=False, key="cmp_rsm")
+              cv = pd.DataFrame(s["curve"], columns=["n", "cost"])
+              fig = go.Figure()
+              fig.add_hline(y=opt_cost, line=dict(color=INK, width=1, dash="dot"))
+              fig.add_annotation(x=1, xref="paper", y=opt_cost, text=L("true best (hidden)", "vrai optimum (caché)"),
+                                 showarrow=False, xanchor="right", yanchor="top", font=dict(size=11.5, color=INK2))
+              fig.add_scatter(x=cv.n, y=cv.cost, mode="lines+markers", name=L("AI: best setting so far", "IA : meilleur réglage à ce stade"),
+                              line=dict(color=ACC, width=2.5, shape="hv"), marker=dict(size=8, line=dict(color=SURF, width=2)),
+                              hovertemplate=L("after %{x} tests: %{y:.1f} $/t", "après %{x} essais : %{y:.1f} $/t") + "<extra></extra>")
+              if cmp_rsm:
+                  with st.spinner(L("Running a 30-experiment RSM campaign…", "Campagne RSM de 30 essais en cours…")):
+                      r = cached_rsm(ROCK_KEY, ECON_KEY, route_ai, target, seed)
+                  if r is not None:
+                      fig.add_scatter(x=[30], y=[r], mode="markers+text", name=L("Classic RSM after 30 runs", "RSM classique après 30 essais"),
+                                      marker=dict(size=13, color=GRAY, symbol="diamond", line=dict(color=SURF, width=2)),
+                                      text=[f"RSM {r:.0f}"], textposition="top center", textfont=dict(color=INK))
+                  else:
+                      st.caption(L("RSM found no setting that meets the target in 30 runs.",
+                                   "La RSM n’a trouvé aucun réglage qui atteint la cible en 30 essais."))
+              fig.update_xaxes(title=L("plant experiments", "essais en usine"), range=[0, max(31.5, len(camp.X) + 2)])
+              fig.update_yaxes(title=PER_T)
+              show(style(fig, 330))
+          with g2:
+              if ok:
+                  cells = "".join(f'<div><div class="k">{LABELS[k]}</div><div class="x">{v:.2f}<small>{UNITS[k]}</small></div></div>'
+                                  for k, v in zip(VARS, rec))
+                  st.markdown(
+                      f'<div class="ticket"><div class="th"><span>{L("RECOMMENDED SETPOINTS", "CONSIGNES RECOMMANDÉES")}</span>'
+                      f'<span>{L(f"AFTER {len(camp.X)} TESTS", f"APRÈS {len(camp.X)} ESSAIS")}</span></div>'
+                      f'<div class="grid">{cells}</div>'
+                      f'<div class="tf"><div><span>{L("Acid Cd, measured", "Cd de l’acide, mesuré")}</span><b>{cd_m[rec_i]:.1f}</b></div>'
+                      f'<div><span>{L("Gypsum Cd", "Cd du gypse")}</span><b>{o_rec["cd_pg"][0]:.2f}</b></div>'
+                      f'<div><span>{L("Cost", "Coût")}</span><b>{tv:.1f} $/t</b></div></div></div>'
+                      f'<p class="why">'
+                      + L(f'<b>What to do with it:</b> this is the cheapest tested setting whose measured acid Cd meets '
+                          f'the target. It is the new operating point for the plant. Set by the formula instead, the plant would give '
+                          f'{tb_cd:.1f} mg/kg for {tb_cost:.1f} $/t.',
+                          f'<b>Quoi en faire :</b> c’est le réglage testé le moins cher dont le Cd mesuré dans l’acide atteint '
+                          f'la cible. C’est le nouveau point de fonctionnement de l’usine. Réglée par la formule, l’usine '
+                          f'donnerait {tb_cd:.1f} mg/kg pour {tb_cost:.1f} $/t.')
+                      + gypsum_note(float(o_rec["cd_pg"][0]), float(o_rec["ra_pg"][0])) + '</p>', unsafe_allow_html=True)
+                  sheet_df = pd.DataFrame({
+                      L("setting", "réglage"): [LABELS[k] for k in VARS] + [L("Sludge route", "Voie des boues"),
+                                                                         L("Acid Cd measured", "Cd de l’acide mesuré"),
+                                                                         L("Gypsum Cd", "Cd du gypse"), L("Cost", "Coût")],
+                      L("value", "valeur"): [round(float(v), 3) for v in rec] + [ROUTE[route_ai][0], round(float(cd_m[rec_i]), 2),
+                                                                               round(float(o_rec["cd_pg"][0]), 3), round(tv, 2)],
+                      L("unit", "unité"): [UNITS[k] for k in VARS] + ["", "mg/kg P2O5", "mg/kg", PER_T]})
+                  st.download_button(L("Download the setpoint sheet (CSV)", "Télécharger la fiche de consignes (CSV)"),
+                                     sheet_df.to_csv(index=False).encode(),
+                                     file_name=L(f"setpoints_{target:.0f}mgkg.csv", f"consignes_{target:.0f}mgkg.csv"),
+                                     mime="text/csv", icon=":material/download:", width="stretch")
+                  st.button(L("Open this setting in the Plant twin", "Ouvrir ce réglage dans le jumeau"), icon=":material/input:",
+                            width="stretch", on_click=set_twin, args=(rec, route_ai, "real"),
+                            help=L("Loads the AI's setpoints into the Plant twin tab, to see where the Cd goes and the gypsum verdict.",
+                                   "Charge les consignes de l’IA dans l’onglet Jumeau de l’usine, pour voir où va le Cd et le "
+                                   "verdict sur le gypse."))
+              else:
+                  st.markdown(L('<div class="empty"><h3>No setting meets the target yet</h3><p>Press <b>AI: run 5 more</b>. '
+                                'The AI keeps testing until one meets the target, then keeps cutting the cost.</p></div>',
+                                '<div class="empty"><h3>Aucun réglage n’atteint encore la cible</h3><p>Cliquez sur '
+                                '<b>IA : 5 essais de plus</b>. L’IA continue jusqu’à ce qu’un réglage atteigne la cible, puis '
+                                'continue de baisser le coût.</p></div>'), unsafe_allow_html=True)
+          st.write("")
+          n1, n2 = st.columns([1, 1.3], gap="medium")
+          with n1:
+              if nxt:
+                  run_no = len(camp.X) + 1
+                  n_cand = f"{nxt['n_candidates']:,}" if LANG == "en" else f"{nxt['n_candidates']:,}".replace(",", " ")
+                  cells = "".join(f'<div><div class="k">{LABELS[k]}</div><div class="x">{v:.2f}<small>{UNITS[k]}</small></div></div>'
+                                  for k, v in zip(VARS, nxt["x"][0]))
+                  st.markdown(
+                      f'<div class="ticket"><div class="th"><span>{L("NEXT RUN", "ESSAI SUIVANT")} · #{run_no:02d}</span>'
+                      f'<span>{L("PROPOSED BY THE AI", "PROPOSÉ PAR L’IA")}</span></div>'
+                      f'<div class="grid">{cells}</div>'
+                      f'<div class="tf"><div><span>{L("Expected saving", "Gain attendu")}</span><b>{nxt["expected_saving"]:.1f} $/t</b></div>'
+                      f'<div><span>{L("Chance it meets the target", "Chance d’atteindre la cible")}</span><b>{100 * nxt["p_feasible"]:.0f} %</b></div>'
+                      f'<div><span>{L("Predicted acid Cd", "Cd de l’acide prédit")}</span><b>{nxt["cd_mu"]:.1f}</b></div></div></div>'
+                      f'<p class="why">'
+                      + L(f'<b>Why this one?</b> The AI scored {n_cand} possible settings. For each, it '
+                          f'imagined 64 versions of the plant that fit the {len(camp.X)} results so far and ran each through the mass '
+                          f'balance. This one has the best expected saving below the current best ({nxt["incumbent"]:.1f} $/t). '
+                          f'Predicted cost: {nxt["cost_mu"]:.1f} $/t.',
+                          f'<b>Pourquoi celui-ci ?</b> L’IA a noté {n_cand} réglages possibles. Pour chacun, elle a '
+                          f'imaginé 64 versions de l’usine compatibles avec les {len(camp.X)} résultats obtenus et les a passées '
+                          f'dans le bilan matière. Celui-ci a le meilleur gain attendu sous le meilleur coût actuel '
+                          f'({nxt["incumbent"]:.1f} $/t). Coût prédit : {nxt["cost_mu"]:.1f} $/t.')
+                      + '</p>', unsafe_allow_html=True)
+          with n2, st.container(key="card_slice"):
+              ref = rec if rec is not None else camp.X[np.argmin(cost_m)]
+              h1, h2 = st.columns([2.2, 1], vertical_alignment="center")
+              with h1:
+                  head(L("What the AI has learned", "Ce que l’IA a appris"),
+                       L(f"Cd removed vs crystals grown, at {ref[0]:.0f} °C, {ref[2]:.1f} % sulfate, {ref[3]:.1f} % P2O5. "
+                         f"Black dots: tests near this slice.",
+                         f"Cd éliminé selon les cristaux formés, à {ref[0]:.0f} °C, {ref[2]:.1f} % de sulfate, {ref[3]:.1f} % "
+                         f"de P2O5. Points noirs : essais proches de cette coupe."))
+              show_truth = h2.toggle(L("Reveal the real plant", "Révéler l’usine réelle"), value=False, key="truth")
+              if nxt:
+                  mR = nxt["models"][0]
+                  sgrid = np.linspace(BOUNDS["solids_dec"][0], BOUNDS["solids_dec"][1], 120)
+                  Q = np.c_[np.full(120, ref[0]), sgrid, np.full(120, ref[2]), np.full(120, ref[3])]
+                  lo, hi = logit_interval(mR, Q)
+                  fig = go.Figure()
+                  fig.add_scatter(x=np.r_[sgrid, sgrid[::-1]], y=100 * np.r_[hi, lo[::-1]], fill="toself",
+                                  fillcolor="rgba(217,72,15,.12)", line=dict(width=0),
+                                  name=L("AI 90 % error band", "Bande d’erreur 90 % de l’IA"), hoverinfo="skip")
+                  fig.add_scatter(x=sgrid, y=100 * cd_removal(Q[:, 0], sgrid, Q[:, 2], Q[:, 3], DEFAULT), mode="lines",
+                                  line=dict(color=GRAY, dash="dash", width=1.5), name=L("Textbook formula", "Formule théorique"),
+                                  hovertemplate=L("textbook: %{y:.0f} %", "formule : %{y:.0f} %") + "<extra></extra>")
+                  fig.add_scatter(x=sgrid, y=100 * mR.predict(Q), mode="lines", line=dict(color=ACC, width=2.5),
+                                  name=L("AI prediction", "Prédiction de l’IA"),
+                                  hovertemplate=L("AI: %{y:.0f} %", "IA : %{y:.0f} %") + "<extra></extra>")
+                  if show_truth:
+                      fig.add_scatter(x=sgrid, y=100 * cd_removal(Q[:, 0], sgrid, Q[:, 2], Q[:, 3], PLANT), mode="lines",
+                                      line=dict(color=INK, dash="dot", width=2), name=L("Hidden real plant", "Usine réelle cachée"),
+                                      hovertemplate=L("real plant: %{y:.0f} %", "usine réelle : %{y:.0f} %") + "<extra></extra>")
+                  span = R_BOUNDS[[0, 2, 3], 1] - R_BOUNDS[[0, 2, 3], 0]
+                  near = np.all(np.abs((camp.X[:, [0, 2, 3]] - ref[[0, 2, 3]]) / span) < 0.25, 1)
+                  fig.add_scatter(x=camp.X[:, 1], y=100 * camp.R, mode="markers", name=L("Experiments", "Essais"),
+                                  marker=dict(size=9, color=[INK if n else "#C9C4B8" for n in near], line=dict(color=SURF, width=2)),
+                                  hovertemplate=L("test: %{x:.2f} % crystals → %{y:.0f} % removed",
+                                                  "essai : %{x:.2f} % de cristaux → %{y:.0f} % éliminé") + "<extra></extra>")
+                  need = 100 * (1 - target / max(CD_IN, 1e-9))
+                  fig.add_hline(y=need, line=dict(color=INK, width=1))
+                  fig.add_annotation(x=1, xref="paper", y=need,
+                                     text=L(f"removal needed for {target:.0f} mg/kg", f"élimination nécessaire pour {target:.0f} mg/kg"),
+                                     showarrow=False, xanchor="right", yanchor="bottom", font=dict(size=11.5, color=INK))
+                  fig.update_xaxes(title=L("crystals grown (wt %)", "cristaux formés (% massique)"))
+                  fig.update_yaxes(title=L("Cd removed (%)", "Cd éliminé (%)"), range=[0, 100])
+                  show(style(fig, 380))
+          st.write("")
+          with st.expander(L(f"Experiment log · {len(camp.X)} runs, as the lab measured them",
+                             f"Journal des essais · {len(camp.X)} essais, tels que mesurés par le labo")):
+              who = {"AI": L("AI", "IA"), "start": L("Start design", "Plan de départ")}
+              c_rem, c_y, c_cd, c_cost, c_ok = (L("Cd removed %", "Cd éliminé %"), L("Yield %", "Rendement %"),
+                                                L("Acid Cd", "Cd de l’acide"), L("Cost $/t", "Coût $/t"),
+                                                L("Meets target", "Cible atteinte"))
+              log = pd.DataFrame({"#": np.arange(1, len(camp.X) + 1), L("Chosen by", "Choisi par"): [who.get(w, w) for w in s["log"]],
+                                  **{SHORT[k]: camp.X[:, i] for i, k in enumerate(VARS)},
+                                  c_rem: 100 * camp.R, c_y: camp.Y, c_cd: cd_m, c_cost: cost_m, c_ok: feas})
+              st.dataframe(log.iloc[::-1], hide_index=True, width="stretch",
+                           column_config={**{c: st.column_config.NumberColumn(format="%.2f") for c in SHORT.values()},
+                                          c_rem: st.column_config.NumberColumn(format="%.1f"),
+                                          c_y: st.column_config.NumberColumn(format="%.1f"),
+                                          c_cd: st.column_config.NumberColumn(format="%.1f"),
+                                          c_cost: st.column_config.NumberColumn(format="%.1f"),
+                                          c_ok: st.column_config.CheckboxColumn()})
 
 
 # ================================================================== 3 · targets
