@@ -48,13 +48,11 @@ heading("1. Porteur de projet")
 table([
     ("Nom", "KRAIFA"),
     ("Prénom", "Anass"),
-    ("Date de naissance", f"[{BLANK}]"),
-    ("Téléphone", f"[{BLANK}]"),
+    ("Téléphone", "06 39 62 81 87"),
     ("E-mail", "anasskraifa79@gmail.com"),
-    ("Ville", f"[{BLANK}]"),
     ("Niveau d’études", "3e année de licence"),
-    ("Filière", f"[{BLANK}]"),
-    ("Établissement", f"[{BLANK} : faculté / école, université]"),
+    ("Filière", "Informatique appliquée : science des données et développement informatique"),
+    ("Établissement", "Faculté des Sciences, Université Chouaïb Doukkali, El Jadida"),
     ("Situation", "Étudiant, en activité professionnelle en parallèle"),
 ])
 
@@ -62,7 +60,7 @@ heading("2. Équipe")
 table([
     ("Composition", "Porteur unique : projet conçu et réalisé seul"),
     ("Rôle du porteur", "Idée, recherche bibliographique, modélisation chimique, développement de l’IA et de l’application, tests et présentation"),
-    ("Encadrant / référent", f"[{BLANK} si applicable, sinon « aucun »]"),
+    ("Encadrant / référent", "Aucun"),
 ])
 
 heading("3. Le projet en bref")

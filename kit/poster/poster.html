@@ -1,149 +1,157 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Inter:wght@400;600&display=swap">
+<title>Poster Cadmium-Fate AI</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Inter:wght@400;600;700&display=swap">
 <style>
 @page{size:841mm 1189mm;margin:0}
-:root{--ink:#0F1424;--soft:#4A5268;--paper:#F7F8FB;--zone:#EAEFFD;--co:#1240E0;--red:#C62E25;--night:#0A0D18;--line:#D3DAEA;--ok:#0F6B3A}
+:root{--ink:#0F1424;--soft:#4A5268;--paper:#F7F8FB;--zone:#EAEFFD;--co:#1240E0;--red:#C62E25;--line:#D3DAEA}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{width:841mm;height:1189mm;background:var(--paper);color:var(--ink);font-family:Inter,Arial,sans-serif;font-size:8.6mm;line-height:1.35;display:flex;flex-direction:column}
-h1,h2,h3,.big,.num,.k{font-family:'Space Grotesk',Arial,sans-serif;letter-spacing:-0.02em;margin:0;line-height:1.05}
+body{width:841mm;height:1189mm;overflow:hidden;background:var(--paper);color:var(--ink);font-family:Inter,Arial,sans-serif;font-size:11.2mm;line-height:1.32;display:flex;flex-direction:column}
+h1,h2,h3,.big,.num,.sec{font-family:'Space Grotesk',Arial,sans-serif;letter-spacing:-0.02em;margin:0;line-height:1.05}
 p{margin:0}
-header{background:var(--night);color:#F2F4FA;padding:26mm 36mm 22mm;display:flex;gap:30mm;align-items:flex-end;position:relative}
-header .t{flex:1;display:flex;flex-direction:column;gap:9mm}
-.eb{font-family:'Space Grotesk';font-weight:600;font-size:9mm;letter-spacing:.06em;text-transform:uppercase;color:#8FA6FF}
-header h1{font-size:40mm;font-weight:700}
-header .lede{font-size:12.5mm;color:#B7C2E0;max-width:560mm;line-height:1.25}
-header .who{font-size:11mm;color:#F2F4FA}
-.tile{width:105mm;height:120mm;border:1.2mm solid #8FA6FF;background:#121833;padding:10mm;display:flex;flex-direction:column;justify-content:space-between;flex:none}
-.tile .z{font-family:'Space Grotesk';font-size:14mm;color:#8FA6FF;font-weight:600}
-.tile .sym{font-family:'Space Grotesk';font-size:54mm;font-weight:700;line-height:1}
-.tile .nm{font-size:10mm;color:#B7C2E0}
-
-.row{display:flex;gap:18mm;align-items:stretch}
-.box{background:#fff;border:.7mm solid var(--line);padding:11mm;display:flex;flex-direction:column;gap:5mm;flex:1}
-.box.us{border:1.4mm solid var(--co)}
+b{color:var(--ink)}
+header{background:#fff;border-bottom:1.2mm solid var(--co);padding:16mm 30mm 14mm;display:flex;align-items:center;gap:22mm}
+header .logo-ucd{height:64mm;flex:none}
+header .logo-fsj{height:82mm;flex:none}
+header .t{flex:1;display:flex;flex-direction:column;gap:5mm;align-items:center;text-align:center}
+.event{font-family:'Space Grotesk';font-weight:600;font-size:8.5mm;letter-spacing:.08em;text-transform:uppercase;color:var(--co)}
+header h1{font-size:44mm;font-weight:700}
+header .sub{font-size:13mm;color:var(--soft);line-height:1.2}
+header .who{font-size:10.5mm;line-height:1.35}
+.hero{background:var(--co);color:#fff;padding:20mm 30mm 18mm;display:flex;gap:20mm;align-items:center}
+.hero .msg{flex:1;display:flex;flex-direction:column;gap:14mm}
+.hero h2{font-size:30mm;font-weight:700;line-height:1.08;color:#fff}
+.hero h2 em{font-style:normal;color:#FFD54A}
+.nums{display:flex;gap:10mm}
+.nums>div{flex:1;border-top:1mm solid rgba(255,255,255,.5);padding-top:5mm}
+.nums .big{font-size:28mm;font-weight:700;color:#fff}
+.nums p{font-size:10mm;color:#DDE5FF;line-height:1.25}
+.qr{background:#fff;color:var(--ink);padding:9mm;display:flex;flex-direction:column;align-items:center;gap:4mm;flex:none;width:150mm}
+.qr img{width:130mm;height:130mm;display:block}
+.qr p{font-size:8.6mm;text-align:center;line-height:1.2}
+.qr .u{font-family:'Space Grotesk';font-weight:600;font-size:7.8mm;color:var(--co)}
+main{flex:1;padding:16mm 30mm 0;display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:14mm;min-height:0}
+.col{display:flex;flex-direction:column;gap:12mm;min-height:0}
+.box{background:#fff;border:.7mm solid var(--line);padding:13mm;display:flex;flex-direction:column;gap:8mm}
 .box.zone{background:var(--zone);border-color:var(--zone)}
-h2{font-size:17mm;font-weight:600}
-h3{font-size:11mm;font-weight:600}
-.sec{font-family:'Space Grotesk';font-weight:700;font-size:10mm;color:var(--co);letter-spacing:.06em;text-transform:uppercase}
+.box.us{border:1.4mm solid var(--co)}
+.grow{flex:1}
+.sec{font-weight:700;font-size:10mm;color:var(--co);letter-spacing:.06em;text-transform:uppercase}
+h3{font-size:17.5mm;font-weight:600;line-height:1.08}
 .soft{color:var(--soft)}
-.big{font-size:26mm;font-weight:700;line-height:1}
+.small{font-size:9.2mm;color:var(--soft);line-height:1.3}
+.big{font-size:34mm;font-weight:700;line-height:1}
 .co{color:var(--co)}.red{color:var(--red)}.grey{color:#8A91A6}
-.trio{display:flex;gap:10mm}
-.trio>div{flex:1;display:flex;flex-direction:column;gap:3mm}
-.small{font-size:7.2mm;color:var(--soft)}
-.steps{display:flex;gap:0}
-.step{flex:1;border:.7mm solid var(--line);padding:7mm;display:flex;flex-direction:column;gap:3mm;background:#fff}
-.step+.step{border-left:none}
-.step.hot{border:1.4mm solid var(--co)}
-.num{font-size:17mm;font-weight:700;color:var(--co)}
-img{display:block;width:100%;border:.7mm solid var(--line);background:#fff}
-.note{border-left:2mm solid var(--co);padding:2mm 0 2mm 9mm}
-ul{margin:0;padding-left:10mm}
-li{margin:0 0 3mm}
-footer{padding:10mm 36mm 12mm;display:flex;gap:20mm;font-size:7mm;color:var(--soft);border-top:.5mm solid var(--line);margin-top:12mm}
-#qr img{border:none;width:120mm;height:120mm}
-.kpi{display:flex;flex-direction:column;gap:2mm}
-main{flex:1;padding:14mm 36mm 0;display:flex;gap:14mm;align-items:stretch}
-.colL,.colR{flex:1;display:flex;flex-direction:column;gap:12mm}
-.colL>.box,.colR>.box{flex:none}
-.colL>.box:last-child,.colR>.box:last-child{flex:1}
-.duo{display:flex;gap:12mm}.duo>div{flex:1;display:flex;flex-direction:column;gap:3mm}
-.steps{display:grid!important;grid-template-columns:1fr 1fr;gap:6mm}
-.step+.step{border-left:.7mm solid var(--line)!important}
-.step.hot{border:1.4mm solid var(--co)!important}
+.stat{display:flex;gap:7mm;align-items:baseline}
+.stat .big{flex:none;width:84mm}
+.st{display:flex;gap:7mm;align-items:flex-start;padding:8mm 0;border-bottom:.5mm solid var(--line)}
+.st:last-child{border-bottom:none}
+.st .num{font-size:20mm;font-weight:700;color:var(--co);width:16mm;flex:none;line-height:1}
+.st b{display:block;font-family:'Space Grotesk';font-size:13mm;font-weight:600;margin-bottom:1mm}
+img.fig{display:block;width:100%;border:.6mm solid var(--line);background:#fff}
+ul{margin:0;padding-left:9mm}
+li{margin:0 0 2.5mm}
+.cmp{display:flex;gap:6mm}
+.cmp>div{flex:1;padding:6mm;border:.6mm solid var(--line);background:#fff}
+.cmp .big{font-size:28mm}
+footer{margin-top:14mm;padding:9mm 30mm 11mm;background:#fff;border-top:.6mm solid var(--line);display:flex;gap:16mm;font-size:7.6mm;color:var(--soft);line-height:1.35}
 </style></head>
 <body>
+
 <header>
+<img class="logo-ucd" src="../img/logo_ucd.png" alt="Université Chouaïb Doukkali">
 <div class="t">
-<p class="eb">AI VENTURE 2026 · Environnement &amp; climat · Applications de l’IA dans l’industrie des phosphates</p>
+<p class="event">AI VENTURE 2026 · Environnement &amp; climat</p>
 <h1>Cadmium-Fate AI</h1>
-<p class="lede">Une IA qui apprend de chaque essai à l’usine et choisit elle-même le suivant, pour retirer le cadmium de l’acide phosphorique au moindre coût, sans le renvoyer dans le phosphogypse.</p>
-<p class="who"><b>Anass Kraifa</b> · étudiant en 3<sup>e</sup> année de licence · anasskraifa79@gmail.com</p>
+<p class="sub">Une IA qui retire le cadmium de l’acide phosphorique au moindre coût, sans le renvoyer dans le phosphogypse</p>
+<p class="who"><b>Anass Kraifa</b> · Licence Informatique appliquée : science des données et développement informatique<br>Faculté des Sciences d’El Jadida, Université Chouaïb Doukkali · anasskraifa79@gmail.com</p>
 </div>
-<div class="tile"><p class="z">48</p><p class="sym">Cd</p><p class="nm">Cadmium · 112,41</p></div>
+<img class="logo-fsj" src="../img/logo_fsj.png" alt="Faculté des Sciences d’El Jadida">
 </header>
 
+<section class="hero">
+<div class="msg">
+<h2>L’IA trouve le réglage le moins cher pour retirer le cadmium en <em>14 essais d’usine au lieu de 36</em>, et montre où va ce cadmium.</h2>
+<div class="nums">
+<div><p class="big">3×</p><p>plus précise que l’apprentissage automatique seul</p></div>
+<div><p class="big">92 %</p><p>de barres d’erreur justes (réseau de neurones : 23 %)</p></div>
+<div><p class="big">≈ 9 M$</p><p>par an et par ligne de production</p></div>
+<div><p class="big">−200 t</p><p>de cadmium par an dans le gypse de Jorf Lasfar</p></div>
+</div>
+</div>
+<div class="qr">
+<img src="../img/qr.png" alt="QR code vers l’application">
+<p><b>Essayez l’application</b></p>
+<p class="u">ocp-cadmium-ai.streamlit.app</p>
+</div>
+</section>
+
 <main>
-<div class="colL">
+<div class="col">
 <div class="box">
 <p class="sec">1 · Le problème</p>
-<h2>Nettoyer l’acide salit le gypse</h2>
-<div class="trio">
-<div><p class="big grey">60</p><p><b>mg Cd/kg P2O5</b></p><p class="small">limite UE dans les engrais ; OCP vend déjà sous 20 pour l’Europe</p></div>
-<div><p class="big co">1,32</p><p><b>mg Cd/kg de gypse</b></p><p class="small">phosphogypse marocain aujourd’hui ; limite UE agricole : 1,5</p></div>
-<div><p class="big red">≈ 7,5</p><p><b>si la boue de Cd revient</b></p><p class="small">5 fois la limite : le Cd est déplacé, pas éliminé</p></div>
+<h3>Nettoyer l’acide salit le gypse</h3>
+<div class="stat"><p class="big grey">60</p><p class="small"><b>mg Cd/kg P2O5</b> : limite UE dans les engrais. OCP vend déjà sous 20 pour l’Europe.</p></div>
+<div class="stat"><p class="big co">1,32</p><p class="small"><b>mg Cd/kg</b> dans le phosphogypse marocain. Limite UE agricole : 1,5.</p></div>
+<div class="stat"><p class="big red">7,5</p><p class="small"><b>mg Cd/kg</b> si la boue de cadmium revient dans le gypse : 5 fois la limite.</p></div>
+<p class="soft">Le cadmium est déplacé, pas éliminé. Or Jorf Lasfar produit ≈ 32 Mt de gypse par an, bientôt stockées à terre et valorisées.</p>
 </div>
-<p class="soft">La façon la moins chère de nettoyer l’acide fait grandir des cristaux de gypse qui piègent le cadmium, mais ce cadmium finit dans une boue. À Jorf Lasfar, ≈ 32 Mt de gypse par an seront stockées à terre et valorisées : ce qu’il contient compte.</p>
-</div>
-<div class="box">
+<div class="box grow">
 <p class="sec">2 · Aujourd’hui</p>
-<h2>≈ 30 essais planifiés à l’aveugle</h2>
-<p class="soft">La méthode des surfaces de réponse (RSM) fixe toute la grille d’essais à l’avance.</p>
+<h3>≈ 30 essais planifiés à l’aveugle</h3>
 <ul class="soft">
-<li><b style="color:var(--ink)">À l’aveugle :</b> aucun résultat n’aide à choisir le suivant.</li>
-<li><b style="color:var(--ink)">Générique :</b> une « colline » ne sait pas que le cadmium sature dans le cristal.</li>
-<li><b style="color:var(--ink)">Jetable :</b> nouveau minerai, nouvelle campagne de 30 essais.</li>
+<li><b>Aucun résultat</b> n’aide à choisir l’essai suivant.</li>
+<li><b>Nouveau minerai :</b> on recommence tout.</li>
+<li><b>Chaque essai</b> coûte une journée de réacteur.</li>
 </ul>
-<p class="soft">Or chaque essai, c’est une journée de réacteur.</p>
+<p class="soft" style="border-left:2mm solid var(--red);padding-left:7mm"><b>Et la formule seule ne suffit pas :</b> réglée par la formule des manuels pour 20 mg, l’usine réelle donne <b>28,3 mg</b>. Il faut apprendre de vrais essais.</p>
 </div>
+</div>
+
+<div class="col">
 <div class="box us">
 <p class="sec">3 · Notre approche</p>
-<h2>Un scientifique artificiel : essayer, apprendre, décider</h2>
-<div class="steps">
-<div class="step"><p class="num">1</p><h3>Essayer</h3><p class="soft">Le réacteur tourne avec un réglage ; le labo mesure le cadmium retiré et le rendement.</p></div>
-<div class="step hot"><p class="num">2</p><h3>Apprendre</h3><p class="soft">Modèle hybride : la chimie des manuels donne la forme, l’apprentissage automatique corrige les détails et donne une barre d’erreur.</p></div>
-<div class="step hot"><p class="num">3</p><h3>Décider</h3><p class="soft">L’IA compare des milliers de réglages et propose l’essai le plus utile, sous la limite de cadmium.</p></div>
-<div class="step"><p class="num">+</p><h3>Suivre</h3><p class="soft">Un jumeau numérique de l’usine suit Cd, radium, uranium et terres rares vers l’acide, le gypse et la boue.</p></div>
+<h3>Un scientifique artificiel</h3>
+<div>
+<div class="st"><p class="num">1</p><p class="soft"><b>Essayer</b>Un essai à l’usine ; le labo mesure le cadmium retiré.</p></div>
+<div class="st"><p class="num">2</p><p class="soft"><b>Apprendre</b>Chimie des manuels + apprentissage automatique, avec une barre d’erreur.</p></div>
+<div class="st"><p class="num">3</p><p class="soft"><b>Décider</b>L’IA choisit l’essai le plus utile, sous la limite de cadmium.</p></div>
+<div class="st"><p class="num">+</p><p class="soft"><b>Suivre</b>Un jumeau numérique suit le Cd dans l’acide, le gypse et la boue.</p></div>
 </div>
-<p class="soft">≈ 1 seconde par décision sur un portable ordinaire, sans carte graphique, hors ligne : les données restent chez OCP.</p>
+<p class="small">1 seconde par décision, sur un portable, hors ligne.</p>
 </div>
-<div class="box">
-<p class="sec">7 · Limites, dites franchement</p>
-<ul class="soft">
-<li>Pas encore de données d’usine OCP : l’avantage est prouvé sur une usine test conçue pour nous contredire, et sur 4 études publiées.</li>
-<li>Coûts et prix d’exemple, tous modifiables dans l’application.</li>
-<li>Le radium (598 Bq/kg au mieux pour Khouribga, limite EPA 370) ne se règle pas par le procédé.</li>
-</ul>
+<div class="box grow">
+<p class="sec">4 · Le prototype</p>
+<img class="fig" src="../img/app_ai.png" alt="Onglet Optimiseur IA : cible de 20 mg atteinte en 21 essais">
+<img class="fig" src="../img/app_twin.png" alt="Onglet Jumeau de l’usine : où va le cadmium et ce que coûte le réglage">
+<p class="small">Cible 20 mg : l’IA atteint <b>18,6</b> en 21 essais ; le réglage par la formule donne <b>28,3</b>. En haut : l’IA au travail. En bas : le jumeau de l’usine montre où va le cadmium et ce que coûte chaque réglage. En français et en anglais.</p>
 </div>
 </div>
-<div class="colR">
+
+<div class="col">
 <div class="box zone">
-<p class="sec">4 · Résultats</p>
-<h2>14 essais pour le meilleur réglage, pas 36</h2>
-<img src="../img/bo_static.png" alt="Surcoût du meilleur réglage trouvé selon le nombre d’essais : IA, RSM, optimiseur boîte noire">
-<p class="small">Surcoût par rapport au vrai meilleur réglage, médiane de 30 campagnes sur une usine test cachée (chimie absente de notre formule, 3 % de bruit).</p>
-<div class="trio">
-<div><p class="big co">2,5</p><p><b>points d’erreur après 10 essais</b></p><p class="small">8,5 pour l’apprentissage seul, 13,7 XGBoost, 19 la formule seule</p></div>
-<div><p class="big co">92 %</p><p><b>de barres d’erreur justes</b></p><p class="small">pour une promesse de 90 % ; réseau de neurones : 23 %</p></div>
-<div><p class="big co">4</p><p><b>études publiées vérifiées</b></p><p class="small">dont UM6P 2026 : un point prédit l’autre à 4 points près</p></div>
+<p class="sec">5 · Résultats</p>
+<h3>14 essais pour le meilleur réglage, pas 36</h3>
+<img class="fig" src="../img/bo_static.png" alt="Surcoût du meilleur réglage trouvé selon le nombre d’essais">
+<p class="small">Médiane de 30 campagnes sur une usine test cachée, avec une chimie que notre formule ignore et 3 % de bruit.</p>
+<img class="fig" src="../img/accuracy.png" alt="Erreur de prédiction après 10 essais, par modèle">
+<div class="cmp">
+<div><p class="big co">2,5</p><p class="small"><b>points d’erreur</b> après 10 essais (8,5 sans la chimie)</p></div>
+<div><p class="big co">4</p><p class="small"><b>études publiées</b> vérifiées, dont UM6P 2026</p></div>
 </div>
 </div>
-<div class="box">
-<p class="sec">5 · Le prototype</p>
-<h2>Une application qui tourne aujourd’hui</h2>
-<img src="../img/app_ai.png" alt="Onglet Optimiseur IA : cible de 20 mg atteinte en 21 essais">
-<p class="small">Onglet « Optimiseur IA » : en 21 essais, l’IA atteint 18,6 mg/kg pour une cible de 20, là où le réglage par la formule donne 28,3. Français et anglais, 7 onglets, une notice dans chaque onglet.</p>
-</div>
-<div class="box">
-<p class="sec">6 · Valeur pour OCP</p>
-<div class="duo">
-<div><p class="big co">≈ 9 M$</p><p><b>par an et par ligne</b></p><p class="small">≈ 20 $ de moins par t P2O5 et 44 essais évités ; 1 200 t/j, 330 j (simulation)</p></div>
-<div><p class="big co">−200 t</p><p><b>de Cd par an dans le gypse de Jorf</b></p><p class="small">boue traitée à part : 42 t au lieu de 240 t, pour ≤ 10 $/t P2O5</p></div>
-</div>
-</div>
-<div class="box us">
-<p class="sec">8 · Prochaine étape</p>
-<h2>Un pilote de 14 essais sur une ligne OCP</h2>
-<p class="soft">Charger l’historique d’essais, un réglage proposé chaque matin, une réponse en ≈ 2 semaines avec sa barre d’erreur et la qualité du gypse.</p>
-<div id="qr"></div>
+<div class="box us grow">
+<p class="sec">6 · Valeur et prochaine étape</p>
+<p class="soft"><b>≈ 20 $ de moins par t P2O5</b> et 44 essais évités par an, soit ≈ 9 M$ par ligne (simulation, prix modifiables).</p>
+<p class="soft"><b>Prochaine étape :</b> un pilote de 14 essais sur une ligne OCP.</p>
+<p class="small"><b>Limites :</b> pas encore de données d’usine OCP ; le radium du gypse (598 Bq/kg au mieux) ne se règle pas par le procédé.</p>
 </div>
 </div>
 </main>
 
 <footer>
-<p style="flex:1"><b>Références.</b> Règlement (UE) 2019/1009 · Mahloub et al., Hydrometallurgy 246 (2026) · Arhouni et al., BIO Web Conf. RENA25 (2026) · Hajem 2010 · Bchitou 1996 · Kouzbour et al. 2019, 2022 · Bounou · Davister 1996 · 40 CFR 61.204.</p>
-<p style="flex:none">Tous les résultats sont obtenus en simulation ; aucune donnée d’usine OCP n’est utilisée.</p>
+<p style="flex:1"><b>Références :</b> Règlement (UE) 2019/1009 · Mahloub et al., Hydrometallurgy 246 (2026) · Arhouni et al., BIO Web Conf. RENA25 (2026) · Hajem 2010 · Bchitou 1996 · Kouzbour et al. 2019, 2022 · Davister 1996.</p>
+<p style="flex:none;width:250mm">Résultats obtenus en simulation ; aucune donnée d’usine OCP n’est utilisée.</p>
 </footer>
 </body></html>

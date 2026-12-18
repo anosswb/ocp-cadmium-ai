@@ -44,7 +44,7 @@ const qrBlock = (size, font) => qr
   // Poster A0
   p = await b.newPage({ viewport: { width: 3179, height: 4494 } });
   await p.goto('file://' + path.join(K, 'poster/poster.html'), { waitUntil: 'networkidle' });
-  await p.evaluate((h) => { document.getElementById('qr').outerHTML = h; }, qrBlock(450, 40).replace(/(\d+)px/g, (m, v) => `${(v * 0.265).toFixed(1)}mm`).replace(/src="[^"]*"/, `src="file://${path.join(K, 'img/qr.png')}"`));
+  await p.evaluate((h) => { const q = document.getElementById('qr'); if (q) q.outerHTML = h; }, qrBlock(450, 40).replace(/(\d+)px/g, (m, v) => `${(v * 0.265).toFixed(1)}mm`).replace(/src="[^"]*"/, `src="file://${path.join(K, 'img/qr.png')}"`));
   await p.evaluate(() => document.fonts.ready);
   const fit = await p.evaluate(() => ({ body: document.body.scrollHeight, page: Math.round(1189 * 96 / 25.4) }));
   console.log('poster height px:', fit);

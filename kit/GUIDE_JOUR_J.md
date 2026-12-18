@@ -4,22 +4,18 @@ The teacher asked you to bring four things on Monday at 9:30 to the conference r
 
 | What they asked for | File | What to do with it |
 |---|---|---|
-| Prototype | the app (online link) + `Demo_secours_Cadmium-Fate_AI.mp4` | Deploy it (section 1). The video is your backup if the Wi-Fi fails. |
+| Prototype | the app, live at https://ocp-cadmium-ai.streamlit.app/ + `Demo_secours_Cadmium-Fate_AI.mp4` | The app is online (its QR code is on the poster and slide 6). The video is your backup if the Wi-Fi fails. |
 | 5-minute presentation | `Pitch_5min_Cadmium-Fate_AI.pdf` (7 slides) + `../script_pitch_5min.md` | Rehearse it 5 times with a stopwatch. |
 | Poster | `Poster_A0_Cadmium-Fate_AI.pdf` | Print it on Saturday (section 2). |
-| Project-holder sheet ("fiche descriptive du porteur de projet") | `Fiche_porteur_de_projet_Cadmium-Fate_AI.docx` (and `.pdf`) | Fill in the red fields, print 3 copies, sign them. |
+| Project-holder sheet ("fiche descriptive du porteur de projet") | `Fiche_porteur_de_projet_Cadmium-Fate_AI.pdf` (and `.docx`) | Already filled in. Print 3 copies, write the date, sign them. |
 
 The 23rd: full day, scientific day, final presentation, top 3 chosen. Be free the whole day.
 
 ---
 
-## 1. Prototype: put the app online (Saturday, 10 minutes)
+## 1. Prototype
 
-1. Go to share.streamlit.io and sign in with GitHub. Allow access to private repos.
-2. Click **Create app**, then fill in repo `anosswb/ocp-cadmium-ai`, branch `main`, file `app/app.py`.
-3. Under Advanced settings, pick **Python 3.12**. Under App URL, type `cadmium-fate-ai`.
-4. Click **Deploy** and wait 3 minutes. In **Share**, make the app public. Your code stays private.
-5. Send me the link. I'll put a QR code on the poster and on slide 6, and fill the link into the teacher's email draft.
+The app is online at https://ocp-cadmium-ai.streamlit.app/ (checked: it loads). If it says "app is sleeping", press the button and wait about 1 minute. Open it the morning of the event so it's awake.
 
 **Backups, in this order:** the online app on your phone's 4G hotspot, then the MP4 video, then the screenshots in the slides. Put all the PDFs and the video on a USB stick as well as on your laptop.
 
@@ -34,7 +30,7 @@ If your laptop has Python 3.12, you can also run the app with no internet. Downl
 
 ## 3. Project-holder sheet
 
-Open the `.docx` and fill in the red fields: date of birth, phone, city, filière, établissement, supervisor (or "aucun"). Then delete the red colour, print 3 copies, and sign them.
+Already filled in: name, phone, e-mail, filière, faculty, no supervisor. Print 3 copies, write the date and sign them.
 
 ## 4. Monday 9:30: bag checklist
 
@@ -80,8 +76,8 @@ More answers: `report/qa_prep_fr.md`.
 
 | Day | To do |
 |---|---|
-| Fri 18 | Read the script out loud twice. Fill in the sheet. |
-| Sat 19 | Deploy the app, send me the link (I'll add the QR code), print the poster, rehearse 3 times with a stopwatch. |
+| Fri 18 | Read the script out loud twice. |
+| Sat 19 | Print the poster and 3 copies of the sheet. Rehearse 3 times with a stopwatch. Scan the poster's QR code with your phone to check it. |
 | Sun 20 | Do a full dress rehearsal: pitch plus demo plus 5 questions, with someone at home. Charge everything. |
 | Mon 21 | 9:15 on site. Bring the poster, the sheet, the laptop and the USB stick. |
 | 22 | Make the fixes the jury asked for on Monday (send them to me). |
