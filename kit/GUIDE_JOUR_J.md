@@ -45,6 +45,7 @@ Already filled in: name, phone, e-mail, filière, faculty, no supervisor. Print 
 
 1. **Onglet « Jumeau de l’usine ».** « Ici, l’usine est réglée à l’optimum publié par l’UM6P. L’acide passe sous 20 : très bien. Mais regardez le gypse : 7,5, cinq fois la limite. Le cadmium a été déplacé, pas éliminé. » Click **Séparées**: « Si on traite la boue à part, le gypse redescend à 1,3, pour environ 10 dollars de plus par tonne. »
 2. **Onglet « Optimiseur IA ».** Point at the red box: « Réglée avec la formule des manuels, l’usine réelle donne 28 mg au lieu de 20. » Press **IA : 5 essais de plus** two or three times: « À chaque essai, l’IA apprend et choisit le suivant. Après une vingtaine d’essais, elle atteint la cible, à quelques dollars du meilleur réglage. Une méthode classique en demande plus de 30. » Then show **Consignes recommandées**: « Voilà ce qu’on envoie à l’usine. »
+   - **Then switch the Mode button to « Usine réelle ».** Say: « Voilà comment OCP l’utiliserait : l’ingénieur fait l’essai proposé, tape le résultat du labo ici, clique « Enregistrer et apprendre », et l’IA réapprend sur tous les essais et propose le suivant. » If there is no lab value to type, click « Pas de labo ? Le mesurer sur l’usine simulée ». Switch back to « Démo » after.
 3. **Onglet « Valeur ».** « Environ 20 dollars de moins par tonne de P2O5, soit environ 9 millions par an pour une ligne. Ce sont des chiffres de simulation, et tous les prix sont modifiables. »
 4. To finish: « Tout tourne en une seconde sur ce portable, hors ligne. »
 

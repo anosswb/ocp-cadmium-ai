@@ -28,11 +28,11 @@ Trois résultats. Un : après 10 essais, notre modèle se trompe de 2,5 points, 
 
 ## 5. La valeur pour OCP (40 s)
 
-En simulation, le réglage trouvé par l’IA coûte environ 20 dollars de moins par tonne de P2O5 que la recette classique, à cadmium égal. Sur une ligne de 1 200 tonnes par jour, avec les essais évités, cela fait environ 9 millions de dollars par an. Et à Jorf Lasfar, traiter la boue à part, c’est 200 tonnes de cadmium par an en moins dans le gypse. Je le dis clairement : ce sont des chiffres de simulation, avec des prix d’exemple modifiables.
+En simulation, le réglage trouvé par l’IA coûte environ 20 dollars de moins par tonne de P2O5 que la recette classique, à cadmium égal. Sur une ligne de 1 200 tonnes par jour, avec les essais évités, cela fait environ 9 millions de dollars par an. Et à Jorf Lasfar, traiter la boue à part, c’est 200 tonnes de cadmium par an en moins dans le gypse. Et chaque essai évité, c’est de l’énergie et des produits chimiques qui ne sont pas gaspillés. Je le dis clairement : ce sont des chiffres de simulation, avec des prix d’exemple modifiables.
 
 ## 6. Le prototype (30 s)
 
-Et ce n’est pas une idée sur papier : l’application tourne aujourd’hui, en français et en anglais. Ici, dans l’onglet « Optimiseur IA », l’IA atteint la cible de 20 milligrammes en 21 essais, alors que le réglage par la formule donne 28,3. Je vous la montre en direct au stand, ou tout de suite si vous le souhaitez.
+Et ce n’est pas une idée sur papier : l’application tourne aujourd’hui, en français et en anglais. Ici, dans l’onglet « Optimiseur IA », l’IA atteint la cible de 20 milligrammes en 21 essais, alors que le réglage par la formule donne 28,3. Et avec un seul bouton, « Usine réelle », l’ingénieur tape le résultat du labo, et l’IA réapprend et propose l’essai suivant. Je vous la montre en direct au stand.
 
 ## 7. Conclusion (20 s)
 

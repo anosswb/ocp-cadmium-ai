@@ -19,16 +19,15 @@
 
 **نعم، ولكن بشكل غير مباشر.** البرنامج ما كيحيدش الكادميوم بيدو، هو **أداة باش ياخدو القرار** (outil d’aide à la décision).
 
-ثلاثة ديال الروابط مع البيئة:
+جوج ديال الروابط مع البيئة:
 
 | بالدارجة | بالفرنسية (قولها هكا) |
 |---|---|
-| الأسمدة النقية كتولي أرخص، إذن أقل كادميوم فالأرض والماكلة | « Des engrais plus propres coûtent moins cher à produire, donc moins de cadmium dans les sols et dans l’alimentation. » |
 | كيبين أن الوحل خاصو يتعالج بوحدو، وهادشي كينقص 200 طن ديال الكادميوم فالعام فالجبس | « Il montre qu’il faut traiter la boue à part : environ 200 tonnes de cadmium en moins par an dans le gypse. » |
 | أقل تجارب = أقل طاقة ومواد كيميائية ضايعة | « Moins d’essais, donc moins d’énergie et de produits chimiques gaspillés. » |
 
 **إلا سولوك:** « Mais votre IA ne retire pas le cadmium ? »
-**جاوب:** « C’est vrai, la chimie retire le cadmium. Mon IA choisit les bons réglages et montre où va le cadmium. Elle rend l’option propre moins chère et visible. »
+**جاوب:** « C’est vrai, la chimie retire le cadmium. Mon IA choisit les bons réglages et montre où va le cadmium. Et elle évite les essais inutiles, donc l’énergie et les produits chimiques gaspillés. »
 
 ---
 
