@@ -1,0 +1,76 @@
+<section id="cover" class="night">
+<p class="eyebrow">AI VENTURE 2026 · Pitch · 5 minutes</p>
+<div class="spacer"></div>
+<h1 style="width:1300px">Cadmium-Fate AI</h1>
+<p class="lede" style="width:1300px">Une IA qui choisit elle-même le prochain essai à l’usine, pour retirer le cadmium de l’acide phosphorique au moindre coût, sans le renvoyer dans le phosphogypse.</p>
+<div class="spacer"></div>
+<p class="small"><b style="color:#F2F4FA">Anass Kraifa</b> · étudiant en 3<sup>e</sup> année de licence · porteur de projet</p>
+<div class="tile"><p class="z">48</p><p class="sym">Cd</p><p class="nm">Cadmium · 112,41</p></div>
+</section>
+
+<section id="probleme" class="foot">
+<p class="eyebrow">Le problème</p>
+<h2>Nettoyer l’acide salit le gypse</h2>
+<div class="row">
+<div class="card"><p class="big grey">60</p><h3>mg Cd/kg P2O5</h3><p class="body">Limite UE dans les engrais. OCP vend déjà sous 20 pour l’Europe.</p></div>
+<div class="card"><p class="big co">1,32</p><h3>mg Cd/kg dans le gypse</h3><p class="body">Phosphogypse marocain aujourd’hui. Limite UE pour l’agriculture : 1,5.</p></div>
+<div class="card"><p class="big red">≈ 7,5</p><h3>si la boue de Cd retourne au gypse</h3><p class="body">5 fois la limite. Le cadmium est déplacé, pas éliminé.</p></div>
+</div>
+<p class="lede">Et à Jorf Lasfar, ≈ 32 millions de tonnes de gypse par an seront stockées à terre et valorisées. Ce qu’il contient compte.</p>
+<p class="source">Règlement (UE) 2019/1009 ; Arhouni et al. 2026 ; Mahloub et al. 2026 (UM6P) ; notre bilan matière.</p>
+</section>
+
+<section id="solution">
+<p class="eyebrow">Aujourd’hui vs Cadmium-Fate AI</p>
+<h2>Chaque essai choisit le suivant</h2>
+<div class="row">
+<div class="card" style="flex:0.8"><span class="tag grey">aujourd’hui</span><h3>≈ 30 essais planifiés à l’aveugle</h3><p class="body">Méthode des surfaces de réponse : toute la grille est fixée à l’avance. Nouveau minerai ? On recommence tout.</p></div>
+<div class="card us" style="flex:1.2"><span class="tag">notre IA</span><h3>1 · Essayer → 2 · Apprendre → 3 · Décider</h3><p class="body">La chimie des manuels donne la forme, l’apprentissage automatique corrige les détails et donne une barre d’erreur. L’IA propose alors l’essai qui apprend le plus pour le moins cher.</p><p class="body">En même temps, un jumeau numérique de l’usine suit le cadmium dans l’acide, le gypse et la boue.</p></div>
+</div>
+<p class="lede">≈ 1 seconde par décision, sur un portable ordinaire, hors ligne : les données restent chez OCP.</p>
+</section>
+
+<section id="preuves" class="zone foot">
+<p class="eyebrow">Les preuves</p>
+<h2>Testée contre une usine qui nous contredit</h2>
+<div class="row">
+<div class="card us"><p class="big co">3×</p><h3>plus précise</h3><p class="body">2,5 points d’erreur après 10 essais, contre 8,5 pour l’apprentissage seul.</p></div>
+<div class="card us"><p class="big co">14</p><h3>essais, pas 36</h3><p class="body">pour approcher le meilleur réglage à moins de 5 $/t (médiane sur 30 répétitions).</p></div>
+<div class="card us"><p class="big co">92 %</p><h3>barres d’erreur honnêtes</h3><p class="body">Quand elle dit « 90 % sûr », elle a raison 92 % du temps. Le réseau de neurones : 23 %.</p></div>
+</div>
+<p class="body">Usine test cachée, avec une chimie que notre formule ignore et 3 % de bruit ; vérifié aussi sur 4 études publiées, dont l’UM6P (2026).</p>
+<p class="source">Résultats en simulation, 30 graines aléatoires par test.</p>
+</section>
+
+<section id="valeur" class="night foot">
+<p class="eyebrow">Ce que cela vaut pour OCP</p>
+<h2>≈ 9 M$ par an et par ligne</h2>
+<div class="row">
+<div class="card"><p class="big co">≈ 20 $</p><h3>de moins par tonne de P2O5</h3><p class="body">Le réglage de l’IA contre la recette classique, à cadmium égal.</p></div>
+<div class="card"><p class="big co">44</p><h3>essais d’usine évités par an</h3><p class="body">Chaque essai, c’est une journée de réacteur.</p></div>
+<div class="card"><p class="big co">−200 t</p><h3>de Cd par an dans le gypse de Jorf</h3><p class="body">240 t si la boue est mélangée, 42 t si elle est traitée à part.</p></div>
+</div>
+<p class="source">Simulation, ligne de 1 200 t P2O5/jour, 330 jours ; prix d’exemple, modifiables dans l’application.</p>
+</section>
+
+<section id="prototype">
+<p class="eyebrow">Le prototype</p>
+<h2>Elle tourne aujourd’hui</h2>
+<div class="row" style="align-items:center">
+<img class="fig" src="../img/app_ai.png" style="width:1100px;height:577px;flex:none" alt="Onglet Optimiseur IA de l’application">
+<div class="col">
+<p class="body"><b style="color:#0F1424">Application web en français et en anglais</b>, 7 onglets, chacun avec sa notice « Comment lire cet onglet ».</p>
+<p class="body">Ici : en 21 essais, l’IA atteint la cible de 20 mg, là où le réglage par la formule donne 28,3.</p>
+<div id="qr"></div>
+</div>
+</div>
+</section>
+
+<section id="fin" class="cobalt">
+<p class="eyebrow">En une phrase</p>
+<div class="spacer"></div>
+<h1 style="font-size:88px">Moins d’essais, des réponses honnêtes, et une vue claire sur où va le cadmium.</h1>
+<div class="spacer"></div>
+<p class="lede"><b>Prochaine étape :</b> un pilote de 14 essais sur une ligne OCP, avec les données d’essais existantes.</p>
+<p class="lede">Merci. Je suis prêt pour vos questions.</p>
+</section>
