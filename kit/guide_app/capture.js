@@ -49,8 +49,8 @@ const EL = '[data-testid="stElementContainer"]', CARD = '[data-testid="stVertica
   await shot('ai2', [
     { text: 'Progression', exact: true, up: CARD }, { text: /^Comparer avec la RSM/, up: EL }, { text: 'CONSIGNES RECOMMANDÉES', up: '.ticket' },
     { role: 'button', text: /Télécharger la fiche/ }, { role: 'button', text: /Ouvrir ce réglage dans le jumeau/ },
-    { text: /^ESSAI SUIVANT/, up: '.ticket' }, { text: 'Ce que l’IA a appris', up: CARD }, { css: 'summary', text: /Journal des essais/ }],
-    bx => [20, 860, 1560, Math.min(1160, bx[7] ? bx[7][1] + bx[7][3] + 20 - 860 : 1140)]);
+    { text: /^ESSAI SUIVANT/, up: '.ticket' }, { text: 'Ce que l’IA a appris', up: CARD }, { css: '[data-testid="stAlert"]', text: /Continuer|Presque|Arrêtez/ }],
+    bx => [20, 860, 1560, Math.min(1160, bx[7] ? bx[7][1] + bx[7][3] + 70 - 860 : 1140)]);
   // 7-8 real mode
   await p.getByText(/Usine réelle : saisir/).filter({ visible: true }).first().click(); await p.waitForTimeout(5000);
   for (let k = 0; k < 7; k++) { await p.getByRole('button', { name: /Pas de labo/ }).click(); await p.waitForTimeout(k < 6 ? 3500 : 12000); }
@@ -75,11 +75,7 @@ const EL = '[data-testid="stElementContainer"]', CARD = '[data-testid="stVertica
     { text: /^Lignes d’acide en bas-Cd/, up: '[data-testid="stHorizontalBlock"]' }, { text: 'Économie par tonne de P2O5', up: CARD },
     { text: 'Coût pour atteindre la cible, par tonne de P2O5', up: CARD }, { text: /^À l’échelle de Jorf Lasfar/, up: CARD },
     { role: 'button', text: /Télécharger cette estimation/ }], [20, 225, 1560, 1130]);
-  await tab(5, 9000);
-  await shot('lab', [
-    { text: /^Essais d’entraînement donnés/, up: EL }, { text: 'Erreur de prédiction', exact: true, up: CARD },
-    { text: 'Peut-on se fier aux barres d’erreur ?', up: CARD }, { text: 'Ce que croit chaque modèle', up: CARD }], [20, 225, 1560, 960]);
-  await tab(6, 6000);
+  await tab(5, 6000);
   await shot('proof', [
     { text: /^Erreur de prédiction selon la quantité/, up: CARD }, { text: /^À quelle vitesse chaque méthode/, up: CARD },
     { text: /^Vérifications sur des données réelles/, up: CARD }, { text: /^Sources · chaque chiffre/, up: EL }], [20, 225, 1560, 1140]);

@@ -8,7 +8,7 @@ module.exports = [
    ['B','Prix','Prix d’exemple. Changez-les : tous les chiffres se recalculent.','الأسعار أمثلة. غيّرها، وكل الأرقام تُحسب من جديد.'],
    ['B','Langue','FR ou EN.','لغة التطبيق: الفرنسية أو الإنجليزية.'],
    ['l','Résumé','Cd qui entre dans l’acide, la cible, et le % de Cd à éliminer.','ملخص: الكادميوم الداخل، الهدف، ونسبة الإزالة اللازمة.'],
-   ['l','Les 7 onglets','On les parcourt de gauche à droite, comme dans ce guide.','7 صفحات، نمر عليها من اليسار إلى اليمين كما في هذا الدليل.'] ] },
+   ['l','Les 6 onglets','On les parcourt de gauche à droite, comme dans ce guide.','6 صفحات، نمر عليها من اليسار إلى اليمين كما في هذا الدليل.'] ] },
  { shot: 'start', n: 'Onglet 1', fr: 'Commencer ici', ar: 'ابدأ من هنا',
    steps: [
    ['l','Le projet en une phrase','À lire en premier : ce que fait l’application.','اقرأ هذا أولا: ماذا يفعل التطبيق.'],
@@ -47,7 +47,7 @@ module.exports = [
    ['r','Ouvrir dans le jumeau','Voir où va le Cd avec ce réglage.','افتحه في التوأم لترى أين يذهب الكادميوم.'],
    ['r','Essai suivant, et pourquoi','Gain attendu, chance d’atteindre la cible, Cd prédit.','التجربة القادمة ولماذا: الربح المنتظر واحتمال النجاح.'],
    ['t','Ce que l’IA a appris','Sa prédiction et sa barre d’erreur.','ما تعلمه: التوقع مع هامش الخطأ.'],
-   ['t','Journal des essais','Tous les essais, comme mesurés par le labo.','سجل كل التجارب كما قاسها المختبر.'] ] },
+   ['l','Quand s’arrêter ?','Continuer / Presque / Arrêtez : l’essai suivant vaut-il son prix ?','متى نتوقف؟ هل التجربة القادمة تستحق ثمنها؟'] ] },
  { shot: 'real1', n: 'Onglet 3 · Usine réelle', fr: 'Usine réelle : saisir un résultat', ar: 'المصنع الحقيقي: إدخال النتيجة',
    steps: [
    ['r','Mode → Usine réelle','Cliquez « Usine réelle : saisir les résultats du labo ».','اضغط على «Usine réelle».'],
@@ -78,13 +78,7 @@ module.exports = [
    ['l','Coût pour la cible','Formule contre IA contre vrai optimum.','مقارنة: المعادلة، الذكاء الاصطناعي، والأفضل الحقيقي.'],
    ['l','Jorf Lasfar','Cd dans le gypse chaque année : 240 t contre 42 t.','الكادميوم في جبس الجرف الأصفر سنويا: 240 مقابل 42 طنا.'],
    ['r','Télécharger','L’estimation, en Markdown.','تحميل التقدير.'] ] },
- { shot: 'lab', n: 'Onglet 6', fr: 'Labo des modèles : comparer les IA', ar: 'مختبر النماذج: مقارنة الطرق',
-   steps: [
-   ['t','Nombre d’essais','Combien d’essais chaque modèle reçoit pour apprendre.','عدد التجارب التي يتعلم منها كل نموذج.'],
-   ['l','Erreur de prédiction','Plus court = mieux. L’hybride (le nôtre) est en orange.','خطأ التوقع: الأقصر أفضل. نموذجنا باللون البرتقالي.'],
-   ['l','Barres d’erreur honnêtes ?','Hybride 92 %, réseau de neurones 21 % (le but : 90 %).','هل هامش الخطأ صادق؟ نموذجنا 92%، الشبكة العصبية 21%.'],
-   ['t','Ce que croit chaque modèle','Chaque courbe contre l’usine cachée (pointillés).','ماذا يتوقع كل نموذج مقارنة بالحقيقة (الخط المنقط).'] ] },
- { shot: 'proof', n: 'Onglet 7', fr: 'Preuves : les tests', ar: 'الأدلة: الاختبارات',
+ { shot: 'proof', n: 'Onglet 6', fr: 'Preuves : les tests', ar: 'الأدلة: الاختبارات',
    steps: [
    ['t','Erreur selon les données','30 répétitions : l’hybride reste le plus juste.','30 تكرارا: نموذجنا يبقى الأدق.'],
    ['t','Vitesse','L’IA hybride (orange) arrive à 5 $/t du meilleur en 14 essais, la RSM en 36.','السرعة: نموذجنا يصل في 14 تجربة، و RSM في 36.'],

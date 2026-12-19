@@ -65,7 +65,7 @@ class PhysicsR:
         def res(th):
             q = replace(self.p, **dict(zip(self.names, th)))
             rp = np.clip(cd_removal(X[:, 0], X[:, 1], X[:, 2], X[:, 3], q), EPS, 1 - EPS)
-            prior = 0.15 * (th - x0) / (self.hi - self.lo)        # weak pull to literature priors
+            prior = 0.5 * (th - x0) / (self.hi - self.lo)        # pull to literature priors: keeps unseen zones sane
             return np.concatenate([logit(rp) - logit(r), prior])
 
         sol = least_squares(res, x0, bounds=(self.lo, self.hi))

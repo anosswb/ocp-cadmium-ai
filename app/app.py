@@ -145,7 +145,7 @@ p, li {{text-wrap:pretty}}
 .mscale {{display:flex; justify-content:space-between; font-family:{MONO}; font-size:.72rem; color:{INK3}}}
 .chip {{display:inline-flex; align-items:center; gap:6px; font-size:.78rem; font-weight:600; padding:2px 8px; border-radius:3px;
         margin-top:10px; border:1px solid}}
-.chip.ok {{background:{OK_BG}; color:{OK_T}; border-color:#B9D3B2}} .chip.bad {{background:{BAD_BG}; color:{BAD_T}; border-color:#E8BDB4}}
+.chip.ok {{background:{OK_BG}; color:{OK_T}; border-color:#B9D3B2}} .chip.bad {{background:{BAD_BG}; color:{BAD_T}; border-color:#E8BDB4}} .chip.warn {{background:#FFF4D6; color:#6B4E00; border-color:#EBD38A}}
 .chip.info {{background:{PLANE}; color:{INK}; border-color:{LINE}}}
 
 /* ---- callouts: a rule on the left, never colour alone (always a bold lead) */
@@ -254,6 +254,51 @@ button:focus-visible, [role="tab"]:focus-visible, [role="slider"]:focus-visible 
 
 
 # ================================================================== helpers
+
+def stop_rule(gains, has_feasible, key):
+    """When to stop testing: compare what the next test should earn in a year with what it costs.
+    Plant size and test cost are editable, so each line can use its own numbers."""
+    with st.expander(L("When to stop? Plant size and test cost", "Quand s’arrêter ? Taille de la ligne et prix d’un essai"),
+                     icon=":material/flag:"):
+        a, b, c = st.columns(3)
+        tpd = a.number_input(L("Tonnes P2O5 per day", "Tonnes de P2O5 par jour"), 50, 20000, 1200, 50, key=f"stop_tpd_{key}")
+        days = b.number_input(L("Days per year", "Jours par an"), 30, 365, 330, 5, key=f"stop_days_{key}")
+        cost = c.number_input(L("Cost of one test ($)", "Prix d’un essai ($)"), 500, 500000, 20000, 1000, key=f"stop_cost_{key}")
+        st.caption(L("Expected gain = the AI imagines 64 versions of the plant that fit all the tests so far (not the hidden "
+                     "plant: it never sees it) and averages how much cheaper the proposed setting would be than the best "
+                     "one already found.",
+                     "Gain attendu = l’IA imagine 64 versions de l’usine compatibles avec tous les essais faits (pas l’usine "
+                     "cachée : elle ne la voit jamais) et fait la moyenne de combien le réglage proposé serait moins cher que "
+                     "le meilleur déjà trouvé."))
+    gains = list(gains)[-3:]
+    year = gains[-1] * tpd * days
+    below = 0
+    for g in reversed(gains):              # how many proposals in a row are worth less than a test
+        if g * tpd * days >= cost:
+            break
+        below += 1
+    fmt = lambda v: f"{v:,.0f}".replace(",", " ")
+    if not has_feasible:
+        st.warning(L("Continue: no setting meets the target yet.",
+                     "Continuer : aucun réglage n’atteint encore la cible."), icon=":material/play_arrow:")
+    elif below < 3:
+        if below:
+            st.warning(L(f"Almost: the last {below} proposal(s) would earn less than a test costs ({fmt(year)} $ a year "
+                         f"vs {fmt(cost)} $). Stop after 3 in a row, to be sure it is not luck.",
+                         f"Presque : les {below} dernière(s) proposition(s) rapporteraient moins qu’un essai ({fmt(year)} $ "
+                         f"par an contre {fmt(cost)} $). On s’arrête après 3 de suite, pour être sûr que ce n’est pas du "
+                         f"hasard."), icon=":material/hourglass_top:")
+            return
+        st.warning(L(f"Continue: the next test should earn about {fmt(year)} $ a year, more than it costs ({fmt(cost)} $).",
+                     f"Continuer : l’essai suivant devrait rapporter environ {fmt(year)} $ par an, plus que son prix "
+                     f"({fmt(cost)} $)."), icon=":material/play_arrow:")
+    else:
+        st.success(L(f"Stop: continuing will not give a better result. The best setting is found; another test would earn "
+                     f"about {fmt(year)} $ a year, less than it costs ({fmt(cost)} $), 3 times in a row. Apply the recommended setting.",
+                     f"Arrêtez : continuer ne donnera pas de meilleur résultat. Le meilleur réglage est trouvé ; un essai de "
+                     f"plus rapporterait environ {fmt(year)} $ par an, moins que son prix ({fmt(cost)} $), 3 fois de suite. "
+                     f"Appliquez le réglage recommandé."), icon=":material/check_circle:")
+
 def tile(col, label, value, unit="", note="", status=None, chip=None, meter=None):
     """meter = (value, limit, scale_max, limit_label): a bar of value against its limit."""
     icon = {"ok": "✓", "bad": "✕", "info": "→"}.get(status, "")
@@ -501,9 +546,9 @@ TOP.markdown(f"""<div class="topbar"><div class="brand">{MARK}<b>Cadmium-Fate AI
 <div class="ro"><span>{L("Engine", "Moteur")}</span><b style="font-family:inherit;font-size:.95rem"><i class="live"></i>{L("Hybrid model · offline CPU", "Modèle hybride · CPU hors ligne")}</b></div>
 </div></div>""", unsafe_allow_html=True)
 
-tab_guide, tab_twin, tab_ai, tab_map, tab_val, tab_lab, tab_proof = st.tabs(
+tab_guide, tab_twin, tab_ai, tab_map, tab_val, tab_proof = st.tabs(
     [L("Start here", "Commencer ici"), L("Plant twin", "Jumeau de l’usine"), L("AI optimiser", "Optimiseur IA"),
-     L("Targets", "Cibles"), L("Value", "Valeur"), L("Model lab", "Labo des modèles"),
+     L("Targets", "Cibles"), L("Value", "Valeur"),
      L("Evidence", "Preuves")])
 
 
@@ -556,9 +601,6 @@ with tab_guide:
              L("What OCP could save per tonne and per year, and the tonnes of Cd sent to the gypsum at Jorf Lasfar scale.",
                "Ce qu’OCP pourrait économiser par tonne et par an, et les tonnes de Cd envoyées au gypse à l’échelle de Jorf "
                "Lasfar.")),
-            (L("Model lab", "Labo des modèles"),
-             L("Six AI models trained live on the same few tests, so you can compare their errors.",
-               "Six modèles d’IA entraînés en direct sur les mêmes quelques essais, pour comparer leurs erreurs.")),
             (L("Evidence", "Preuves"),
              L("The test results (30 repetitions) and the checks against real published studies, with every source.",
                "Les résultats des tests (30 répétitions) et les vérifications sur des études publiées réelles, avec toutes "
@@ -894,6 +936,7 @@ def ai_step(n=1):
     s = st.session_state.ai
     for _ in range(n):
         prop = hybrid_proposal(s["camp"], s["rng"])
+        s.setdefault("gains", []).append(prop["expected_saving"])
         s["camp"].run(prop["x"])
         s["log"].append("AI")
         _score()
@@ -949,8 +992,10 @@ def _real_proposal(r, route):
         x = unscale(qmc.Sobol(DIM, scramble=True, seed=0).random(8))[n]
         prop = dict(x=x, kind="start")
     else:
-        p = hybrid_proposal(_real_campaign(df, route), np.random.default_rng(n))
+        rc = _real_campaign(df, route)
+        p = hybrid_proposal(rc, np.random.default_rng(n))
         prop = dict(x=p["x"][0], kind="ai", saving=p["expected_saving"], pf=p["p_feasible"],
+                    feasible=bool((rc.observed()[1] <= rc.target).any()),
                     cost=p["cost_mu"], cd=p["cd_mu"], n_cand=p["n_candidates"])
     r["prop"], r["prop_key"] = prop, key
     return prop
@@ -1023,6 +1068,9 @@ def real_mode():
         st.markdown(f'<div class="ticket"><div class="th"><span>{L("NEXT TEST TO RUN", "PROCHAIN ESSAI À FAIRE")}</span>'
                     f'<span>{L("TEST", "ESSAI")} {n + 1}</span></div><div class="grid">{cells}</div></div>'
                     f'<p class="why">{why}</p>', unsafe_allow_html=True)
+        if prop["kind"] == "ai":
+            r.setdefault("gains", {})[n] = prop["saving"]
+            stop_rule([r["gains"][k] for k in sorted(r["gains"]) if k <= n], prop.get("feasible", False), "real")
         st.button(L("No lab today? Measure it on the simulated plant", "Pas de labo ? Le mesurer sur l’usine simulée"),
                   icon=":material/science:", width="stretch", key=f"realsim_{n}",
                   on_click=lambda: _real_add(r, prop["x"], *[100 * v[0] if i == 0 else v[0] for i, v in enumerate(
@@ -1385,6 +1433,7 @@ else:
                           f'dans le bilan matière. Celui-ci a le meilleur gain attendu sous le meilleur coût actuel '
                           f'({nxt["incumbent"]:.1f} $/t). Coût prédit : {nxt["cost_mu"]:.1f} $/t.')
                       + '</p>', unsafe_allow_html=True)
+                  stop_rule(s.get("gains", []) + [nxt["expected_saving"]], rec is not None, "demo")
           with n2, st.container(key="card_slice"):
               ref = rec if rec is not None else camp.X[np.argmin(cost_m)]
               h1, h2 = st.columns([2.2, 1], vertical_alignment="center")
@@ -1755,120 +1804,6 @@ jours, coût d’un essai et réglages par an sont des hypothèses. Modifiez-les
         st.download_button(L("Download this estimate (Markdown)", "Télécharger cette estimation (Markdown)"), case.encode(),
                            file_name=L(f"value_{target:.0f}mgkg.md", f"valeur_{target:.0f}mgkg.md"),
                            mime="text/markdown", icon=":material/download:", width="stretch")
-
-
-# ================================================================== 5 · model lab
-@st.cache_data(show_spinner=False)
-def lab(n, seed, kind):
-    rng = np.random.default_rng(seed)
-    box_tr, box_te = R_BOUNDS.copy(), R_BOUNDS.copy()
-    if kind != "same":
-        box_tr[0, 1], box_tr[1, 1] = 80, 4.0
-        box_te[0, 0], box_te[1, 0] = 80, 4.0
-    smp = lambda m, b: b[:, 0] + rng.random((m, 4)) * (b[:, 1] - b[:, 0])
-    tru = lambda X: cd_removal(X[:, 0], X[:, 1], X[:, 2], X[:, 3], REAL_PLANT)
-    Xtr = smp(n, box_tr); ytr = np.clip(tru(Xtr) * (1 + 0.03 * rng.standard_normal(n)), 1e-3, .999)
-    Xte = smp(600, box_te); yte = tru(Xte)
-    sl = np.linspace(.3, 7, 100)
-    Xs = np.c_[np.full(100, 78.0), sl, np.full(100, 5.0), np.full(100, 52.0)]
-    rows, slices = [], {}
-    for name in MODEL_STYLE:
-        try:
-            m = R_MODELS[name]().fit(Xtr, ytr)
-        except Exception:          # never let one model take the demo down
-            continue
-        p = m.predict(Xte); lo, hi = logit_interval(m, Xte)
-        cov = float(np.mean((lo <= yte) & (yte <= hi))) if np.any(hi > lo) else None
-        rows.append(dict(key=name, mae=100 * float(np.mean(np.abs(p - yte))), cov=cov))
-        slices[name] = m.predict(Xs)
-    return pd.DataFrame(rows), slices, sl, tru(Xs)
-
-
-with tab_lab:
-    guide(L("Six AI models get the same few plant tests, then predict 600 points they have never seen. Lower error is better.",
-            "Six modèles d’IA reçoivent les mêmes quelques essais, puis prédisent 600 points jamais vus. Une erreur plus "
-            "faible est meilleure."), [
-        (L("Settings bar", "Barre de réglages"),
-         L("How many tests each model learns from, the seed (a number that fixes the random draw, so a result can be "
-           "repeated), and whether to test in the explored range or on conditions never tried.",
-           "Le nombre d’essais dont chaque modèle apprend, la graine (un nombre qui fixe le tirage au hasard, pour qu’un "
-           "résultat puisse être refait), et si l’on teste dans la zone explorée ou sur des conditions jamais essayées.")),
-        (L("Prediction error", "Erreur de prédiction"),
-         L("The average error of each model, in points of % Cd removed. Our hybrid model is the one to watch.",
-           "L’erreur moyenne de chaque modèle, en points de % de Cd retiré. Notre modèle hybride est celui à suivre.")),
-        (L("Can you trust the error bars?", "Peut-on se fier aux barres d’erreur ?"),
-         L("How often each model’s 90 % error bar contains the truth. Close to 90 % means the model is honest.",
-           "Combien de fois la barre d’erreur à 90 % de chaque modèle contient la vraie valeur. Près de 90 % : le modèle est "
-           "honnête.")),
-        (L("What each model believes", "Ce que croit chaque modèle"),
-         L("Each model’s curve compared with the true curve of the hidden plant.",
-           "La courbe de chaque modèle comparée à la vraie courbe de l’usine cachée.")),
-    ])
-    with st.container(key="bar_lab"):
-        l1, l2, l3 = st.columns([1.7, 0.6, 1.6], vertical_alignment="bottom")
-        n_tr = l1.segmented_control(L("Training experiments given to every model", "Essais d’entraînement donnés à chaque modèle"),
-                                    [6, 10, 15, 20, 30, 40], default=10, key="lab_n") or 10
-        lab_seed = int(l2.number_input(L("Seed", "Graine"), 0, 999, 3, key="lab_seed"))
-        test_kind = l3.segmented_control(L("Test on 600 unseen points", "Test sur 600 points jamais vus"), ["same", "new"],
-                                         default="same", key="lab_kind",
-                                         format_func=lambda k: L("Same range", "Même domaine") if k == "same"
-                                         else L("Conditions never tried", "Conditions jamais testées")) or "same"
-    st.write("")
-    with st.spinner(L("Training 6 models…", "Entraînement des 6 modèles…")):
-        res, slices, sl, tslice = lab(n_tr, lab_seed, test_kind)
-    res = res.assign(model=res.key.map(lambda k: MODEL_STYLE[k][0]))
-    c1, c2 = st.columns([1, 1.15], gap="small")
-    with c1:
-        with st.container(key="card_mae"):
-            head(L("Prediction error", "Erreur de prédiction"),
-                 L("Average error in % points of Cd removed. Lower is better.",
-                   "Erreur moyenne en points de % de Cd éliminé. Plus bas, c’est mieux."))
-            r = res.sort_values("mae", ascending=False)
-            fig = go.Figure(go.Bar(y=r.model, x=r.mae, orientation="h", width=0.55,
-                                   marker_color=[ACC if k == "hybrid" else "#C9C4B8" for k in r.key],
-                                   text=[f"{v:.1f}" for v in r.mae], textposition="outside", cliponaxis=False,
-                                   textfont=dict(color=INK),
-                                   hovertemplate="%{y}: %{x:.2f} " + L("points", "points") + "<extra></extra>"))
-            fig.update_yaxes(showgrid=False, tickfont=dict(color=INK))
-            fig.update_xaxes(title=L("% points", "points de %"), range=[0, r.mae.max() * 1.2])
-            show(style(fig, 290, legend=False, cat_y=True))
-        st.write("")
-        with st.container(key="card_cov"):
-            head(L("Can you trust the error bars?", "Peut-on se fier aux barres d’erreur ?"),
-                 L("Share of the 600 test points where the truth falls inside the model’s 90 % error bar. Honest is close "
-                   "to 90 %.",
-                   "Part des 600 points de test où la vraie valeur tombe dans la barre d’erreur à 90 % du modèle. Honnête = "
-                   "proche de 90 %."))
-            rows = ""
-            for _, rr in res.dropna(subset=["cov"]).iterrows():
-                good = rr["cov"] >= .8
-                rows += (f'<div class="dest"><div class="d"><span class="sw" style="background:{MODEL_STYLE[rr.key][1]}"></span>'
-                         f'{rr.model} · <span class="mono">{100 * rr["cov"]:.0f} %</span></div>'
-                         + (f'<span class="chip ok">✓ {L("Honest", "Honnête")}</span>' if good else
-                            f'<span class="chip bad">✕ {L("Over-confident", "Trop sûr de lui")}</span>') + '</div>')
-            st.markdown(rows, unsafe_allow_html=True)
-    with c2, st.container(key="card_beliefs"):
-        head(L("What each model believes", "Ce que croit chaque modèle"),
-             L("Cd removed vs crystals grown at 78 °C, 5 % sulfate, 52 % P2O5.",
-               "Cd éliminé selon les cristaux formés, à 78 °C, 5 % de sulfate, 52 % de P2O5."))
-        fig = go.Figure()
-        fig.add_scatter(x=sl, y=100 * tslice, mode="lines", line=dict(color=INK, width=2, dash="dot"),
-                        name=L("Hidden real plant", "Usine réelle cachée"))
-        for k in ("physics", "nn", "gp", "hybrid"):
-            if k not in slices:
-                continue
-            nm, col, dash = MODEL_STYLE[k]
-            fig.add_scatter(x=sl, y=100 * slices[k], mode="lines", name=nm,
-                            line=dict(color=col, dash=dash, width=2.5 if k == "hybrid" else 1.75),
-                            hovertemplate=nm + ": %{y:.0f} %<extra></extra>")
-        fig.update_xaxes(title=L("crystals grown (wt %)", "cristaux formés (% massique)"))
-        fig.update_yaxes(title=L("Cd removed (%)", "Cd éliminé (%)"), range=[0, 100])
-        show(style(fig, 540))
-    st.markdown('<p class="note" style="margin-top:10px">'
-                + L("Same hidden plant as the AI optimiser. Neural network = 5 small networks averaged, trained on this CPU in "
-                    "under a second.",
-                    "Même usine cachée que l’Optimiseur IA. Réseau de neurones = moyenne de 5 petits réseaux, entraînés sur ce "
-                    "processeur en moins d’une seconde.") + '</p>', unsafe_allow_html=True)
 
 
 # ================================================================== 6 · evidence
